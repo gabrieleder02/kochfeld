@@ -5,14 +5,19 @@ const GOAL = { halten: 1, aufbau: 1.1, abnehmen: 0.85 };
 
 // Tagesbedarf (Mifflin-St Jeor) und Ziel pro Mahlzeit.
 // Sättigungsfaktor wirkt stark auf Eiweiß, schwach auf Kalorien: satt über Eiweiß und Volumen, nicht über Fett.
-export function mealTarget(p) {
+// o: { share (Anteil am Tag), lowcal, hp, x (Portionen-Faktor, z. B. 2 = für morgen mit) }
+export const MEALS = { 'Frühstück': 0.25, 'Mittag': null, 'Abend': null, 'Snack': 0.12 };
+export function mealTarget(p, o = {}) {
   const age = YEAR - p.birth_year;
   const bmr = 10 * p.weight_kg + 6.25 * p.height_cm - 5 * age + (p.sex === 'w' ? -161 : 5);
   const day = bmr * p.activity * (GOAL[p.goal] || 1);
   const s = p.satiety || 1;
+  const share = o.share ?? p.meal_share, x = o.x ?? 1;
+  const genuss = p.style === 'genuss';
+  const kf = o.lowcal ? (genuss ? 0.9 : 0.8) : 1, pf = o.hp ? (genuss ? 1.1 : 1.3) : 1;
   return {
-    kcal: Math.round(day * p.meal_share * (1 + (s - 1) * 0.4)),
-    protein: Math.round(p.weight_kg * p.protein_per_kg * p.meal_share * s),
+    kcal: Math.round(day * share * (1 + (s - 1) * 0.4) * kf * x),
+    protein: Math.round(p.weight_kg * p.protein_per_kg * share * s * pf * x),
   };
 }
 
@@ -32,8 +37,8 @@ export function totals(ings) {
 }
 
 // Topf auf die Summe der Ziele skalieren und nach Kalorienbedarf aufteilen.
-export function portions(ings, people, scaleToTargets = false) {
-  const tg = people.map(mealTarget);
+export function portions(ings, people, scaleToTargets = false, opt = {}) {
+  const tg = people.map(p => mealTarget(p, { ...opt, x: opt.tomorrow?.has?.(p.id) ? 2 : 1 }));
   const need = tg.reduce((a, t) => a + t.kcal, 0);
   let t = totals(ings);
   let factor = scaleToTargets && t.kcal > 0 ? need / t.kcal : 1;
@@ -46,7 +51,7 @@ export function portions(ings, people, scaleToTargets = false) {
       id: p.id, name: p.name, share,
       kcal: Math.round(t.kcal * share), protein: Math.round(t.protein * share),
       fat: Math.round(t.fat * share), carbs: Math.round(t.carbs * share),
-      grams: Math.round(t.grams * share), target: tg[k],
+      grams: Math.round(t.grams * share), target: tg[k], tomorrow: !!opt.tomorrow?.has?.(p.id),
     };
   });
   return { ingredients: scaled, total: t, per };

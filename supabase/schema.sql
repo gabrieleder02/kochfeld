@@ -177,3 +177,18 @@ end $$;
 
 -- Live-Abgleich
 alter publication supabase_realtime add table profiles, staples, pantry, recipes, cooked, feedback;
+
+-- Erweiterung v2
+alter table households add column if not exists ai_model text not null default 'claude-opus-5-5';
+alter table ai_usage add column if not exists tokens_in int not null default 0;
+alter table ai_usage add column if not exists tokens_out int not null default 0;
+alter table ai_usage add column if not exists cost_usd numeric not null default 0;
+alter table ai_usage add column if not exists recipes int not null default 0;
+create policy ai_read on ai_usage for select using (is_member(household_id));
+create or replace function log_ai_cost(hid uuid, tin int, tout int, cost numeric, n int) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_member(hid) then raise exception 'kein Mitglied'; end if;
+  update ai_usage set tokens_in = tokens_in + tin, tokens_out = tokens_out + tout, cost_usd = cost_usd + cost, recipes = recipes + n
+  where household_id = hid and day = current_date;
+end $$;

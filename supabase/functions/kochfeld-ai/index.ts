@@ -4,7 +4,9 @@
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const MODEL = Deno.env.get("KOCHFELD_MODEL") ?? "claude-opus-5-5";
+const MODELS: Record<string, [number, number]> = { // $ pro 1 Mio. Tokens (Eingabe, Ausgabe)
+  "claude-opus-5-5": [4, 20], "claude-sonnet-5-5": [2, 10], "claude-haiku-5-5": [0.1, 0.5],
+};
 const MAX_PER_DAY = Number(Deno.env.get("KOCHFELD_MAX_PER_DAY") ?? "40");
 const anthropic = new Anthropic();
 
@@ -86,18 +88,22 @@ Harte Regeln:
 - Isst eine Person im Stil "genuss" mit, muss das Gericht wie normales Wohlfühlessen schmecken; Eiweiß unauffällig einbauen statt "Fitnessküche".
 - Nährwerte pro 100 g roh realistisch nach BLS/USDA angeben.
 - Gelernte Vorlieben beachten: einzelne Zutaten meiden oder Würzung anpassen, nicht ganze Gerichte streichen.
-- Gerichte unterscheiden sich deutlich voneinander. Schritte kurz und konkret (Temperatur, Zeit).`;
+- Modus "kalorienarm": Kalorienziel ist schon reduziert; Volumen über Gemüse, magere Eiweißquellen, wenig Fett. Modus "high_protein": Eiweißziel unbedingt erreichen (mind. 30 g Eiweiß pro 500 kcal).
+- Bei Personen im Stil "genuss" gelten diese Modi nur unauffällig: keine Light-Produkte, die man schmeckt.
+- "fehlt_gerade" sind Zutaten, die doch nicht da sind: nicht verwenden. "anders_als": Gerichte deutlich davon unterscheiden.
+- "mahlzeit" beachten (Frühstück, Mittag, Abend, Snack). "fuer_morgen": diese Personen bekommen eine zweite Portion zum Aufwärmen; Gericht muss sich dafür eignen.
+- Gerichte unterscheiden sich deutlich voneinander. Schritte kurz und konkret, Zeiten als "X Min" schreiben.`;
 
 const SYSTEM_IMPORT = `Du liest ein Rezept (Text, Webseite oder Foto) für die App "Kochfeld" ein.
 Gib die Zutaten mit Gramm-Mengen für die angegebene Portionenzahl an (Stück/EL/Becher in Gramm umrechnen), Nährwerte pro 100 g roh realistisch nach BLS/USDA.
 Schritte kurz und klar auf Deutsch. Erfinde nichts dazu. Ist kein Rezept erkennbar, gib title "" zurück.`;
 
-async function ask(system: string, content: Anthropic.Beta.BetaContentBlockParam[] | string, schema: object, effort: string) {
-  const res = await anthropic.beta.messages.create({
-    model: MODEL,
+async function ask(model: string, system: string, content: Anthropic.Beta.BetaContentBlockParam[] | string, schema: object, effort: string) {
+  const res: any = await anthropic.beta.messages.create({
+    model,
     max_tokens: 16000,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
+    // Ausweichmodell bei Ablehnung; Haiku hat keins
+    ...(model.includes("haiku") ? {} : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" }),
     thinking: { type: "adaptive" },
     output_config: { effort, format: { type: "json_schema", schema } },
     system,
@@ -106,7 +112,11 @@ async function ask(system: string, content: Anthropic.Beta.BetaContentBlockParam
   if (res.stop_reason === "refusal") throw new Error("Die KI hat diese Anfrage abgelehnt.");
   if (res.stop_reason === "max_tokens") throw new Error("Antwort zu lang, bitte nochmal versuchen.");
   const text = res.content.filter((b: any) => b.type === "text").map((b: any) => b.text).join("");
-  return JSON.parse(text);
+  const price = MODELS[res.model] ?? MODELS[model];
+  const u = res.usage ?? {};
+  const tin = (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0);
+  const cost = (tin * price[0] + (u.output_tokens ?? 0) * price[1]) / 1e6;
+  return { data: JSON.parse(text), usage: { tin, tout: u.output_tokens ?? 0, cost, model: res.model } };
 }
 
 async function pageText(url: string) {
@@ -127,10 +137,17 @@ Deno.serve(async (req) => {
     });
     const { error } = await sb.rpc("bump_ai_usage", { hid: body.household_id, max_per_day: MAX_PER_DAY });
     if (error) return json({ error: error.message }, 429);
+    const { data: hh } = await sb.from("households").select("ai_model").eq("id", body.household_id).single();
+    const model = MODELS[hh?.ai_model] ? hh!.ai_model : "claude-opus-5-5";
+    const done = async (r: any, n: number) => {
+      await sb.rpc("log_ai_cost", { hid: body.household_id, tin: r.usage.tin, tout: r.usage.tout, cost: r.usage.cost, n });
+      return json({ ...r.data, usage: r.usage });
+    };
 
     if (body.action === "suggest") {
-      const data = await ask(SYSTEM_SUGGEST, `Erstelle genau ${body.count ?? 3} Vorschläge.\n\n${JSON.stringify(body.input, null, 1)}`, SUGGEST_SCHEMA, "medium");
-      return json(data);
+      const n = Math.min(4, Math.max(1, body.count ?? 3));
+      const r = await ask(model, SYSTEM_SUGGEST, `Erstelle genau ${n} Vorschläge.\n\n${JSON.stringify(body.input, null, 1)}`, SUGGEST_SCHEMA, model.includes("haiku") ? "low" : "medium");
+      return done(r, n);
     }
     if (body.action === "import") {
       const content: any[] = [];
@@ -138,7 +155,7 @@ Deno.serve(async (req) => {
       let text = body.text ?? "";
       if (/^https?:\/\/\S+$/.test(text.trim())) text = `Webseite ${text.trim()}:\n` + await pageText(text.trim());
       content.push({ type: "text", text: text || "Rezept siehe Bild." });
-      return json(await ask(SYSTEM_IMPORT, content, IMPORT_SCHEMA, "low"));
+      return done(await ask(model, SYSTEM_IMPORT, content, IMPORT_SCHEMA, "low"), 0);
     }
     return json({ error: "unbekannte Aktion" }, 400);
   } catch (e) {

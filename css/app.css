@@ -44,3 +44,8 @@ nav button.on{color:var(--acc)}
 .spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:s 1s linear infinite;margin:20px auto}
 @keyframes s{to{transform:rotate(360deg)}}
 .stars button{font-size:26px;background:none;border:0;cursor:pointer;opacity:.35}.stars button.on{opacity:1}
+.bars{display:flex;gap:6px;margin:3px 0 6px}
+.bar{flex:1;height:5px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc2)}.bar i.lo{background:#d9a22b}.bar i.hi{background:var(--acc)}
+.ing li[data-act]{cursor:pointer}.ing li.gone{text-decoration:line-through;opacity:.5}
+.step{font-size:22px;line-height:1.45;margin:14px 0}
