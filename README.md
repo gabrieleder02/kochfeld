@@ -9,6 +9,8 @@ Web-App (PWA) für einen gemeinsamen Haushalt: schlägt Rezepte aus Vorrat, Lust
 - `supabase/functions/kochfeld-ai/` – KI-Funktion (Claude), API-Key bleibt auf dem Server
 - `package.sh` – baut das Netlify-Paket
 
+Live: https://kochfeld.netlify.app · Supabase-Projekt: kochform (epmdydkjmxpyollbzpjz)
+
 ## Einrichten (einmalig, ca. 15 Min)
 1. **Supabase:** supabase.com → New project → Region **Frankfurt (eu-central-1)**.
 2. **SQL Editor** → Inhalt von `supabase/schema.sql` einfügen → Run.
