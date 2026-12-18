@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f2a24">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kochfeld">
+<title>Kochfeld</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header id="top"><span class="logo">Kochfeld</span><span id="hh"></span></header>
+<main id="main"><p class="muted center">Lädt …</p></main>
+<nav id="nav" hidden>
+  <button data-go="kochen" class="on">🍳<span>Kochen</span></button>
+  <button data-go="rezepte">📖<span>Rezepte</span></button>
+  <button data-go="vorrat">🧺<span>Vorrat</span></button>
+  <button data-go="profil">👤<span>Profile</span></button>
+</nav>
+<div id="sheet" hidden><div class="sheet-in"></div></div>
+<div id="toast" hidden></div>
+<script src="vendor/supabase.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
