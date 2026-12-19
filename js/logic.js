@@ -134,3 +134,36 @@ export function libraryMatches(recipes, stock, people, feedback, maxTime, exclud
     .sort((a, b) => (b.r.is_fav_orig ? 1 : 0) - (a.r.is_fav_orig ? 1 : 0) || score(b.r.id) - score(a.r.id) || b.days - a.days)
     .map(x => x.r);
 }
+
+// BLS 4.0 (Max Rubner-Institut, CC BY 4.0): [name, kcal, protein, fat, carbs] je 100 g
+const nz = s => s.toLowerCase().replace(/ß/g, 'ss').replace(/[^a-zäöü0-9]/g, '');
+const BAD = /trocken|pulver|instant|chips|konserve|getrocknet|frittiert|paniert|zubereitet|gegart|gekocht|gebraten|gebacken|gedünstet|geschmort|mariniert|angereichert|energiereduziert|tiefgefroren|salat|suppe|sauce|füllung|kuchen|mit /i;
+// häufige Küchenwörter → BLS-Bezeichnung
+const ALIAS = { sahne: 'Schlagsahne', kochsahne: 'Schlagsahne', schlagsahne: 'Schlagsahne', butter: 'Butter mild gesäuert', ei: 'Hühnerei roh', eier: 'Hühnerei roh', zwiebel: 'Speisezwiebel roh', zwiebeln: 'Speisezwiebel roh', paprika: 'Gemüsepaprika rot, roh', paprikaschote: 'Gemüsepaprika rot, roh', brokkoli: 'Broccoli roh', quark: 'Speisequark Magerstufe', magerquark: 'Speisequark Magerstufe', hackfleisch: 'Rind/Schwein, Hackfleisch gemischt, roh', hack: 'Rind/Schwein, Hackfleisch gemischt, roh', gemischteshack: 'Rind/Schwein, Hackfleisch gemischt, roh', rinderhackfleisch: 'Rind Hackfleisch, roh', rinderhack: 'Rind Hackfleisch, roh', nudeln: 'Teigwaren eifrei, roh', pasta: 'Teigwaren eifrei, roh', spaghetti: 'Teigwaren eifrei, roh', penne: 'Teigwaren eifrei, roh', fusilli: 'Teigwaren eifrei, roh', reis: 'Reis poliert, roh', basmatireis: 'Reis poliert, roh', milch: 'Vollmilch frisch, 3,5 % Fett', joghurt: 'Joghurt mild, mind. 3,5 % Fett', naturjoghurt: 'Joghurt mild, mind. 3,5 % Fett', tomaten: 'Tomate roh', tomate: 'Tomate roh', kartoffeln: 'Kartoffel geschält, roh', kartoffel: 'Kartoffel geschält, roh', schmand: 'Sauerrahm/Schmand', sauerrahm: 'Sauerrahm/Schmand', hähnchenbrust: 'Hähnchen Brust, ohne Haut, roh', hähnchenbrustfilet: 'Hähnchen Brustfilet, roh', putenbrust: 'Pute Brust, ohne Haut, roh', haferflocken: 'Hafer Flocken', linsen: 'Linse reif', rotelinsen: 'Linse rot reif', kichererbsen: 'Kichererbse', möhren: 'Karotte/Möhre, roh', möhre: 'Karotte/Möhre, roh' };
+export function blsFind(name, db) {
+  const raw = nz(name.replace(/\(.*?\)/g, ''));
+  if (raw.length < 2) return null;
+  const al = ALIAS[raw];
+  if (al) { const a = nz(al); const e = db.find(e => nz(e[0]).startsWith(a)); if (e) return e; }
+  const vars = [raw, raw.replace(/(en|n|s|e)$/, '')].filter(v => v.length >= 3);
+  let best = null, bs = -1e9;
+  for (const e of db) {
+    const k = nz(e[0]), head = nz(e[0].split(/[ ,]/)[0]);
+    const v = vars.find(v => k.startsWith(v));
+    if (!v) continue;
+    const s = (vars.includes(head) ? 50 : 0) + (/\broh\b/.test(e[0]) ? 30 : 0) - (BAD.test(e[0]) ? 40 : 0) - k.length * 0.5;
+    if (s > bs) { bs = s; best = e; }
+  }
+  return bs > -10 ? best : null;
+}
+// überschreibt KI-Schätzwerte mit BLS, wenn plausibel (Schutz vor Fehltreffern)
+export function applyBls(ings, db) {
+  for (const i of ings || []) {
+    const e = db && blsFind(i.name, db);
+    if (!e) continue;
+    const r = i.kcal100 ? e[1] / i.kcal100 : 1;
+    if (i.kcal100 > 20 && (r > 2.5 || r < 0.4)) continue;
+    [i.kcal100, i.protein100, i.fat100, i.carbs100] = e.slice(1); i.bls = e[0];
+  }
+  return ings;
+}

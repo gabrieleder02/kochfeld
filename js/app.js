@@ -1,5 +1,7 @@
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
-import { mealTarget, nextSatiety, portions, learned, weekNotes, have, MEALS, totals, libraryMatches } from './logic.js';
+import { mealTarget, nextSatiety, portions, learned, weekNotes, have, MEALS, totals, libraryMatches, applyBls } from './logic.js';
+let BLS = null;
+const blsLoad = () => BLS ? Promise.resolve(BLS) : fetch('js/bls.json').then(r => r.json()).then(d => BLS = d).catch(() => null);
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -275,6 +277,10 @@ async function ai(body) {
   const { data, error } = await sb.functions.invoke('kochfeld-ai', { body: { household_id: H.id, ...body } });
   if (error) throw new Error((await error.context?.json?.().catch(() => null))?.error || error.message);
   if (data.error) throw new Error(data.error);
+  const db = await blsLoad();
+  for (const r of data.recipes || []) applyBls(r.ingredients, db);
+  if (data.ingredients) applyBls(data.ingredients, db);
+  if (data.recipe?.ingredients) applyBls(data.recipe.ingredients, db);
   return data;
 }
 
@@ -536,6 +542,7 @@ function shrink(file) {
 // ---------- Vorrat ----------
 const stChips = lvl => D.staples.filter(s => (s.level || 'immer') === lvl).map(s => `<span class="chip" data-act="lv" data-id="${s.id}">${esc(s.name)}<button class="x" data-act="rmS" data-id="${s.id}" aria-label="löschen">✕</button></span>`).join('') || '<span class="muted small">Leer.</span>';
 function vorratView() {
+  if (!BLS) blsLoad().then(d => d && $('#blsl') && render());
   const names = new Set(D.staples.map(s => s.name.toLowerCase()));
   $('#main').innerHTML = `
   <div class="panel"><h2>Immer da</h2><p class="muted small">Habt ihr praktisch immer. Antippen = nach „Meistens da“ schieben.</p>
@@ -543,12 +550,12 @@ function vorratView() {
   <h2>Meistens da</h2><p class="muted small">Oft da, aber nicht sicher. Antippen = nach „Immer da“.</p>
   <div class="chips">${stChips('meistens')}</div>
   <label class="row small" style="margin-top:12px"><input type="checkbox" id="lvl" style="width:auto;flex:0"> Neue Einträge als „Meistens da“</label>
-  <div class="row" style="margin-top:8px"><input id="sn" placeholder="Hinzufügen (Komma trennt)"><button class="btn small" data-act="addS" style="flex:0">+</button></div>
+  <div class="row" style="margin-top:8px"><input id="sn" list="blsl" placeholder="Hinzufügen (Komma trennt)"><button class="btn small" data-act="addS" style="flex:0">+</button></div>
   <h3>Schnell übernehmen</h3>${Object.entries(STAPLE_IDEAS).map(([k, v], i) => { const rest = v.filter(x => !names.has(x.toLowerCase())); return rest.length ? `<details ${i < 2 && D.staples.length < 10 ? 'open' : ''}><summary>${k} (${rest.length})</summary><div class="chips">${rest.map(x => chip('+ ' + x, false, 'idea', `data-n="${esc(x)}"`)).join('')}</div></details>` : ''; }).join('')}
   </div><h2>Gerade da</h2><p class="muted small">Was zusätzlich da ist. „Muss weg“ wird bevorzugt, wenn es passt – nie erzwungen.</p>
   <div class="list">${D.pantry.map(p => `<div class="item"><span>${esc(p.name)}${p.amount ? ` <span class="muted small">${esc(p.amount)}</span>` : ''}${p.expires ? ` <span class="muted small">bis ${new Date(p.expires).toLocaleDateString('de-DE')}</span>` : ''}</span>
     <span class="row" style="flex:0;gap:6px">${chip('muss weg', p.must_go, 'mg', `data-id="${p.id}" data-v="${p.must_go}"`)}<button class="chip" data-act="rmP" data-id="${p.id}">✕</button></span></div>`).join('') || '<p class="muted small">Leer.</p>'}</div>
-  <div class="card"><div class="row"><input id="pn" placeholder="z. B. Zucchini"><input id="pa" placeholder="Menge (optional)"></div>
+  <div class="card"><div class="row"><input id="pn" list="blsl" placeholder="z. B. Zucchini"><datalist id="blsl">${BLS ? [...new Set(BLS.map(e => e[0].split(/,| roh| \(/)[0]))].map(n => `<option value="${esc(n)}">`).join('') : ''}</datalist><input id="pa" placeholder="Menge (optional)"></div>
   <div class="row" style="margin-top:8px"><input id="pe" type="date"><label class="row small" style="margin:0"><input type="checkbox" id="pm" style="width:auto;flex:0"> muss weg</label></div>
   <button class="btn" data-act="addP">Hinzufügen</button></div>`;
   const addStaples = async v => { v = v.filter(x => !names.has(x.toLowerCase())); if (!v.length) return; const level = $('#lvl')?.checked ? 'meistens' : 'immer'; await q(sb.from('staples').insert(v.map(name => ({ household_id: H.id, name, level })))); await load('staples'); render(); };
@@ -589,7 +596,7 @@ function profilView() {
   <p class="muted small">${esc(AIM[H.ai_model]?.[1] || '')}</p>
   <div id="aic" class="small muted">Lade Kosten …</div></div>
   <button class="btn sec" data-act="out">Abmelden</button>
-  <p class="muted small center">Nährwertbasis: Schätzwerte pro Zutat. Keine medizinische Beratung.</p>`;
+  <p class="muted small center">Nährwertbasis: Schätzwerte pro Zutat. Keine medizinische Beratung.</p><p class="muted small" style="text-align:center;margin-top:18px">Nährwerte: Bundeslebensmittelschlüssel (BLS) 4.0, Max Rubner-Institut, CC BY 4.0</p>`;
   $('#hn').onchange = async e => { await q(sb.from('households').update({ name: e.target.value }).eq('id', H.id)); H.name = e.target.value; $('#hh').textContent = H.name; };
   bind($('#main'), {
     ed: (b, e) => { if (!e.target.closest('[data-act="claim"]')) editProfile(D.profiles.find(p => p.id === b.dataset.id)); },
