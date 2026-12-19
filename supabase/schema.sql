@@ -192,3 +192,7 @@ begin
   update ai_usage set tokens_in = tokens_in + tin, tokens_out = tokens_out + tout, cost_usd = cost_usd + cost, recipes = recipes + n
   where household_id = hid and day = current_date;
 end $$;
+
+-- v3
+alter table households alter column ai_model set default 'claude-haiku-5-5';
+alter table recipes add column if not exists emoji text not null default '';

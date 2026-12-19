@@ -50,10 +50,12 @@ const SUGGEST_SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["title", "why", "time_min", "tags", "ingredients", "steps", "extras"],
+        required: ["title", "emoji", "why", "time_min", "tags", "ingredients", "steps", "extras", "storage"],
         properties: {
           ...recipeProps(true),
           why: { type: "string", description: "1 Satz: warum dieses Gericht jetzt passt" },
+          emoji: { type: "string", description: "1-2 passende Essens-Emojis" },
+          storage: { type: "string", description: "Nur bei Meal Prep: Aufbewahrung und Aufwärmen in 1 Satz, sonst leer" },
           extras: {
             type: "array",
             items: {
@@ -88,10 +90,10 @@ Harte Regeln:
 - Isst eine Person im Stil "genuss" mit, muss das Gericht wie normales Wohlfühlessen schmecken; Eiweiß unauffällig einbauen statt "Fitnessküche".
 - Nährwerte pro 100 g roh realistisch nach BLS/USDA angeben.
 - Gelernte Vorlieben beachten: einzelne Zutaten meiden oder Würzung anpassen, nicht ganze Gerichte streichen.
-- Modus "kalorienarm": Kalorienziel ist schon reduziert; Volumen über Gemüse, magere Eiweißquellen, wenig Fett. Modus "high_protein": Eiweißziel unbedingt erreichen (mind. 30 g Eiweiß pro 500 kcal).
-- Bei Personen im Stil "genuss" gelten diese Modi nur unauffällig: keine Light-Produkte, die man schmeckt.
-- "fehlt_gerade" sind Zutaten, die doch nicht da sind: nicht verwenden. "anders_als": Gerichte deutlich davon unterscheiden.
-- "mahlzeit" beachten (Frühstück, Mittag, Abend, Snack). "fuer_morgen": diese Personen bekommen eine zweite Portion zum Aufwärmen; Gericht muss sich dafür eignen.
+- "ziele" umsetzen: kalorienarm (Kalorienziel schon reduziert; Volumen über Gemüse, mager, wenig Fett), high_protein (mind. 30 g Eiweiß pro 500 kcal), low_carb (max. ca. 20 % Energie aus KH), ballaststoffreich (≥ 10 g Ballaststoffe pro Portion), vegetarisch, vegan, leicht_verdaulich, vor_dem_training (KH-betont, wenig Fett/Ballaststoffe), nach_dem_training (Eiweiß + KH), guenstig (Grundzutaten), wenig_abwasch (One-Pot/ein Blech), comfort_food.
+- Bei Personen im Stil "genuss" gelten Diät-Ziele nur unauffällig: keine Light-Produkte, die man schmeckt.
+- "fehlt_gerade" nicht verwenden. "anders_als": deutlich davon unterscheiden. "so_aehnlich_wie": Stil/Zutaten dieser früheren Gerichte aufgreifen, aber neu variieren.
+- "mahlzeit" beachten. "meal_prep": Gericht muss sich X Tage im Kühlschrank halten und gut aufwärmen lassen (keine Pommes, kein Salat mit Dressing, Fisch max. 2 Tage); Mengen enthalten alle Portionen; storage ausfüllen.
 - Gerichte unterscheiden sich deutlich voneinander. Schritte kurz und konkret, Zeiten als "X Min" schreiben.`;
 
 const SYSTEM_IMPORT = `Du liest ein Rezept (Text, Webseite oder Foto) für die App "Kochfeld" ein.
@@ -138,7 +140,7 @@ Deno.serve(async (req) => {
     const { error } = await sb.rpc("bump_ai_usage", { hid: body.household_id, max_per_day: MAX_PER_DAY });
     if (error) return json({ error: error.message }, 429);
     const { data: hh } = await sb.from("households").select("ai_model").eq("id", body.household_id).single();
-    const model = MODELS[hh?.ai_model] ? hh!.ai_model : "claude-opus-5-5";
+    const model = MODELS[hh?.ai_model] ? hh!.ai_model : "claude-haiku-5-5";
     const done = async (r: any, n: number) => {
       await sb.rpc("log_ai_cost", { hid: body.household_id, tin: r.usage.tin, tout: r.usage.tout, cost: r.usage.cost, n });
       return json({ ...r.data, usage: r.usage });
@@ -146,7 +148,7 @@ Deno.serve(async (req) => {
 
     if (body.action === "suggest") {
       const n = Math.min(4, Math.max(1, body.count ?? 3));
-      const r = await ask(model, SYSTEM_SUGGEST, `Erstelle genau ${n} Vorschläge.\n\n${JSON.stringify(body.input, null, 1)}`, SUGGEST_SCHEMA, model.includes("haiku") ? "low" : "medium");
+      const r = await ask(model, SYSTEM_SUGGEST, `Erstelle genau ${n} Vorschläge.\n\n${JSON.stringify(body.input, null, 1)}`, SUGGEST_SCHEMA, "medium");
       return done(r, n);
     }
     if (body.action === "import") {

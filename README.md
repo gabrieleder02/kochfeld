@@ -17,7 +17,7 @@ Live: https://kochfeld.netlify.app · Supabase-Projekt: kochform (epmdydkjmxpyol
 3. **Authentication → Sign In / Providers → Email:** „Confirm email“ aus (einfacher) oder unter URL Configuration die Netlify-Adresse als Site URL eintragen.
 4. **Edge Functions → Deploy a new function → Via Editor:** Name `kochfeld-ai`, Code aus `supabase/functions/kochfeld-ai/index.ts` einfügen → Deploy.
 5. **Edge Functions → Secrets:** `ANTHROPIC_API_KEY` = Key von console.anthropic.com (Guthaben aufladen, z. B. 5 $).
-   Optional: `KOCHFELD_MODEL` (Standard `claude-opus-5-5`, günstiger `claude-sonnet-5-5`), `KOCHFELD_MAX_PER_DAY` (Standard 40).
+   Optional: `KOCHFELD_MODEL` (Standard jetzt in der App: Haiku), `KOCHFELD_MAX_PER_DAY` (Standard 40).
 6. **Project Settings → API:** URL und anon/publishable Key in `js/config.js` eintragen.
 7. `bash package.sh` → `out/kochfeld-netlify.zip` auf app.netlify.com per Drag & Drop hochladen.
 8. Auf dem iPhone in Safari öffnen → Teilen → „Zum Home-Bildschirm“.

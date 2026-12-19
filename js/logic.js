@@ -37,8 +37,10 @@ export function totals(ings) {
 }
 
 // Topf auf die Summe der Ziele skalieren und nach Kalorienbedarf aufteilen.
+// opt.prep: { [profilId]: Anzahl zusätzlicher Tage } für Meal Prep
+export const prepDays = (opt, id) => opt.prep?.[id] || 0;
 export function portions(ings, people, scaleToTargets = false, opt = {}) {
-  const tg = people.map(p => mealTarget(p, { ...opt, x: opt.tomorrow?.has?.(p.id) ? 2 : 1 }));
+  const tg = people.map(p => mealTarget(p, { ...opt, x: 1 + prepDays(opt, p.id) }));
   const need = tg.reduce((a, t) => a + t.kcal, 0);
   let t = totals(ings);
   let factor = scaleToTargets && t.kcal > 0 ? need / t.kcal : 1;
@@ -51,7 +53,7 @@ export function portions(ings, people, scaleToTargets = false, opt = {}) {
       id: p.id, name: p.name, share,
       kcal: Math.round(t.kcal * share), protein: Math.round(t.protein * share),
       fat: Math.round(t.fat * share), carbs: Math.round(t.carbs * share),
-      grams: Math.round(t.grams * share), target: tg[k], tomorrow: !!opt.tomorrow?.has?.(p.id),
+      grams: Math.round(t.grams * share), target: tg[k], days: 1 + prepDays(opt, p.id),
     };
   });
   return { ingredients: scaled, total: t, per };
@@ -114,4 +116,16 @@ export function weekNotes(cooked) {
   if (n('frittiert') >= 2) notes.push('Schon 2× frittiert – heute leichter.');
   if (w.length >= 4 && !n('huelsenfruechte')) notes.push('Hülsenfrüchte würden gut tun.');
   return notes;
+}
+
+// Kostenlose Treffer aus der eigenen Rezept-Bibliothek: alles da, niemand mag es nicht, länger nicht gekocht.
+export function libraryMatches(recipes, stock, people, feedback, maxTime, exclude = []) {
+  const ids = new Set(people.map(p => p.id));
+  const blocked = people.flatMap(p => [...p.intolerances, ...p.dislikes]);
+  const disliked = new Set(feedback.filter(f => ids.has(f.profile_id) && (f.again === 'nein' || f.rating <= 2)).map(f => f.recipe_id));
+  const score = id => { const f = feedback.filter(x => x.recipe_id === id && ids.has(x.profile_id)); return f.length ? f.reduce((a, x) => a + x.rating, 0) / f.length : 3.5; };
+  return feasibleFavorites(recipes.map(r => ({ ...r, is_fav_orig: r.is_favorite, is_favorite: true })), stock, blocked)
+    .filter(x => !disliked.has(x.r.id) && !exclude.includes(x.r.title) && (!x.r.time_min || x.r.time_min <= maxTime))
+    .sort((a, b) => (b.r.is_fav_orig ? 1 : 0) - (a.r.is_fav_orig ? 1 : 0) || score(b.r.id) - score(a.r.id) || b.days - a.days)
+    .map(x => x.r);
 }
