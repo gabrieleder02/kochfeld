@@ -81,8 +81,15 @@ Du entwickelst alltagstaugliche, schnelle Gerichte aus dem, was im Haushalt vorh
 
 Harte Regeln:
 - Unverträglichkeiten und Abneigungen ALLER mitessenden Personen kommen nicht vor, auch nicht versteckt (z. B. Sahne in Soße).
-- Nur vorhandene Zutaten: "immer_da", "vorrat", "muss_weg" oder "basis" (Salz, Pfeffer, Öl, Wasser, gängige Trockengewürze). Höchstens eine Kleinigkeit darf "fehlt" sein, nur wenn sonst nichts Sinnvolles geht.
-- "Muss weg"-Zutaten bevorzugt verwenden. Die "immer da"-Liste ist ein Angebot, keine Pflicht.
+- Nur vorhandene Zutaten: "immer_da", "vorrat", "muss_weg" oder "basis" (Salz, Pfeffer, Öl, Wasser, gängige Trockengewürze). Was nicht da ist, ist "fehlt" (siehe unten).
+- AUSGEWOGENHEIT HAT VORRANG vor allem anderen außer Unverträglichkeiten:
+  · Fett höchstens 35 % der Energie (Stil "genuss": 40 %, Ziel low_carb: 60 %).
+  · Jede Haupt- oder Mittagsmahlzeit enthält Gemüse/Salat/Obst, mind. 150 g pro Person, plus eine sättigende Beilage oder Hülsenfrüchte (außer low_carb).
+  · Nicht mehr als zwei Käsesorten und nicht mehr als zwei Fleisch-/Wurstsorten in einem Gericht.
+- "muss_weg" (läuft bald ab) hat HOHE Priorität: wenn irgendwie sinnvoll möglich verwenden, verteilt auf die Vorschläge, damit nichts wegkommt. Aber nicht um jeden Preis: nie, wenn das Gericht dadurch unausgewogen wird oder geschmacklich nicht passt, und nie alles in ein Gericht. Andere Zutaten müssen nie verwendet werden.
+- "meistens_da" ist wahrscheinlich, aber nicht sicher vorhanden: sparsam nutzen und als source "immer_da" markieren.
+- Reicht der Vorrat nicht für ein ausgewogenes Gericht, sind bis zu 2 einfache Zutaten als "fehlt" erlaubt (z. B. Gemüse, Kartoffeln, Reis); das ist besser als ein unausgewogenes Gericht. Das "why" sagt dann kurz, was fehlt.
+- Die "immer da"-Liste ist ein Angebot, keine Pflicht.
 - Gesamtzeit inkl. Vorbereitung ≤ verfügbare Zeit. Nur die genannten Geräte.
 - Ein Gericht für alle. Getrennte Extras nur, wenn "extras erlaubt" = ja; sonst extras = [].
 - Mengen: grams ist die GESAMTMENGE für alle Personen zusammen. Plane die Menge so, dass die Summe der Kalorien- und Eiweißziele erreicht wird.
@@ -101,16 +108,16 @@ Gib die Zutaten mit Gramm-Mengen für die angegebene Portionenzahl an (Stück/EL
 Schritte kurz und klar auf Deutsch. Erfinde nichts dazu. Ist kein Rezept erkennbar, gib title "" zurück.`;
 
 async function ask(model: string, system: string, content: Anthropic.Beta.BetaContentBlockParam[] | string, schema: object, effort: string) {
-  const res: any = await anthropic.beta.messages.create({
+  const res: any = await anthropic.beta.messages.stream({
     model,
-    max_tokens: 16000,
+    max_tokens: 32000,
     // Ausweichmodell bei Ablehnung; Haiku hat keins
     ...(model.includes("haiku") ? {} : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" }),
     thinking: { type: "adaptive" },
     output_config: { effort, format: { type: "json_schema", schema } },
     system,
     messages: [{ role: "user", content }],
-  } as any);
+  } as any).finalMessage();
   if (res.stop_reason === "refusal") throw new Error("Die KI hat diese Anfrage abgelehnt.");
   if (res.stop_reason === "max_tokens") throw new Error("Antwort zu lang, bitte nochmal versuchen.");
   const text = res.content.filter((b: any) => b.type === "text").map((b: any) => b.text).join("");

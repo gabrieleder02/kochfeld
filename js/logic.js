@@ -88,7 +88,7 @@ const REASON = {
 };
 
 // Aus Einzelbewertungen Ursachen ableiten statt Rezepte zu streichen.
-export function learned(feedback, profileId) {
+export function learned(feedback, profileId, recipes = []) {
   const fb = feedback.filter(f => f.profile_id === profileId);
   const reasons = {}, bad = {}, good = {};
   for (const f of fb) {
@@ -99,6 +99,11 @@ export function learned(feedback, profileId) {
   for (const [r, n] of Object.entries(reasons)) if (REASON[r]) out.push(`${REASON[r]} (${n}×)`);
   for (const [i, n] of Object.entries(bad)) out.push(`mag ${i} eher nicht (${n}×) – meiden oder klein schneiden/verstecken`);
   for (const [i, n] of Object.entries(good)) out.push(`mag ${i} besonders (${n}×)`);
+  const title = id => recipes.find(r => r.id === id)?.title;
+  const top = [...new Set(fb.filter(f => f.rating >= 4).map(f => title(f.recipe_id)).filter(Boolean))].slice(0, 8);
+  const flop = [...new Set(fb.filter(f => f.rating <= 2).map(f => title(f.recipe_id)).filter(Boolean))].slice(0, 8);
+  if (top.length) out.push('mochte: ' + top.join('; '));
+  if (flop.length) out.push('mochte nicht: ' + flop.join('; ') + ' (Ursache siehe oben, Gerichte nicht wiederholen)');
   const unclear = fb.filter(f => f.rating <= 2 && !f.reasons.length && !f.ingredients.length).length;
   if (unclear) out.push(`${unclear}× schlecht bewertet ohne klaren Grund – variieren statt meiden`);
   return out;

@@ -196,3 +196,10 @@ end $$;
 -- v3
 alter table households alter column ai_model set default 'claude-haiku-5-5';
 alter table recipes add column if not exists emoji text not null default '';
+
+-- v4
+alter table feedback alter column cooked_id drop not null;
+alter table feedback add column if not exists kind text not null default 'gekocht';
+
+-- v5
+alter table staples add column if not exists level text not null default 'immer' check (level in ('immer','meistens'));

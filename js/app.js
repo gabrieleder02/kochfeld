@@ -5,7 +5,15 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const list = s => s.split(',').map(x => x.trim()).filter(Boolean);
 const DEVICES = ['Herd', 'Backofen', 'Airfryer', 'Mikrowelle', 'Mixer', 'Pfanne', 'Topf', 'Wasserkocher', 'Sandwichmaker', 'Reiskocher', 'Slow Cooker', 'Grill'];
-const STAPLE_IDEAS = ['Nudeln', 'Reis', 'Kartoffeln', 'Eier', 'Zwiebeln', 'Knoblauch', 'Passierte Tomaten', 'Dosentomaten', 'Milch', 'Butter', 'Käse gerieben', 'Magerquark', 'Skyr', 'Haferflocken', 'Mehl', 'Kidneybohnen', 'Kichererbsen', 'Linsen', 'Thunfisch Dose', 'TK-Gemüse', 'TK-Spinat', 'Sojasoße', 'Senf', 'Tomatenmark', 'Brühe', 'Sahne', 'Frischkäse', 'Toast', 'Wraps'];
+const STAPLE_IDEAS = {
+  'Beilagen & Getreide': ['Nudeln', 'Vollkornnudeln', 'Spaghetti', 'Reis', 'Basmatireis', 'Kartoffeln', 'Süßkartoffeln', 'Couscous', 'Bulgur', 'Quinoa', 'Haferflocken', 'Mehl', 'Semmelbrösel', 'Gnocchi', 'Toast', 'Vollkornbrot', 'Wraps', 'Reisnudeln'],
+  'Gemüse & Obst': ['Zwiebeln', 'Knoblauch', 'Karotten', 'Paprika', 'Zucchini', 'Brokkoli', 'Blumenkohl', 'Champignons', 'Spinat', 'Tomaten', 'Gurke', 'Salat', 'Lauch', 'Frühlingszwiebeln', 'Ingwer', 'Zitronen', 'Äpfel', 'Bananen', 'Beeren TK'],
+  'Tiefkühl': ['TK-Gemüse', 'TK-Spinat', 'TK-Brokkoli', 'TK-Erbsen', 'TK-Kräuter', 'TK-Lachs', 'TK-Hähnchen', 'TK-Pommes'],
+  'Eiweiß': ['Eier', 'Hähnchenbrust', 'Hackfleisch', 'Putenbrust', 'Thunfisch Dose', 'Lachs', 'Tofu', 'Kidneybohnen', 'Kichererbsen', 'Linsen', 'Weiße Bohnen', 'Edamame'],
+  'Milchprodukte': ['Milch', 'Butter', 'Magerquark', 'Skyr', 'Griechischer Joghurt', 'Naturjoghurt', 'Hüttenkäse', 'Frischkäse', 'Sahne', 'Schmand', 'Käse gerieben', 'Mozzarella', 'Feta', 'Parmesan'],
+  'Dosen & Gläser': ['Passierte Tomaten', 'Dosentomaten', 'Tomatenmark', 'Kokosmilch', 'Mais', 'Essiggurken', 'Pesto', 'Oliven'],
+  'Würzen & Soßen': ['Brühe', 'Sojasoße', 'Senf', 'Ketchup', 'Honig', 'Essig', 'Olivenöl', 'Rapsöl', 'Paprikapulver', 'Curry', 'Kreuzkümmel', 'Oregano', 'Chiliflocken', 'Italienische Kräuter', 'Zimt', 'Erdnussbutter', 'Sriracha'],
+};
 const AIM = {
   'claude-opus-5-5': ['Beste Qualität', 'Claude Opus: ca. 4 Cent pro Rezept, ca. 45 s.'],
   'claude-sonnet-5-5': ['Ausgewogen', 'Claude Sonnet: ca. 1,7 Cent pro Rezept, ca. 40 s.'],
@@ -129,6 +137,8 @@ function kochenView() {
   const past = pastDishes();
   const moodChips = g => MOOD_GROUPS[g].map(m => chip(m, F.mood.has(word(m)), 'mood', `data-m="${esc(word(m))}"`)).join('');
   $('#main').innerHTML = `
+  ${probeHtml()}
+  ${D.staples.length < 8 ? `<div class="note" data-act="gostock">🧺 Euer Grundvorrat ist fast leer – dann kann die KI kaum ausgewogen kochen. <b>Jetzt füllen →</b></div>` : ''}
   ${pend.length ? `<div class="note" data-act="pend">⭐ ${pend.length} Bewertung${pend.length > 1 ? 'en' : ''} offen – kurz antippen</div>` : ''}
   <div class="panel"><h2>Für wen kochst du?</h2>
   <div class="chips">${D.profiles.map(p => chip(p.name, F.who.has(p.id), 'who', `data-id="${p.id}"`)).join('')}</div>
@@ -172,7 +182,10 @@ function kochenView() {
     addmust: async () => { await addPantry(list($('#mg').value), true); render(); },
     go: () => suggest(),
     lib: () => suggest(undefined, true),
-    res: (b, e) => { if (!e.target.closest('[data-act="re"]')) recipeSheet(F.results[+b.dataset.i]); },
+    res: (b, e) => { if (!e.target.closest('[data-act="re"],[data-act="rate"]')) recipeSheet(F.results[+b.dataset.i]); },
+    rate: b => rateQuick(F.results[+b.dataset.i], b.dataset.v),
+    gostock: () => { view = 'vorrat'; render(); scrollTo(0, 0); },
+    probe: async b => { await answerProbe(b.dataset.pid, b.dataset.n, b.dataset.v === 'ja'); },
     re: b => suggest(+b.dataset.i),
     pend: () => feedbackSheet(pend[0]),
   });
@@ -217,10 +230,10 @@ function resultsHtml() {
   return `<h2>Vorschläge</h2>` + F.results.map((r, i) => r.busy ? '<div class="card"><div class="spin"></div></div>' : `<div class="card rc" data-act="res" data-i="${i}">
     <div class="hero" style="${hero(r)}">${esc(r.emoji || '🍽️')}<span class="t">⏱ ${r.time_min ?? '?'} Min</span></div>
     <div class="body"><div>${r.src === 'lib' ? `<span class="badge lib">📚 ${r.is_favorite ? '❤ Favorit' : 'Bibliothek'} · kostenlos</span>` : ''}${r.ingredients.some(x => x.source === 'muss_weg') ? '<span class="badge go">nutzt Muss-weg</span>' : ''}</div>
-    <div class="title">${esc(r.title)}</div>
+    <div class="title">${esc(r.title)}</div>${warnHtml(r)}
     ${r.why ? `<div class="muted small">${esc(r.why)}</div>` : ''}
     ${perHtml(r.calc)}
-    <button class="btn small sec" data-act="re" data-i="${i}" style="margin-top:6px">🎲 Anderes Rezept</button></div>
+    <div class="row" style="margin-top:8px;gap:6px">${rateBtns(r, i)}<button class="btn small sec" data-act="re" data-i="${i}" style="flex:0;white-space:nowrap">🎲 Anderes</button></div></div>
   </div>`).join('') + `<p class="center muted small">${F.cost ? `KI-Kosten dieser Anfrage: ${cent(F.cost)}` : 'Komplett aus der Bibliothek – 0 Cent.'}</p>`;
 }
 
@@ -238,7 +251,7 @@ function buildInput(extra = {}) {
     personen: ppl.map(p => ({
       name: p.name, stil: p.style, ziel: p.goal, ziel_pro_mahlzeit: mealTarget(p, { ...o, x: 1 + (F.prep[p.id] || 0) }),
       isst: p.satiety >= 1.15 ? 'viel – Sättigung über Eiweiß und Volumen' : p.satiety <= 0.85 ? 'wenig' : 'normal',
-      unvertraeglich: p.intolerances, mag_nicht: p.dislikes, mag_gern: p.likes, notizen: p.notes, gelernt: learned(D.feedback, p.id),
+      unvertraeglich: p.intolerances, mag_nicht: p.dislikes, mag_gern: p.likes, notizen: p.notes, gelernt: learned(D.feedback, p.id, D.recipes),
     })),
     mahlzeit: F.meal,
     ziele: [...F.goals],
@@ -246,7 +259,8 @@ function buildInput(extra = {}) {
     lust: [...F.mood, F.moodText].filter(Boolean),
     so_aehnlich_wie: [...F.similar],
     zeit_min: F.time >= 180 ? 240 : F.time, geraete: H.equipment, extras_erlaubt: F.extras ? 'ja' : 'nein',
-    immer_da: D.staples.map(s => s.name).filter(n => !F.missing.has(n)),
+    immer_da: D.staples.filter(s => s.level !== 'meistens').map(s => s.name).filter(n => !F.missing.has(n)),
+    meistens_da: D.staples.filter(s => s.level === 'meistens').map(s => s.name).filter(n => !F.missing.has(n)),
     vorrat: D.pantry.filter(p => !p.must_go && !F.missing.has(p.name)).map(p => p.name + (p.amount ? ` (${p.amount})` : '')),
     muss_weg: D.pantry.filter(p => p.must_go && !F.missing.has(p.name)).map(p => p.name + (p.amount ? ` (${p.amount})` : '') + (p.expires ? ` bis ${p.expires}` : '')),
     fehlt_gerade: [...F.missing],
@@ -320,7 +334,8 @@ function recipeSheet(r, idx) {
   const miss = new Set();
   const mark = s => s === 'muss_weg' ? ' <span class="badge go">muss weg</span>' : s === 'fehlt' ? ' <span class="badge fav">fehlt</span>' : '';
   sheet(`<div class="hero" style="${hero(r)};border-radius:18px">${esc(r.emoji || '🍽️')}</div><h2>${esc(r.title)}</h2>
-  ${r.storage ? `<div class="note">🥡 ${esc(r.storage)}</div>` : ''}
+  ${warnHtml(r)}${r.storage ? `<div class="note">🥡 ${esc(r.storage)}</div>` : ''}
+  <div class="row" style="gap:6px" id="rq">${rateBtns(r, -1)}</div>
   <div class="macro"><span>⏱ ${r.time_min ?? '?'} Min</span><span>Gesamt <b>${Math.round(c.total.kcal)}</b> kcal</span><span>E <b>${Math.round(c.total.protein)}</b> g</span><span>F <b>${Math.round(c.total.fat)}</b> g</span><span>KH <b>${Math.round(c.total.carbs)}</b> g</span></div>
   <div class="pp">${c.per.map(p => `<div><span><b>${esc(p.name)}</b>${p.days > 1 ? ` 🥡 ${p.days} Portionen` : ''}: ca. ${p.grams} g roh (${Math.round(p.share * 100)} %)</span><span>${p.kcal}/${p.target.kcal} kcal · ${p.protein}/${p.target.protein} g E</span></div>
     <div class="bars">${bar(p.kcal, p.target.kcal)}${bar(p.protein, p.target.protein)}</div><div class="small muted">Fett ${p.fat} g · KH ${p.carbs} g</div>`).join('')}</div>
@@ -334,12 +349,12 @@ function recipeSheet(r, idx) {
   <button class="btn sec" id="fv">${r.is_favorite ? 'Aus Favoriten entfernen' : '❤ Als Favorit merken'}</button>
   <button class="btn sec" id="cl">Schließen</button>`);
   $('#cl').onclick = close;
+  bind($('#rq'), { rate: b => rateQuick(r, b.dataset.v) });
   $('#cm').onclick = () => cookMode(r, c);
   bind($('#ings'), { miss: b => { const n = b.dataset.n; miss.has(n) ? miss.delete(n) : miss.add(n); b.classList.toggle('gone'); $('#missbox').hidden = !miss.size; } });
   $('#rx').onclick = () => {
     miss.forEach(n => F.missing.add(n));
-    for (const p of D.pantry) if ([...miss].some(n => have(n, [p.name]))) F.missing.add(p.name);
-    for (const s of D.staples) if ([...miss].some(n => have(n, [s.name]))) F.missing.add(s.name);
+    learnMissing([...miss]).catch(console.error);
     close(); view = 'kochen';
     if (i0 >= 0) suggest(i0); else { render(); toast('Gemerkt – jetzt neue Vorschläge holen.'); }
   };
@@ -398,12 +413,20 @@ async function cookedIt(r, c) {
   await Promise.all(['recipes', 'cooked'].map(load));
   F.missing.clear();
   const used = D.pantry.filter(p => have(p.name, r.ingredients.map(i => i.name)));
-  if (!used.length) { close(); toast('Guten Appetit! Bewerten könnt ihr später.'); F.results = null; return render(); }
-  sheet(`<h2>Guten Appetit!</h2><p>Was ist jetzt aufgebraucht? Antippen zum Entfernen.</p>
-  <div class="chips" id="used">${used.map(p => chip(p.name, false, 'rm', `data-id="${p.id}"`)).join('')}</div>
+  const ings = r.ingredients.filter(i => !/^(salz|pfeffer|wasser)/i.test(i.name) && i.source !== 'fehlt');
+  sheet(`<h2>Guten Appetit! 🍽️</h2>
+  ${used.length ? `<h3>Jetzt aufgebraucht?</h3><div class="chips" id="used">${used.map(p => chip(p.name, false, 'rm', `data-id="${p.id}"`)).join('')}</div>` : ''}
+  <h3>War etwas doch nicht da?</h3><p class="muted small">Kochfeld merkt sich das für den Vorrat.</p>
+  <div class="chips" id="nd">${ings.map(i => chip(i.name, false, 'nd', `data-n="${esc(i.name)}"`)).join('')}</div>
+  <div class="row" style="gap:6px;margin-top:14px">${rateBtns(r, -1)}</div>
   <button class="btn" id="ok">Fertig</button>`);
-  bind($('#used'), { rm: async b => { await q(sb.from('pantry').delete().eq('id', b.dataset.id)); b.remove(); } });
-  $('#ok').onclick = async () => { await load('pantry'); close(); F.results = null; render(); };
+  const nd = new Set();
+  if ($('#used')) bind($('#used'), { rm: async b => { await q(sb.from('pantry').delete().eq('id', b.dataset.id)); b.remove(); } });
+  bind($('#sheet .sheet-in'), {
+    nd: b => { nd.has(b.dataset.n) ? nd.delete(b.dataset.n) : nd.add(b.dataset.n); b.classList.toggle('on'); },
+    rate: b => { const v = b.dataset.v; learnMissing([...nd]).then(() => rateQuick(r, v)); nd.clear(); },
+  });
+  $('#ok').onclick = async () => { await learnMissing([...nd]); await load('pantry'); close(); F.results = null; render(); toast('Guten Appetit! Bewerten geht auch später.'); };
 }
 
 // ---------- Bewertung ----------
@@ -511,23 +534,28 @@ function shrink(file) {
 }
 
 // ---------- Vorrat ----------
+const stChips = lvl => D.staples.filter(s => (s.level || 'immer') === lvl).map(s => `<span class="chip" data-act="lv" data-id="${s.id}">${esc(s.name)}<button class="x" data-act="rmS" data-id="${s.id}" aria-label="löschen">✕</button></span>`).join('') || '<span class="muted small">Leer.</span>';
 function vorratView() {
   const names = new Set(D.staples.map(s => s.name.toLowerCase()));
   $('#main').innerHTML = `
-  <h2>Immer da</h2><p class="muted small">Grundvorrat, den ihr praktisch immer habt. Die App darf ihn nutzen, muss aber nicht.</p>
-  <div class="chips">${D.staples.map(s => `<span class="chip">${esc(s.name)}<span class="x" data-act="rmS" data-id="${s.id}">✕</span></span>`).join('')}</div>
+  <div class="panel"><h2>Immer da</h2><p class="muted small">Habt ihr praktisch immer. Antippen = nach „Meistens da“ schieben.</p>
+  <div class="chips">${stChips('immer')}</div>
+  <h2>Meistens da</h2><p class="muted small">Oft da, aber nicht sicher. Antippen = nach „Immer da“.</p>
+  <div class="chips">${stChips('meistens')}</div>
+  <label class="row small" style="margin-top:12px"><input type="checkbox" id="lvl" style="width:auto;flex:0"> Neue Einträge als „Meistens da“</label>
   <div class="row" style="margin-top:8px"><input id="sn" placeholder="Hinzufügen (Komma trennt)"><button class="btn small" data-act="addS" style="flex:0">+</button></div>
-  <h3>Schnell übernehmen</h3><div class="chips">${STAPLE_IDEAS.filter(x => !names.has(x.toLowerCase())).map(x => chip('+ ' + x, false, 'idea', `data-n="${esc(x)}"`)).join('')}</div>
-  <h2>Gerade da</h2><p class="muted small">Was zusätzlich da ist. „Muss weg“ wird bevorzugt verkocht.</p>
+  <h3>Schnell übernehmen</h3>${Object.entries(STAPLE_IDEAS).map(([k, v], i) => { const rest = v.filter(x => !names.has(x.toLowerCase())); return rest.length ? `<details ${i < 2 && D.staples.length < 10 ? 'open' : ''}><summary>${k} (${rest.length})</summary><div class="chips">${rest.map(x => chip('+ ' + x, false, 'idea', `data-n="${esc(x)}"`)).join('')}</div></details>` : ''; }).join('')}
+  </div><h2>Gerade da</h2><p class="muted small">Was zusätzlich da ist. „Muss weg“ wird bevorzugt, wenn es passt – nie erzwungen.</p>
   <div class="list">${D.pantry.map(p => `<div class="item"><span>${esc(p.name)}${p.amount ? ` <span class="muted small">${esc(p.amount)}</span>` : ''}${p.expires ? ` <span class="muted small">bis ${new Date(p.expires).toLocaleDateString('de-DE')}</span>` : ''}</span>
     <span class="row" style="flex:0;gap:6px">${chip('muss weg', p.must_go, 'mg', `data-id="${p.id}" data-v="${p.must_go}"`)}<button class="chip" data-act="rmP" data-id="${p.id}">✕</button></span></div>`).join('') || '<p class="muted small">Leer.</p>'}</div>
   <div class="card"><div class="row"><input id="pn" placeholder="z. B. Zucchini"><input id="pa" placeholder="Menge (optional)"></div>
   <div class="row" style="margin-top:8px"><input id="pe" type="date"><label class="row small" style="margin:0"><input type="checkbox" id="pm" style="width:auto;flex:0"> muss weg</label></div>
   <button class="btn" data-act="addP">Hinzufügen</button></div>`;
-  const addStaples = async v => { v = v.filter(x => !names.has(x.toLowerCase())); if (!v.length) return; await q(sb.from('staples').insert(v.map(name => ({ household_id: H.id, name })))); await load('staples'); render(); };
+  const addStaples = async v => { v = v.filter(x => !names.has(x.toLowerCase())); if (!v.length) return; const level = $('#lvl')?.checked ? 'meistens' : 'immer'; await q(sb.from('staples').insert(v.map(name => ({ household_id: H.id, name, level })))); await load('staples'); render(); };
   bind($('#main'), {
     addS: () => addStaples(list($('#sn').value)).catch(fail),
     idea: b => addStaples([b.dataset.n]).catch(fail),
+    lv: async b => { const st = D.staples.find(x => x.id === b.dataset.id); await q(sb.from('staples').update({ level: st.level === 'meistens' ? 'immer' : 'meistens' }).eq('id', st.id)); await load('staples'); render(); },
     rmS: async b => { await q(sb.from('staples').delete().eq('id', b.dataset.id)); await load('staples'); render(); },
     rmP: async b => { await q(sb.from('pantry').delete().eq('id', b.dataset.id)); await load('pantry'); render(); },
     mg: async b => { await q(sb.from('pantry').update({ must_go: b.dataset.v !== 'true' }).eq('id', b.dataset.id)); await load('pantry'); render(); },
@@ -625,3 +653,108 @@ boot().catch(fail);
 // Netlify-Hinweis bekommt eigenen Platz, statt die Leiste zu verdecken
 const nfy = () => document.body.classList.toggle('nfy', !!document.querySelector('#nl-badge-frame,#nl-hud-frame,iframe[id^="nl-"],[id^="netlify-badge"],[class*="netlify-badge"]'));
 new MutationObserver(nfy).observe(document.body, { childList: true }); nfy();
+
+// ---------- Schnellbewertung 👍 👎 ⭐ (vor oder nach dem Kochen) ----------
+const raters = () => D.profiles.filter(p => p.user_id === me.id || !p.user_id);
+const myVote = r => { const me1 = D.profiles.find(p => p.user_id === me.id) || raters()[0]; const f = r.id && me1 && D.feedback.find(x => x.recipe_id === r.id && x.profile_id === me1.id && x.kind === 'vorab'); return f ? (f.rating >= 5 ? 'star' : f.rating >= 4 ? 'up' : 'down') : ''; };
+function rateBtns(r, i) {
+  const v = myVote(r);
+  return [['up', '👍'], ['down', '👎'], ['star', '⭐']].map(([k, e]) => `<button class="chip ${v === k ? 'on' : ''}" data-act="rate" data-v="${k}" data-i="${i}" style="flex:0">${e}</button>`).join('');
+}
+
+async function rateQuick(r, v) {
+  try {
+    const rs = raters();
+    if (rs.length > 1 && !rateQuick.who) {
+      sheet(`<h2>Wer bewertet?</h2><div class="chips">${rs.map(p => chip(p.name, false, 'w', `data-id="${p.id}"`)).join('')}</div>`);
+      bind($('#sheet .sheet-in'), { w: b => { rateQuick.who = b.dataset.id; close(); rateQuick(r, v).finally(() => rateQuick.who = null); } });
+      return;
+    }
+    const pid = rateQuick.who || rs[0]?.id;
+    if (!pid) return;
+    const id = await saveRecipe(r);
+    const rating = v === 'star' ? 5 : v === 'up' ? 4 : 2;
+    const ex = D.feedback.find(x => x.recipe_id === id && x.profile_id === pid && x.kind === 'vorab');
+    const row = ex ? await q(sb.from('feedback').update({ rating }).eq('id', ex.id).select().single())
+      : await q(sb.from('feedback').insert({ household_id: H.id, recipe_id: id, profile_id: pid, rating, kind: 'vorab', again: v === 'down' ? 'nein' : 'ja' }).select().single());
+    if (v === 'star' && !r.is_favorite) { await q(sb.from('recipes').update({ is_favorite: true }).eq('id', id)); r.is_favorite = true; }
+    await Promise.all(['feedback', 'recipes'].map(load));
+    if (v === 'down') return whySheet(r, row, pid);
+    toast(v === 'star' ? '⭐ Favorit – kommt öfter, wenn alles da ist' : '👍 Gemerkt');
+    render();
+  } catch (e) { fail(e); }
+}
+
+// Nach 👎 der Ursache auf den Grund gehen
+function whySheet(r, fb, pid) {
+  const p = D.profiles.find(x => x.id === pid);
+  const S = { reasons: new Set(), ings: new Set() };
+  const draw = () => sheet(`<h2>Was passt ${p?.user_id === me.id ? 'dir' : esc(p?.name) + ''} nicht?</h2>
+  <p class="muted small">Hilft Kochfeld, das Richtige zu lernen, statt ganze Gerichte zu streichen.</p>
+  <div class="chips">${Object.entries(REASONS).map(([k, v]) => chip(v, S.reasons.has(k), 'rs', `data-k="${k}"`)).join('')}${chip('Zu fettig/unausgewogen', S.reasons.has('zu_schwer'), 'rs', 'data-k="zu_schwer"')}</div>
+  <h3>Liegt es an einer Zutat?</h3><div class="chips">${r.ingredients.filter(i => !/^(salz|pfeffer|öl|wasser)/i.test(i.name)).map(i => chip(i.name, S.ings.has(i.name), 'ig', `data-k="${esc(i.name)}"`)).join('')}</div>
+  <button class="btn" data-act="ok">Speichern</button><button class="btn sec" data-act="skip">Weiß nicht</button>`);
+  draw();
+  bind($('#sheet .sheet-in'), {
+    rs: b => { S.reasons.has(b.dataset.k) ? S.reasons.delete(b.dataset.k) : S.reasons.add(b.dataset.k); draw(); },
+    ig: b => { S.ings.has(b.dataset.k) ? S.ings.delete(b.dataset.k) : S.ings.add(b.dataset.k); draw(); },
+    ok: async () => { await q(sb.from('feedback').update({ reasons: [...S.reasons], ingredients: [...S.ings] }).eq('id', fb.id)); await load('feedback'); close(); toast('👎 Gemerkt – Kochfeld passt sich an'); render(); },
+    skip: () => { close(); toast('Ok – ich frage nach, wenn sich ein Muster zeigt'); render(); },
+  });
+}
+
+// Muster erkennen: Zutat steckt in mehreren 👎 ohne Grund → gezielt nachfragen
+function probe() {
+  for (const p of raters()) {
+    const unclear = D.feedback.filter(f => f.profile_id === p.id && f.rating <= 2 && !f.reasons.length && !f.ingredients.length);
+    if (unclear.length < 2) continue;
+    const cnt = {};
+    for (const f of unclear) for (const i of (D.recipes.find(r => r.id === f.recipe_id)?.ingredients || [])) {
+      const n = i.name.replace(/\s+(roh|gekocht|frisch)$/i, '');
+      if (/^(salz|pfeffer|öl|wasser|rapsöl|olivenöl)/i.test(n)) continue;
+      cnt[n] = (cnt[n] || 0) + 1;
+    }
+    const known = [...p.dislikes, ...p.likes, ...(p.notes.match(/geprüft: ([^|]+)/g) || []).map(x => x.slice(9))].map(x => x.toLowerCase().trim());
+    const hit = Object.entries(cnt).filter(([n, c]) => c >= 2 && !known.some(k => n.toLowerCase().includes(k))).sort((a, b) => b[1] - a[1])[0];
+    if (hit) return { p, n: hit[0], c: hit[1] };
+  }
+  return null;
+}
+function probeHtml() {
+  const x = probe();
+  if (!x) return '';
+  const du = x.p.user_id === me.id;
+  return `<div class="note">🤔 ${du ? 'Du hast' : esc(x.p.name) + ' hat'} ${x.c} Gerichte mit <b>${esc(x.n)}</b> abgelehnt. ${du ? 'Magst du' : 'Mag ' + esc(x.p.name)} ${esc(x.n)} nicht?
+  <div class="chips" style="margin-top:8px">${chip('Stimmt, weglassen', false, 'probe', `data-pid="${x.p.id}" data-n="${esc(x.n)}" data-v="ja"`)}${chip('Nein, lag an was anderem', false, 'probe', `data-pid="${x.p.id}" data-n="${esc(x.n)}" data-v="nein"`)}</div></div>`;
+}
+async function answerProbe(pid, n, yes) {
+  const p = D.profiles.find(x => x.id === pid);
+  const upd = yes ? { dislikes: [...p.dislikes, n] } : { notes: (p.notes ? p.notes + ' | ' : '') + 'geprüft: ' + n };
+  await q(sb.from('profiles').update(upd).eq('id', pid));
+  await load('profiles'); toast(yes ? `${n} kommt nicht mehr vor` : 'Danke, gemerkt'); render();
+}
+
+// Ausgewogenheits-Check im Code (falls die KI danebenliegt)
+function warnHtml(r) {
+  const t = totals(r.ingredients);
+  const fatShare = t.kcal ? t.fat * 9 / t.kcal : 0;
+  const veg = r.ingredients.some(i => /gemüse|salat|zucchini|paprika|brokkoli|spinat|tomate|karotte|möhre|gurke|kohl|pilz|champignon|bohne|erbse|linse|kichererbse|lauch|zwiebel|aubergine|kürbis|mais|obst|apfel|beere|banane/i.test(i.name) && i.grams >= 80);
+  const w = [];
+  if (fatShare > 0.45) w.push(`sehr fettig (${Math.round(fatShare * 100)} % der Kalorien aus Fett)`);
+  if (!veg && F.meal !== 'Snack' && F.meal !== 'Frühstück') w.push('kaum Gemüse');
+  const miss = r.ingredients.filter(i => i.source === 'fehlt').map(i => i.name);
+  return (w.length ? `<div class="note">⚠️ Unausgewogen: ${w.join(', ')}.${D.staples.length < 8 ? ' Tipp: Unter Vorrat „Immer da“ füllen – dann kann die KI ausgewogener kochen.' : ''}</div>` : '')
+    + (miss.length ? `<div class="note">🛒 Fehlt: ${esc(miss.join(', '))}</div>` : '');
+}
+
+// "War doch nicht da": Gerade-da-Einträge löschen, "Immer da" → "Meistens da", "Meistens da" bleibt
+async function learnMissing(names) {
+  if (!names.length) return;
+  const msgs = [];
+  for (const n of names) {
+    for (const p of D.pantry.filter(p => have(n, [p.name]) || have(p.name, [n]))) { await q(sb.from('pantry').delete().eq('id', p.id)); msgs.push(p.name + ' aus „Gerade da“ entfernt'); }
+    for (const st of D.staples.filter(st => (have(n, [st.name]) || have(st.name, [n])) && st.level !== 'meistens')) { await q(sb.from('staples').update({ level: 'meistens' }).eq('id', st.id)); msgs.push(st.name + ' → „Meistens da“'); }
+  }
+  await Promise.all(['pantry', 'staples'].map(load));
+  if (msgs.length) toast(msgs.slice(0, 2).join(' · '));
+}
