@@ -1,0 +1,1 @@
+{"private":true,"type":"module","scripts":{"build":"node tools/build-foods.mjs && node tools/build-kochbuch.mjs","test":"node --test tools/logic.test.mjs"}}

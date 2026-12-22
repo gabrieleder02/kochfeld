@@ -203,3 +203,10 @@ alter table feedback add column if not exists kind text not null default 'gekoch
 
 -- v5
 alter table staples add column if not exists level text not null default 'immer' check (level in ('immer','meistens'));
+
+-- v6: Kochbuch-Gerichte (catalog_key), Haltbarkeit, Herkunft "buch"
+alter table recipes add column if not exists catalog_key text;
+alter table recipes add column if not exists keep_days int not null default 0;
+alter table recipes drop constraint if exists recipes_source_check;
+alter table recipes add constraint recipes_source_check check (source in ('ki','favorit','buch'));
+create unique index if not exists recipes_catalog on recipes (household_id, catalog_key);

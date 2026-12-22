@@ -1,33 +1,27 @@
 # Kochfeld – Kochen mit dem, was da ist
 
-Web-App (PWA) für einen gemeinsamen Haushalt: schlägt Rezepte aus Vorrat, Lust und Zeit vor, passend zu jedem Profil, mit Portionen und Nährwerten pro Person. Lernt aus Einzelbewertungen (Ursache statt Streichen) und aus „satt geworden?“.
+Web-App (PWA) für einen gemeinsamen Haushalt: schlägt sofort echte Gerichte vor, die zu Vorrat, Lust, Zeit und jeder Person passen. Kein Build nötig, reines HTML/JS.
 
 ## Aufbau
-- `index.html`, `css/`, `js/` – App (reines HTML/JS, kein Build)
-- `js/logic.js` – Bedarf, Portionen, Sättigung, Lernen, Wochenbilanz
-- `supabase/schema.sql` – Datenbank mit Zugriffsschutz und Live-Abgleich
-- `supabase/functions/kochfeld-ai/` – KI-Funktion (Claude), API-Key bleibt auf dem Server
-- `package.sh` – baut das Netlify-Paket
+- `public/` – die App (wird genau so ausgeliefert)
+  - `js/logic.js` Bedarf, Portionen, Auswahl, Lernen · `js/foods.js` Zutaten erkennen, Mengen, Abneigungen
+  - `js/app.js` Oberfläche · `js/store.js` Datenbank und KI-Aufruf · `js/ui.js` Helfer
+  - `js/*-data.js` erzeugt, nicht von Hand ändern
+- `tools/kochbuch-*.txt` Kochbuch, `tools/foods.txt` Zutaten → `npm run build` erzeugt die Daten und prüft jedes Gericht
+- `npm test` – Tests der Logik
+- `supabase/schema.sql` Datenbank · `supabase/functions/kochfeld-koch/` KI-Funktion (API-Key bleibt auf dem Server)
 
-Live: https://kochfeld.netlify.app · Supabase-Projekt: kochform (epmdydkjmxpyollbzpjz)
+## Neues Gericht ins Kochbuch
+Block in `tools/kochbuch-3.txt` ergänzen (Mengen in Gramm für 1 Portion; p Eiweiß, c Beilage, v Gemüse, f Fett, s Würze, ? optional), dann `npm run build && npm test`.
 
-## Einrichten (einmalig, ca. 15 Min)
-1. **Supabase:** supabase.com → New project → Region **Frankfurt (eu-central-1)**.
-2. **SQL Editor** → Inhalt von `supabase/schema.sql` einfügen → Run.
-3. **Authentication → Sign In / Providers → Email:** „Confirm email“ aus (einfacher) oder unter URL Configuration die Netlify-Adresse als Site URL eintragen.
-4. **Edge Functions → Deploy a new function → Via Editor:** Name `kochfeld-ai`, Code aus `supabase/functions/kochfeld-ai/index.ts` einfügen → Deploy.
-5. **Edge Functions → Secrets:** `ANTHROPIC_API_KEY` = Key von console.anthropic.com (Guthaben aufladen, z. B. 5 $).
-   Optional: `KOCHFELD_MODEL` (Standard jetzt in der App: Haiku), `KOCHFELD_MAX_PER_DAY` (Standard 40).
-6. **Project Settings → API:** URL und anon/publishable Key in `js/config.js` eintragen.
-7. `bash package.sh` → `out/kochfeld-netlify.zip` auf app.netlify.com per Drag & Drop hochladen.
-8. Auf dem iPhone in Safari öffnen → Teilen → „Zum Home-Bildschirm“.
+## Online stellen (Cloudflare)
+Das Repo ist in Cloudflare unter Workers & Pages verbunden, Einstellungen stehen in `wrangler.jsonc`. Jeder Push auf `main` geht automatisch online. Danach die Adresse in Supabase unter Authentication → URL Configuration eintragen.
 
 ## Lokal testen
-`python3 -m http.server 8000` → http://localhost:8000
+`npx wrangler dev`
 
 ## Nährwerte
-Aktuell: KI liefert Werte pro 100 g je Zutat, die App rechnet Summen und Portionen selbst.
-Geplant: Abgleich mit BLS 4.0 (Max Rubner-Institut, CC BY 4.0, kommerziell nutzbar mit Quellenangabe).
+Bundeslebensmittelschlüssel (BLS) 4.0, Max Rubner-Institut, CC BY 4.0, ergänzt um übliche Standardwerte.
 
 ## Später App Store
-Gleicher Code mit Capacitor als iOS-/Android-App verpacken. Vorher: Datenschutzerklärung (Unverträglichkeiten = Gesundheitsdaten), Konto-Löschung in der App, Abo über In-App-Kauf.
+Gleicher Code mit Capacitor verpacken. Vorher: Datenschutzerklärung (Unverträglichkeiten sind Gesundheitsdaten), Konto löschen in der App, Abo über In-App-Kauf.

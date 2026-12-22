@@ -1,0 +1,65 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { canon, inStock, stockIndex, blocks, amount, roundGrams, inStep } from '../public/js/foods.js';
+import { BOOK, rank, plate, check, mealTarget, totals, fromDb, toDb, allRecipes, normalize, boost, meetsGoal, nextSatiety } from '../public/js/logic.js';
+
+const G = { id: 'g', name: 'G', sex: 'm', birth_year: 2002, height_cm: 187, weight_kg: 80, activity: 1.7, goal: 'aufbau', style: 'ausgewogen', protein_per_kg: 2.2, meal_share: 0.4, satiety: 1.3, intolerances: [], dislikes: ['Oliven', 'Pilze', 'Schafskäse', 'Ziegenkäse'], likes: ['Cheddar', 'Pizza', 'Döner', 'Fleisch', 'Scampi', 'Käse', 'Eier'] };
+const F = { ...G, id: 'f', name: 'F', sex: 'w', height_cm: 165, weight_kg: 58, activity: 1.45, goal: 'halten', style: 'genuss', protein_per_kg: 1.2, satiety: 0.85, dislikes: [], likes: ['Sahne'] };
+const STOCK = 'Kidneybohnen,Brühe,Nudeln,Spaghetti,Reis,Kartoffeln,Süßkartoffeln,Couscous,Bulgur,Quinoa,Haferflocken,Semmelbrösel,Mehl,Gnocchi,Vollkornbrot,Toast,Wraps,Zwiebeln,Knoblauch,Karotten,Paprika,Zucchini,Brokkoli,Spinat,Tomaten,Gurke,Salat,Ingwer,Zitronen,Äpfel,Bananen,Beeren TK,TK-Gemüse,TK-Spinat,TK-Pommes,TK-Hähnchen,TK-Lachs,Eier,Hähnchenbrust,Hackfleisch,Putenbrust,Thunfisch Dose,Lachs,Milch,Butter,Magerquark,Griechischer Joghurt,Hüttenkäse,Frischkäse,Schmand,Käse gerieben,Mozzarella,Parmesan,Passierte Tomaten,Dosentomaten,Tomatenmark,Mais,Essiggurken,Pesto,Kokosmilch,Kichererbsen,Sojasoße,Senf,Ketchup,Honig,Essig,Olivenöl,Rapsöl,Paprikapulver,Curry,Oregano,Chiliflocken,Italienische Kräuter,Erdnussbutter,Zimt,Sriracha'.split(',');
+const ctx = x => ({ people: [G], stock: STOCK, must: [], moods: [], goals: [], time: 60, meal: 'Abend', equipment: ['Herd', 'Backofen', 'Airfryer', 'Mixer'], feedback: [], cooked: [], recipes: BOOK, seed: '1', prep: {}, ...x });
+
+test('Namen: ähnliche Wörter werden nicht verwechselt', () => {
+  assert.equal(canon('Paprika edelsüß').name, 'Paprikapulver'); assert.equal(canon('Hackfleisch gemischt roh').name, 'Hackfleisch');
+  assert.equal(canon('Kartoffeln festkochend roh').name, 'Kartoffeln'); assert.equal(canon('Hähnchenbrust roh').name, 'Hähnchenbrust');
+  assert.equal(canon('Buttermilch'), null); assert.equal(canon('Scampi').name, 'Garnelen'); assert.equal(canon('Zwiebel').name, 'Zwiebeln');
+  const st = stockIndex(['Paprika', 'Reis', 'Butter']);
+  for (const n of ['Paprikapulver', 'Reisnudeln', 'Milch', 'Eier']) assert.equal(inStock(n, st).ok, false, n);
+  for (const s of STOCK) assert.ok(canon(s), s);
+});
+test('Vorrat: gleichwertiger Ersatz', () => { assert.equal(inStock('Gouda', stockIndex(['Cheddar'])).via.name, 'Cheddar'); });
+test('Abneigungen: Oliven sperren nicht Olivenöl', () => {
+  assert.equal(blocks('Oliven', 'Olivenöl'), false); assert.ok(blocks('Oliven', 'Oliven')); assert.ok(blocks('Pilze', 'Champignons'));
+  assert.ok(blocks('Schafskäse', 'Feta')); assert.ok(blocks('Laktose', 'Sahne')); assert.ok(blocks('Zwiebeln', 'Rote Zwiebeln')); assert.equal(blocks('Ei', 'Reis'), false); assert.ok(blocks('Nüsse', 'Erdnussbutter'));
+});
+test('Mengen lesbar', () => {
+  assert.deepEqual(amount('Eier', 110), { a: '2', b: '110 g' }); assert.equal(amount('Zwiebeln', 135).a, '1½'); assert.equal(amount('Öl', 10).a, '1 EL'); assert.equal(amount('Knoblauch', 8).a, '2 Zehen');
+  assert.equal(amount('Oregano', 1).a, '1 TL'); assert.equal(amount('Salz', 1).a, '1 Prise'); assert.equal(roundGrams('Eier', 90), 110); assert.equal(amount('Hackfleisch', 283).a, '280 g');
+  for (const r of BOOK) for (const i of plate(r, [G, F]).ings) { const a = amount(i.name, i.g).a; assert.ok(a && !/NaN|undefined|^0/.test(a), `${r.title} ${i.name} ${i.g} → ${a}`); }
+});
+test('Jedes Gericht: tragende Zutaten kommen in den Schritten vor', () => {
+  const all = { v: /gemüse|zutat|alles|füllen|belegen|salat|soße/i, c: /brot|teig|nudel|platten|brötchen|wrap/i, p: /fleisch|fisch|alles|käse|steak|würst|patties|pflanzerl/i, f: /soße|käse|alles|fett/i };
+  const miss = [];
+  for (const r of BOOK) { const t = r.steps.join(' '), hit = new Set(inStep(t, r.ings.map(i => i.name))); for (const i of r.ings) if (!i.opt && i.role !== 's' && i.g >= 40 && !hit.has(i.name) && !all[i.role].test(t)) miss.push(`${r.title}: ${i.name}`); }
+  assert.deepEqual(miss, []);
+});
+test('Portionen: machbar und erkennbar', () => {
+  assert.ok(mealTarget(G).kcal <= 1100);
+  for (const r of BOOK.filter(r => !r.tags.includes('sn') && !r.tags.includes('fr'))) {
+    const c = plate(r, [G]); assert.ok(c.per[0].kcal > 700 && c.per[0].kcal < 1350, `${r.title} ${c.per[0].kcal}`); assert.ok(c.per[0].grams < (r.tags.includes('suppe') ? 2100 : 1700), `${r.title} ${c.per[0].grams} g`);
+    const both = plate(r, [G, F]); assert.ok(both.per[0].kcal > both.per[1].kcal); assert.ok(Math.abs(both.per[0].share + both.per[1].share - 1) < 0.01);
+  }
+  const p = plate(BOOK[0], [G], { prep: { g: 2 } }), one = plate(BOOK[0], [G]); assert.ok(p.total.kcal > one.total.kcal * 2.6);
+});
+test('Vorschläge aus dem echten Vorrat', () => {
+  const l = rank(ctx()); assert.ok(l.length >= 25, 'nur ' + l.length); assert.ok(l.slice(0, 6).every(x => !x.k.missing.length), 'oben muss alles da sein');
+  for (const x of l) for (const i of x.r.ings) assert.ok(!G.dislikes.some(d => blocks(d, i.name)), x.r.title + ' ' + i.name);
+  assert.ok(new Set(l.slice(0, 5).map(x => x.r.key)).size === 5);
+});
+test('Muss weg: bevorzugt, aber nicht erzwungen', () => {
+  const l = rank(ctx({ stock: [...STOCK, 'Schinken', 'Cheddar'], must: [{ name: 'Schinken' }, { name: 'Cheddar' }] }));
+  assert.ok(l.slice(0, 5).filter(x => x.k.uses.length).length >= 2); assert.ok(l.some(x => !x.k.uses.length));
+});
+test('Filter: Lust, Zeit, Ziel, Geräte, Mahlzeit, Meal Prep', () => {
+  assert.ok(rank(ctx({ moods: ['Pasta'] })).every(x => x.r.tags.includes('pasta'))); assert.ok(rank(ctx({ time: 20 })).every(x => x.r.min <= 20));
+  assert.ok(rank(ctx({ goals: ['vegetarisch'] })).every(x => meetsGoal(x.r, 'vegetarisch'))); assert.ok(rank(ctx({ equipment: ['Herd'] })).every(x => !x.r.tags.includes('ofen')));
+  assert.ok(rank(ctx({ meal: 'Frühstück' })).length >= 6); assert.ok(rank(ctx({ meal: 'Snack' })).length >= 4); assert.ok(rank(ctx({ prep: { g: 3 } })).every(x => x.r.keep >= 3));
+});
+test('Bewertungen und Verlauf wirken', () => {
+  const top = rank(ctx())[0].r, own = [{ ...toDb(top), id: 'x', is_favorite: false, last_cooked_at: new Date().toISOString() }];
+  const rs = allRecipes(own, []); assert.equal(rs.filter(r => r.key === top.key).length, 1); assert.notEqual(rank(ctx({ recipes: rs }))[0].r.key, top.key);
+  assert.ok(!rank(ctx({ recipes: rs, feedback: [{ recipe_id: 'x', profile_id: 'g', rating: 2, again: 'nein', ingredients: [], reasons: [] }] })).some(x => x.r.key === top.key));
+  assert.equal(allRecipes([{ id: 'alt', title: 'Nie gekocht', source: 'ki', ingredients: [], steps: [], tags: [] }], []).some(r => r.id === 'alt'), false);
+});
+test('Speichern und Laden ist verlustfrei', () => { const r = BOOK[3], b = fromDb({ ...toDb(r), id: '1' }); assert.ok(Math.abs(totals(b.ings).kcal - totals(r.ings).kcal) < 2); });
+test('Import wird auf eine Portion umgerechnet', () => { const r = normalize({ title: 'X', servings: 4, steps: ['a'], ingredients: [{ name: 'Hackfleisch gemischt', grams: 500 }, { name: 'Fantasiewurzel', grams: 100, n100: '50/1/0/10' }] }, null, 'eigen'); assert.equal(r.ings[0].g, 125); assert.equal(r.ings[1].n[0], 50); });
+test('Eiweiß-Tipp und Sättigung', () => { assert.ok(boost({ target: { protein: 80 }, protein: 50 }, ['Magerquark'], G)); assert.equal(boost({ target: { protein: 60 }, protein: 55 }, ['Magerquark'], G), null); assert.equal(nextSatiety(1.3, -1), 1.39); });
