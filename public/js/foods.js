@@ -47,6 +47,22 @@ export function inStock(name, st) {
   return { ok: false };
 }
 
+// ---------- Auftauen ----------
+// Stunden, bis es aus dem Gefrierfach kochbereit ist (flache Packung, kaltes Wasser). 0 = geht direkt gefroren.
+const SLOW = new Set(['Rindergulasch', 'Hähnchenschenkel', 'Leberkäse', 'Schweinefilet']);
+export function thawHours(name) {
+  const f = canon(name);
+  if (!f) return 12;
+  if (f.name === 'Fischstäbchen' || ['gemuese', 'obst', 'kraeuter', 'nuss', 'wuerz', 'basis', 'suess'].includes(f.cat)) return 0;
+  if (f.cat === 'getreide') return /teig/.test(f.name) ? 3 : 0;
+  if (f.cat === 'fleisch') return SLOW.has(f.name) ? 14 : 3;
+  if (f.cat === 'fisch') return f.name === 'Garnelen' ? 1 : 2;
+  return f.cat === 'milch' || f.cat === 'ei' ? 14 : 3;
+}
+// "TK-Hähnchen" und "TK-Lachs" sind immer gefroren
+export const isFrozen = x => (!!x.frozen || /^TK-(Hähnchen|Lachs)/.test(canon(x.name)?.name || '')) && thawHours(x.name) > 0;
+export const thawedName = n => ({ 'TK-Hähnchen': 'Hähnchenbrust', 'TK-Lachs': 'Lachs' })[canon(n)?.name] || n;
+
 // ---------- Abneigungen und Allergien ----------
 const TERMS = {
   pilz: ['pilz'], pilze: ['pilz'], fisch: ['fisch'], meeresfrüchte: ['meeresfruechte'], schalentiere: ['meeresfruechte'], krustentiere: ['meeresfruechte'],

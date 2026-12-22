@@ -11,6 +11,12 @@ Web-App (PWA) für einen gemeinsamen Haushalt: schlägt sofort echte Gerichte vo
 - `npm test` – Tests der Logik
 - `supabase/schema.sql` Datenbank · `supabase/functions/kochfeld-koch/` KI-Funktion (API-Key bleibt auf dem Server)
 
+## Konten, Freunde, Kosten
+- Anmeldung mit Nutzername und Passwort, ohne E-Mail. Passwort vergessen: einmaliger Rückholcode.
+- Jeder Haushalt ist per Row Level Security getrennt. Freunde sehen nur Nutzernamen und zugeschickte Rezepte (`friendships`, `shares`, nur über Funktionen erreichbar).
+- KI-Limit steht in der Datenbank (`ai_limit`, `bump_ai_usage`): 5 Anfragen pro Tag und Küche, 3 $ im Monat für alle zusammen. Tarif `betreiber`: 40 pro Tag, ohne Monatsdeckel.
+- Gefrorenes: Auftauzeiten in `thawHours` (`js/foods.js`).
+
 ## Neues Gericht ins Kochbuch
 Block in `tools/kochbuch-3.txt` ergänzen (Mengen in Gramm für 1 Portion; p Eiweiß, c Beilage, v Gemüse, f Fett, s Würze, ? optional), dann `npm run build && npm test`.
 

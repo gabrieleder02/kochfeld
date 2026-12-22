@@ -210,3 +210,213 @@ alter table recipes add column if not exists keep_days int not null default 0;
 alter table recipes drop constraint if exists recipes_source_check;
 alter table recipes add constraint recipes_source_check check (source in ('ki','favorit','buch'));
 create unique index if not exists recipes_catalog on recipes (household_id, catalog_key);
+
+-- v7: Gefroren, Planung, Konten ohne E-Mail, Freunde, Rezepte teilen, Kostenschutz
+alter table pantry add column if not exists frozen boolean not null default false;
+alter table staples add column if not exists frozen boolean not null default false;
+create table if not exists plans (
+  id uuid primary key default gen_random_uuid(),
+  household_id uuid not null references households on delete cascade,
+  recipe jsonb not null,
+  eat_at timestamptz not null,
+  meal text not null,
+  profile_ids uuid[] not null default '{}',
+  thaw jsonb not null default '[]',
+  created_at timestamptz not null default now()
+);
+alter table plans enable row level security;
+create policy plans_all on plans for all using (is_member(household_id)) with check (is_member(household_id));
+alter publication supabase_realtime add table plans;
+
+-- Nutzername. Konten ohne E-Mail heißen intern name@kochfeld.gabrieleder.workers.dev
+create table if not exists accounts (
+  user_id uuid primary key references auth.users on delete cascade,
+  username text unique not null check (username ~ '^[a-z0-9_.]{3,20}$'),
+  recovery text,
+  created_at timestamptz not null default now()
+);
+alter table accounts enable row level security; -- keine Policy: Zugriff nur über die Funktionen unten
+revoke all on accounts from anon, authenticated;
+
+create or replace function on_signup() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.email like '%@kochfeld.gabrieleder.workers.dev' then
+    insert into accounts(user_id, username) values (new.id, split_part(new.email, '@', 1));
+  end if;
+  return new;
+end $$;
+drop trigger if exists kochfeld_signup on auth.users;
+create trigger kochfeld_signup after insert on auth.users for each row execute function on_signup();
+
+create or replace function my_account() returns table (username text, has_recovery boolean)
+language sql stable security definer set search_path = public as $$
+  select a.username, a.recovery is not null from accounts a where a.user_id = auth.uid();
+$$;
+create or replace function set_username(uname text) returns void
+language plpgsql security definer set search_path = public as $$
+declare n text := lower(trim(uname));
+begin
+  if auth.uid() is null then raise exception 'not authenticated'; end if;
+  if n !~ '^[a-z0-9_.]{3,20}$' then raise exception 'Nutzername: 3 bis 20 Zeichen, nur a-z, 0-9, Punkt und Unterstrich.'; end if;
+  if exists (select 1 from accounts where user_id = auth.uid()) then raise exception 'Du hast schon einen Nutzernamen.'; end if;
+  insert into accounts(user_id, username) values (auth.uid(), n);
+exception when unique_violation then raise exception 'Dieser Nutzername ist schon vergeben.';
+end $$;
+
+-- Rückholcode statt E-Mail: 80 Bit Zufall, gespeichert nur als Hash, gilt einmal
+create or replace function new_recovery_code() returns text
+language plpgsql security definer set search_path = public as $$
+declare c text := upper(encode(extensions.gen_random_bytes(10), 'hex'));
+begin
+  update accounts set recovery = encode(extensions.digest(c, 'sha256'), 'hex') where user_id = auth.uid();
+  if not found then raise exception 'Bitte zuerst einen Nutzernamen wählen.'; end if;
+  return substr(c,1,5) || '-' || substr(c,6,5) || '-' || substr(c,11,5) || '-' || substr(c,16,5);
+end $$;
+create or replace function reset_password(uname text, code text, newpw text) returns void
+language plpgsql security definer set search_path = public as $$
+declare uid uuid;
+begin
+  if length(newpw) < 8 or length(newpw) > 72 then raise exception 'Das Passwort braucht 8 bis 72 Zeichen.'; end if;
+  update accounts set recovery = null where username = lower(trim(uname))
+    and recovery = encode(extensions.digest(upper(regexp_replace(code, '[^0-9a-fA-F]', '', 'g')), 'sha256'), 'hex') returning user_id into uid;
+  if uid is null then raise exception 'Nutzername oder Code stimmt nicht.'; end if;
+  update auth.users set encrypted_password = extensions.crypt(newpw, extensions.gen_salt('bf', 10)), updated_at = now() where id = uid;
+  delete from auth.sessions where user_id = uid;
+end $$;
+
+create or replace function delete_account() returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'not authenticated'; end if;
+  delete from households h where exists (select 1 from household_members m where m.household_id = h.id and m.user_id = auth.uid())
+    and not exists (select 1 from household_members m where m.household_id = h.id and m.user_id <> auth.uid());
+  delete from profiles where user_id = auth.uid();
+  delete from auth.users where id = auth.uid();
+end $$;
+
+-- Freunde: getrennte Küchen, sichtbar ist nur der Nutzername
+create table if not exists friendships (
+  id uuid primary key default gen_random_uuid(),
+  from_user uuid not null references auth.users on delete cascade,
+  to_user uuid not null references auth.users on delete cascade,
+  accepted boolean not null default false,
+  created_at timestamptz not null default now(),
+  check (from_user <> to_user)
+);
+create unique index if not exists friendships_pair on friendships (least(from_user, to_user), greatest(from_user, to_user));
+create table if not exists shares (
+  id uuid primary key default gen_random_uuid(),
+  from_user uuid not null references auth.users on delete cascade,
+  to_user uuid not null references auth.users on delete cascade,
+  recipe jsonb not null,
+  note text not null default '',
+  created_at timestamptz not null default now()
+);
+create index if not exists shares_to on shares (to_user);
+alter table friendships enable row level security;
+alter table shares enable row level security;
+revoke all on friendships, shares from anon, authenticated;
+
+create or replace function friends_list() returns table (id uuid, username text, accepted boolean, incoming boolean)
+language sql stable security definer set search_path = public as $$
+  select f.id, a.username, f.accepted, f.to_user = auth.uid() from friendships f
+  join accounts a on a.user_id = case when f.from_user = auth.uid() then f.to_user else f.from_user end
+  where auth.uid() in (f.from_user, f.to_user) order by a.username;
+$$;
+create or replace function friend_add(uname text) returns text
+language plpgsql security definer set search_path = public as $$
+declare o uuid; f friendships;
+begin
+  if not exists (select 1 from accounts where user_id = auth.uid()) then raise exception 'Bitte zuerst einen Nutzernamen wählen.'; end if;
+  select user_id into o from accounts where username = lower(trim(leading '@' from trim(uname)));
+  if o is null then raise exception 'Diesen Nutzernamen gibt es nicht.'; end if;
+  if o = auth.uid() then raise exception 'Das bist du selbst.'; end if;
+  select * into f from friendships where least(from_user, to_user) = least(o, auth.uid()) and greatest(from_user, to_user) = greatest(o, auth.uid());
+  if f.accepted then raise exception 'Ihr seid schon befreundet.'; end if;
+  if f.to_user = auth.uid() then update friendships set accepted = true where id = f.id; return 'ok'; end if;
+  if f.id is not null then raise exception 'Deine Anfrage ist schon unterwegs.'; end if;
+  if (select count(*) from friendships where from_user = auth.uid() and not accepted) >= 30 then raise exception 'Zu viele offene Anfragen.'; end if;
+  insert into friendships(from_user, to_user) values (auth.uid(), o);
+  return 'angefragt';
+end $$;
+create or replace function friend_accept(fid uuid) returns void
+language sql security definer set search_path = public as $$
+  update friendships set accepted = true where id = fid and to_user = auth.uid();
+$$;
+create or replace function friend_remove(fid uuid) returns void
+language sql security definer set search_path = public as $$
+  delete from friendships where id = fid and auth.uid() in (from_user, to_user);
+$$;
+create or replace function share_recipe(fid uuid, rec jsonb, msg text default '') returns void
+language plpgsql security definer set search_path = public as $$
+declare o uuid;
+begin
+  select case when from_user = auth.uid() then to_user else from_user end into o from friendships where id = fid and accepted and auth.uid() in (from_user, to_user);
+  if o is null then raise exception 'Ihr seid nicht befreundet.'; end if;
+  if jsonb_typeof(rec) <> 'object' or length(rec::text) > 30000 then raise exception 'Rezept ist zu groß.'; end if;
+  if (select count(*) from shares where from_user = auth.uid() and created_at > now() - interval '1 day') >= 50 then raise exception 'Heute schon sehr viel geteilt. Morgen geht es weiter.'; end if;
+  insert into shares(from_user, to_user, recipe, note) values (auth.uid(), o, rec, left(coalesce(msg, ''), 200));
+end $$;
+create or replace function inbox() returns table (id uuid, username text, recipe jsonb, note text, created_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select s.id, a.username, s.recipe, s.note, s.created_at from shares s join accounts a on a.user_id = s.from_user where s.to_user = auth.uid() order by s.created_at desc limit 50;
+$$;
+create or replace function share_done(sid uuid) returns void
+language sql security definer set search_path = public as $$ delete from shares where id = sid and to_user = auth.uid(); $$;
+
+-- Jede Person gehört zu genau einer Küche, neue Einladungscodes sind länger
+alter table households alter column invite_code set default upper(encode(extensions.gen_random_bytes(5), 'hex'));
+create or replace function create_household(hname text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare hid uuid;
+begin
+  if auth.uid() is null then raise exception 'not authenticated'; end if;
+  if exists (select 1 from household_members where user_id = auth.uid()) then raise exception 'Du hast schon eine Küche.'; end if;
+  insert into households(name) values (left(coalesce(nullif(hname,''),'Meine Küche'), 60)) returning id into hid;
+  insert into household_members values (hid, auth.uid());
+  return hid;
+end $$;
+create or replace function join_household(code text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare hid uuid;
+begin
+  if auth.uid() is null then raise exception 'not authenticated'; end if;
+  if exists (select 1 from household_members where user_id = auth.uid()) then raise exception 'Du hast schon eine Küche.'; end if;
+  select id into hid from households where invite_code = upper(trim(code));
+  if hid is null then raise exception 'Code ungültig'; end if;
+  insert into household_members values (hid, auth.uid());
+  return hid;
+end $$;
+
+-- Kostenschutz: Tarif bestimmt das Limit (nicht die App), Kosten schreibt nur der Server
+revoke update on households from anon, authenticated;
+grant update (name, equipment, ai_model) on households to authenticated;
+create or replace function ai_limit(hid uuid) returns int
+language sql stable security definer set search_path = public as $$
+  select case when plan = 'betreiber' then 40 else 5 end from households where id = hid and is_member(hid);
+$$;
+create or replace function bump_ai_usage(hid uuid, max_per_day int) returns int
+language plpgsql security definer set search_path = public as $$
+declare n int; own boolean;
+begin
+  if is_member(hid) is not true then raise exception 'kein Mitglied'; end if;
+  select plan = 'betreiber' into own from households where id = hid;
+  if not own and (select coalesce(sum(u.cost_usd), 0) from ai_usage u join households h on h.id = u.household_id where h.plan <> 'betreiber' and u.day >= date_trunc('month', current_date)) >= 3
+    then raise exception 'Das KI-Kontingent für diesen Monat ist aufgebraucht. Das Kochbuch geht weiter.'; end if;
+  insert into ai_usage(household_id, count) values (hid, 1)
+    on conflict (household_id, day) do update set count = ai_usage.count + 1 returning count into n;
+  if n > ai_limit(hid) then raise exception 'Tageslimit für die KI erreicht. Morgen geht es weiter, das Kochbuch ist unbegrenzt.'; end if;
+  return n;
+end $$;
+create or replace function log_ai_cost(hid uuid, tin int, tout int, cost numeric, n int) returns void
+language sql security definer set search_path = public as $$
+  update ai_usage set tokens_in = tokens_in + tin, tokens_out = tokens_out + tout, cost_usd = cost_usd + cost, recipes = recipes + n
+  where household_id = hid and day = current_date;
+$$;
+revoke execute on all functions in schema public from public, anon;
+grant execute on all functions in schema public to authenticated, service_role;
+revoke execute on function log_ai_cost(uuid,int,int,numeric,int), on_signup() from authenticated;
+grant execute on function reset_password(text,text,text) to anon;
+grant execute on function is_member(uuid) to anon;
+-- Andere KI-Modelle nur für den Betreiber
+alter table households add constraint ai_model_plan check (plan = 'betreiber' or ai_model = 'claude-haiku-5-5');

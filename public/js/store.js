@@ -2,7 +2,13 @@
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 export const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 export const S = { me: null, H: null };
-export const D = { profiles: [], staples: [], pantry: [], recipes: [], cooked: [], feedback: [] };
+export const D = { profiles: [], staples: [], pantry: [], recipes: [], cooked: [], feedback: [], plans: [] };
+// Freunde und Post: unabhängig von der Küche
+export const P = { name: '', code: true, friends: [], inbox: [] };
+export async function loadSocial() {
+  const [a, f, i] = await Promise.all([q(sb.rpc('my_account')), q(sb.rpc('friends_list')), q(sb.rpc('inbox'))]);
+  P.name = a[0]?.username || ''; P.code = !!a[0]?.has_recovery; P.friends = f; P.inbox = i;
+}
 export const q = async p => { const { data, error } = await p; if (error) throw new Error(error.message); return data; };
 
 export async function load(...ts) {

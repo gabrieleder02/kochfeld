@@ -131,8 +131,8 @@ Deno.serve(async (req) => {
     });
     const { error } = await sb.rpc("bump_ai_usage", { hid: body.household_id, max_per_day: MAX_PER_DAY });
     if (error) return json({ error: error.message }, 429);
-    const { data: hh } = await sb.from("households").select("ai_model").eq("id", body.household_id).single();
-    const model = MODELS[hh?.ai_model] ? hh!.ai_model : "claude-haiku-5-5";
+    const { data: hh } = await sb.from("households").select("ai_model, plan").eq("id", body.household_id).single();
+    const model = hh?.plan === "betreiber" && MODELS[hh.ai_model] ? hh!.ai_model : "claude-haiku-5-5";
 
     let r;
     if (body.action === "suggest") {
@@ -148,7 +148,8 @@ Deno.serve(async (req) => {
       content.push({ type: "text", text: text || "Rezept siehe Bild." });
       r = await ask(model, SYSTEM_IMPORT, content, "low");
     }
-    await sb.rpc("log_ai_cost", { hid: body.household_id, tin: r.usage.tin, tout: r.usage.tout, cost: r.usage.cost, n: r.data.recipes.length });
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    await admin.rpc("log_ai_cost", { hid: body.household_id, tin: r.usage.tin, tout: r.usage.tout, cost: r.usage.cost, n: r.data.recipes.length });
     return json({ ...r.data, usage: r.usage });
   } catch (e) {
     return json({ error: e instanceof Error ? e.message : String(e) }, 500);

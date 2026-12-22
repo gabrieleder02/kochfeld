@@ -79,3 +79,10 @@ details{border-bottom:1px solid var(--line);padding:4px 0}details>summary{cursor
 #toast{pointer-events:none;position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;z-index:20;font-size:15px;width:max-content;max-width:calc(100vw - 32px)}
 .spin{display:inline-block;width:18px;height:18px;border:2.5px solid currentColor;border-top-color:transparent;border-radius:50%;animation:s 1s linear infinite;vertical-align:-3px}@keyframes s{to{transform:rotate(360deg)}}
 .sk{height:96px;border-radius:var(--r);background:var(--soft);margin:12px 0;animation:p 1.2s infinite alternate}.sk:first-child{height:32px}.sk.big{height:150px}@keyframes p{to{opacity:.5}}
+.badge.ice{background:#dcebf7;color:#1d5078}
+.code{font:600 20px/1.5 ui-monospace,Menlo,monospace;text-align:center;letter-spacing:.04em;user-select:all;overflow-wrap:anywhere}
+.item .btn.small{margin:0;width:auto}
+@media (prefers-color-scheme:dark){.badge.ice{background:#17324a;color:#a9d3f5}}
+.row.two>.btn,.row.three>.btn{flex:1;margin:0 0 10px;padding-inline:8px}
+.seg+.seg,.chips+.row,.chips+.seg,.item+.row{margin-top:12px}
+.item>span:first-child{flex:1;overflow-wrap:anywhere}

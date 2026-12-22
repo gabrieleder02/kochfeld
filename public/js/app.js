@@ -1,12 +1,12 @@
 import { $, esc, list, chip, toast, message, fail, sheet, close, isOpen, ACT, shrink } from './ui.js';
-import { sb, S, D, q, load, loadAll, add, upd, del, live, ai } from './store.js';
-import { FOODS, canon, same, blocks, amount, label, inStep, stockIndex } from './foods.js';
+import { sb, S, D, q, load, loadAll, add, upd, del, live, ai, P, loadSocial } from './store.js';
+import { FOODS, canon, same, blocks, amount, label, inStep, stockIndex, thawHours, isFrozen, thawedName } from './foods.js';
 import { MEALS, mealTarget, nextSatiety, allRecipes, rank, check, plate, normalize, toDb, fromDb, totals, boost, learned, weekNotes, cookedTags } from './logic.js';
 
 // ---------- Zustand ----------
 const ls = { get: (k, d) => { try { return JSON.parse(localStorage.getItem('kf2.' + k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('kf2.' + k, JSON.stringify(v)); } catch { /* voll/gesperrt */ } } };
 const hr = new Date().getHours(), today = new Date().toISOString().slice(0, 10);
-const F = { who: new Set(ls.get('who', [])), meal: hr < 10 ? 'Frühstück' : hr < 15 ? 'Mittag' : 'Abend', time: ls.get('time', 45), moods: new Set(), goals: new Set(ls.get('goals', [])), prep: {}, wish: '', seed: today, show: 6, more: false, ai: ls.get('ai', []), aiBusy: false, aiErr: '', missing: new Set() };
+const F = { who: new Set(ls.get('who', [])), meal: hr < 10 ? 'Frühstück' : hr < 15 ? 'Mittag' : 'Abend', time: ls.get('time', 45), moods: new Set(), goals: new Set(ls.get('goals', [])), prep: {}, wish: '', seed: today, show: 6, more: false, ai: ls.get('ai', []), aiBusy: false, aiErr: '', missing: new Set(), when: 0 };
 let view = 'kochen', ALL = [], CUR = new Map(), RQ = '', RT = 'alle', VT = 'immer', stale = false;
 
 const GOALS = { kalorienarm: '🔥 Kalorienarm', high_protein: '💪 High Protein', low_carb: '🥩 Low Carb', ballaststoffreich: '🌾 Ballaststoffreich', vegetarisch: '🥕 Vegetarisch', vegan: '🌱 Vegan', leicht_verdaulich: '🍵 Leicht verdaulich', vor_dem_training: '⚡ Vor dem Training', nach_dem_training: '🏋️ Nach dem Training', guenstig: '💶 Günstig', wenig_abwasch: '🧽 Wenig Abwasch', comfort_food: '🛋️ Comfort Food' };
@@ -27,8 +27,13 @@ const isMe = p => p?.user_id === S.me.id;
 const people = () => { const l = D.profiles.filter(p => F.who.has(p.id)); return l.length ? l : D.profiles.slice(0, 1); };
 const opt = () => ({ meal: F.meal, lowcal: F.goals.has('kalorienarm'), hp: F.goals.has('high_protein'), prep: F.prep });
 const soon = p => p.expires && new Date(p.expires) - Date.now() < 3 * 864e5;
-const must = () => D.pantry.filter(p => p.must_go || soon(p));
-const stock = () => [...D.staples, ...D.pantry].map(x => x.name).filter(n => ![...F.missing].some(m => same(m, n)));
+// Gefrorenes zählt nur, wenn bis zum Essen genug Zeit zum Auftauen ist
+const ready = x => !isFrozen(x) || thawHours(x.name) <= F.when;
+const iced = () => { const all = [...D.staples, ...D.pantry], fresh = all.filter(x => !isFrozen(x)); return all.filter(x => isFrozen(x) && !fresh.some(f => same(f.name, x.name))); };
+const like = (a, b) => same(a, b) || (!!canon(a)?.eq && canon(a).eq === canon(b)?.eq);
+const iceOf = ings => iced().map(x => ({ x, i: ings.find(i => like(i.name, x.name)) })).filter(o => o.i).filter((o, n, l) => l.findIndex(p => p.i === o.i) === n).map(({ x, i }) => ({ name: x.name, g: Math.round(i.g), h: thawHours(x.name) }));
+const must = () => D.pantry.filter(p => (p.must_go || soon(p)) && !isFrozen(p));
+const stock = () => [...D.staples, ...D.pantry].filter(ready).map(x => x.name).filter(n => ![...F.missing].some(m => same(m, n)));
 const date = d => new Date(d).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
 const cent = usd => (usd * 100).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' Cent';
 const minTxt = m => m >= 90 ? `${(m / 60).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Std` : `${m} Min`;
@@ -48,6 +53,7 @@ async function boot() {
     S.H = await q(sb.from('households').select('*').eq('id', m[0].household_id).single());
     await loadAll();
     ls.set('snap', { u: S.me.id, H: S.H, D });
+    loadSocial().then(refresh).catch(() => {});
   } catch (e) { // offline: letzter Stand
     const c = ls.get('snap'); if (c?.u !== S.me.id) throw e;
     S.H = c.H; Object.assign(D, c.D); toast('Offline: Du siehst den letzten Stand.', 4000);
@@ -56,6 +62,7 @@ async function boot() {
   if (!F.who.size && mine()) F.who.add(mine().id);
   ALL = allRecipes(D.recipes, D.feedback);
   live(refresh);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadSocial().then(refresh).catch(() => {}); });
   $('#nav').hidden = false;
   render();
   if (!mine()) { const free = D.profiles.filter(p => !p.user_id); free.length ? claimSheet(free) : editProfile(null, true); }
@@ -64,19 +71,32 @@ async function boot() {
 const bootSafe = () => boot().catch(e => { $('#main').innerHTML = `<div class="card center"><h2>Das hat nicht geklappt</h2><p>${esc(message(e))}</p><button class="btn" data-act="reboot">Nochmal versuchen</button></div>`; });
 ACT.reboot = bootSafe;
 
-function loginView() {
-  $('#main').innerHTML = `<div class="hello">${pic({ title: 'x', emoji: '🍳' }, true)}<h1>Kochfeld</h1><p>Sagt euch, was ihr aus dem kochen könnt, was da ist. Passend für jeden am Tisch.</p></div>
-  <form class="card" id="lf"><label for="em">E-Mail</label><input id="em" type="email" autocomplete="email" required>
-  <label for="pw">Passwort</label><input id="pw" type="password" autocomplete="current-password" minlength="6" required>
-  <button class="btn">Anmelden</button><button type="button" class="btn sec" data-act="signup">Neu registrieren</button></form>`;
-  const cred = () => ({ email: $('#em').value.trim(), password: $('#pw').value });
-  $('#lf').onsubmit = async e => { e.preventDefault(); const r = await sb.auth.signInWithPassword(cred()); if (r.error) fail(r.error); };
-  ACT.signup = async () => { if (!$('#lf').reportValidity()) return; const r = await sb.auth.signUp(cred()); if (r.error) throw r.error; if (!r.data.session) toast('Fast fertig: Bitte die Mail bestätigen.', 6000); };
+// Konten ohne E-Mail: aus dem Nutzernamen wird intern eine feste Adresse, an die nie Post geht
+const NAME = /^[a-z0-9_.]{3,20}$/, mailOf = v => v.includes('@') ? v : `${v}@kochfeld.gabrieleder.workers.dev`;
+function loginView(neu = false) {
+  $('#main').innerHTML = `<div class="hello">${pic({ title: 'x', emoji: '🍳' }, true)}<h1>Kochfeld</h1><p>Sagt dir, was du aus dem kochen kannst, was da ist. Passend für jeden am Tisch.</p></div>
+  <form class="card" id="lf"><div class="seg">${[[0, 'Anmelden'], [1, 'Neu hier']].map(([k, l]) => `<button type="button" data-act="lm" data-k="${k}" class="${!!k === neu ? 'on' : ''}">${l}</button>`).join('')}</div>
+  <label for="em">${neu ? 'Nutzername' : 'Nutzername oder E-Mail'}</label><input id="em" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required ${neu ? 'placeholder="z. B. max.kocht" maxlength="20"' : ''}>
+  <label for="pw">Passwort</label><input id="pw" type="password" autocomplete="${neu ? 'new' : 'current'}-password" ${neu ? 'minlength="8" placeholder="mindestens 8 Zeichen"' : ''} required>
+  <button class="btn">${neu ? 'Konto anlegen' : 'Anmelden'}</button>${neu ? '<p class="muted small center">Keine E-Mail nötig. Freunde finden dich über deinen Nutzernamen, sonst sehen sie nichts.</p>' : '<button type="button" class="link" data-act="forgot">Passwort vergessen</button>'}</form>`;
+  ACT.lm = d => { const v = $('#em').value; loginView(d.k === '1'); $('#em').value = v; };
+  $('#lf').onsubmit = async e => {
+    e.preventDefault(); const b = e.submitter, n = $('#em').value.trim().toLowerCase(), password = $('#pw').value; if (b) b.disabled = true;
+    try {
+      if (neu && !NAME.test(n)) throw new Error('Nutzername: 3 bis 20 Zeichen, nur a-z, 0-9, Punkt und Unterstrich.');
+      const r = await sb.auth[neu ? 'signUp' : 'signInWithPassword']({ email: mailOf(n), password }); if (r.error) throw r.error;
+    } catch (x) { fail(x); } finally { if (b) b.disabled = false; }
+  };
+  ACT.forgot = () => { sheet(`<h2>Passwort vergessen</h2><p class="muted small">Du brauchst deinen Rückholcode. Er gilt einmal.</p><label for="ru">Nutzername</label><input id="ru" autocapitalize="none" value="${esc($('#em').value)}"><label for="rc">Rückholcode</label><input id="rc" autocapitalize="characters" autocomplete="off" placeholder="XXXXX-XXXXX-XXXXX-XXXXX"><label for="rp">Neues Passwort</label><input id="rp" type="password" autocomplete="new-password" placeholder="mindestens 8 Zeichen"><button class="btn" data-act="reset">Passwort setzen</button>`);
+    ACT.reset = async () => { const u = $('#ru').value.trim().toLowerCase(), password = $('#rp').value; await q(sb.rpc('reset_password', { uname: u, code: $('#rc').value, newpw: password })); close(); $('#em').value = u; toast('Passwort geändert. Bitte neu anmelden.', 4000); }; };
 }
 function householdView() {
-  $('#main').innerHTML = `<div class="card"><h2>Neue Küche anlegen</h2><label for="hn">Name</label><input id="hn" placeholder="z. B. Unsere Küche"><button class="btn" data-act="mkhh">Anlegen</button></div>
-  <div class="card"><h2>Oder einer Küche beitreten</h2><label for="code">Einladungscode</label><input id="code" autocapitalize="characters" placeholder="z. B. 7F3K2A"><button class="btn sec" data-act="joinhh">Beitreten</button></div>`;
-  ACT.mkhh = async () => { await q(sb.rpc('create_household', { hname: $('#hn').value.trim() })); location.reload(); };
+  const eq = new Set(['Herd', 'Backofen', 'Pfanne', 'Topf']);
+  $('#main').innerHTML = `<h1>Willkommen!</h1><div class="card"><h2>Deine Küche</h2><p class="muted small">Nur für dich und alle, mit denen du zusammen kochst. Freunde haben ihre eigene Küche und sehen deine nicht.</p><label for="hn">Name</label><input id="hn" maxlength="60" placeholder="z. B. Meine Küche"><h3>Was hast du?</h3><div class="chips">${DEVICES.map(d => chip(d, eq.has(d), 'eq', { d })).join('')}</div><button class="btn" data-act="mkhh">Los geht’s</button></div>
+  <details class="card"><summary>Ihr wohnt zusammen und jemand hat schon eine Küche?</summary><label for="code">Einladungscode</label><input id="code" autocapitalize="characters"><button class="btn sec" data-act="joinhh">Beitreten</button></details>
+  <button class="link" data-act="out">Abmelden</button>`;
+  ACT.eq = (d, b) => { tog(eq, d.d); b.classList.toggle('on'); };
+  ACT.mkhh = async () => { const id = await q(sb.rpc('create_household', { hname: $('#hn').value.trim() })); await upd('households', id, { equipment: [...eq] }); location.reload(); };
   ACT.joinhh = async () => { await q(sb.rpc('join_household', { code: $('#code').value })); location.reload(); };
 }
 function claimSheet(free) {
@@ -101,7 +121,8 @@ document.addEventListener('focusout', () => setTimeout(() => stale && refresh(),
 
 // ---------- Kochen ----------
 function results() {
-  return rank({ people: people(), stock: stock(), must: must(), moods: [...F.moods], goals: [...F.goals], time: F.time >= 180 ? 999 : F.time, meal: F.meal, equipment: S.H.equipment, feedback: D.feedback, cooked: D.cooked.map(c => ({ ...c, main: (c.tags || []).find(t => t.startsWith('m:'))?.slice(2) })), recipes: ALL, seed: F.seed, prep: activePrep(), missing: [...F.missing] });
+  const ice = iced().filter(x => !ready(x));
+  return rank({ people: people(), stock: stock(), must: must(), moods: [...F.moods], goals: [...F.goals], time: F.time >= 180 ? 999 : F.time, meal: F.meal, equipment: S.H.equipment, feedback: D.feedback, cooked: D.cooked.map(c => ({ ...c, main: (c.tags || []).find(t => t.startsWith('m:'))?.slice(2) })), recipes: ALL, seed: F.seed, prep: activePrep(), missing: [...F.missing] }).filter(x => !x.k.missing.some(m => ice.some(i => like(i.name, m)))); // Hauptzutat noch gefroren: nicht vorschlagen
 }
 const activePrep = () => Object.fromEntries(people().map(p => [p.id, F.prep[p.id] || 0]));
 function kochenView() {
@@ -109,11 +130,13 @@ function kochenView() {
   $('#main').innerHTML = `<h1>${me ? `Hallo ${esc(me.name)}, ` : ''}was gibt’s heute?</h1>
   <div id="notes">${probeHtml()}${ls.get('cook') ? `<button class="note" data-act="resume">👩‍🍳 <b>${esc(ls.get('cook').r.title)}</b>: weiterkochen</button>` : ''}
   ${pend.length ? `<button class="note" data-act="pend">⭐ Wie war <b>${esc(pend[0].c.title)}</b>?${pend.length > 1 ? ` (+${pend.length - 1})` : ''}</button>` : ''}
-  ${D.staples.length < 10 ? '<button class="note" data-act="go" data-go="vorrat">🧺 Trag kurz euren Grundvorrat ein, dann passen die Vorschläge richtig gut.</button>' : ''}</div>
+  ${plansHtml()}${P.inbox.length ? `<button class="note" data-act="inbox">📬 <b>${esc(P.inbox[0].username)}</b> hat dir „${esc(P.inbox[0].recipe?.title)}“ geschickt${P.inbox.length > 1 ? ` (+${P.inbox.length - 1})` : ''}</button>` : ''}${P.friends.some(f => f.incoming && !f.accepted) ? '<button class="note" data-act="go" data-go="profil">👋 Du hast eine Freundschaftsanfrage.</button>' : ''}${P.name && !P.code ? '<button class="note" data-act="code">🔑 Sichere deinen Rückholcode, falls du dein Passwort vergisst.</button>' : ''}
+  ${D.staples.length < 10 ? '<button class="note" data-act="go" data-go="vorrat">🧺 Trag kurz deinen Grundvorrat ein, dann passen die Vorschläge richtig gut.</button>' : ''}</div>
   <div class="card tight">
   ${D.profiles.length > 1 ? `<div class="chips">${D.profiles.map(p => chip(p.name, F.who.has(p.id), 'who', { id: p.id })).join('')}</div>` : ''}
   <div class="seg">${Object.keys(MEALS).map(m => `<button data-act="meal" data-m="${m}" class="${F.meal === m ? 'on' : ''}">${m}</button>`).join('')}</div>
-  <label class="time" for="tr"><span>Zeit</span><b id="tv"></b></label><input type="range" id="tr" min="5" max="180" step="5" value="${F.time}"></div>
+  <div class="seg">${[[0, 'Jetzt'], [4, 'In ein paar Std'], [20, 'Morgen']].map(([h, l]) => `<button data-act="when" data-h="${h}" class="${F.when === h ? 'on' : ''}">${l}</button>`).join('')}</div>${F.when && iced().length ? '<p class="muted small">❄️ Gefrorenes zählt mit, wenn die Zeit zum Auftauen reicht.</p>' : ''}
+  <label class="time" for="tr"><span>Kochzeit</span><b id="tv"></b></label><input type="range" id="tr" min="5" max="180" step="5" value="${F.time}"></div>
   <div class="hs" id="moods"></div>
   <div id="flt"></div>
   <div class="must"><b>Muss weg</b>${must().map(p => `<span class="chip warn">${esc(p.name)}${p.expires ? ` <small>${date(p.expires)}</small>` : ''}<button data-act="unmust" data-id="${p.id}" aria-label="${esc(p.name)} entfernen">✕</button></span>`).join('')}${chip('+ Eintragen', undefined, 'mustAdd', {}, 'ghost')}</div>
@@ -133,6 +156,8 @@ function badges(r, k) {
   const b = [];
   if (k.missing.length) b.push(`<span class="badge miss">fehlt: ${esc(k.missing.join(', '))}</span>`); else b.push('<span class="badge ok">alles da</span>');
   if (k.uses.length) b.push(`<span class="badge use">verbraucht ${esc(k.uses.join(', '))}</span>`);
+  const ice = iceOf(r.ings.filter(i => !k.missing.includes(i.name)).map(i => ({ ...i, name: k.subs.find(s => s[0] === i.name)?.[1] || i.name })));
+  if (ice.length) b.push(`<span class="badge ice">❄️ auftauen: ${esc(ice.map(x => x.name).join(', '))}</span>`);
   if (r.fav) b.push('<span class="badge fav">★ Favorit</span>');
   if (r.src === 'ki') b.push('<span class="badge">✨ KI</span>'); if (r.src === 'eigen') b.push('<span class="badge">euer Rezept</span>');
   return b.join('');
@@ -148,7 +173,7 @@ function drawList() {
   const n = l.filter(x => !x.k.missing.length).length;
   const wk = weekNotes(D.cooked)[0];
   el.innerHTML = `${aiL.length ? `<div class="hd"><h2>Neue Ideen</h2><button class="link" data-act="aiClear">Ausblenden</button></div>${aiL.map(x => dish(x.r, x.k)).join('')}` : ''}
-  <div class="hd"><h2>${l.length ? 'Passt heute' : 'Nichts gefunden'}</h2>${l.length > 3 ? '<button class="link" data-act="shuffle">🎲 Mischen</button>' : ''}</div>
+  <div class="hd"><h2>${l.length ? (F.when === 20 ? 'Passt morgen' : 'Passt heute') : 'Nichts gefunden'}</h2>${l.length > 3 ? '<button class="link" data-act="shuffle">🎲 Mischen</button>' : ''}</div>
   ${l.length ? `<p class="muted small lead">${n ? `${n} Gericht${n > 1 ? 'e' : ''}, für die alles da ist.` : 'Für diese Auswahl fehlt überall eine Kleinigkeit.'}${wk ? ' ' + esc(wk) : ''}</p>` : `<div class="card"><p>Mit dieser Auswahl passt kein Gericht aus dem Kochbuch. Nimm einen Filter weg, gib mehr Zeit oder frag die KI.</p><button class="btn sec" data-act="clear">Filter zurücksetzen</button></div>`}
   ${l.slice(0, F.show).map(x => dish(x.r, x.k)).join('')}
   ${l.length > F.show ? `<button class="btn sec" data-act="moreRes">Mehr zeigen (${l.length - F.show})</button>` : ''}
@@ -162,11 +187,12 @@ const again = () => { F.show = 6; drawMoods(); drawList(); };
 Object.assign(ACT, {
   who: d => { if (F.who.has(d.id) && F.who.size === 1) return toast('Mindestens eine Person isst mit.'); tog(F.who, d.id); ls.set('who', [...F.who]); render(); },
   meal: d => { F.meal = d.m; F.show = 6; render(); },
+  when: d => { F.when = +d.h; F.show = 6; render(); },
   mood: d => { tog(F.moods, d.m); again(); if (isOpen()) filterSheet(); },
   goal: d => { tog(F.goals, d.k); ls.set('goals', [...F.goals]); again(); filterSheet(); },
   prep: d => { F.prep[d.id] = +d.d; again(); filterSheet(); },
   filter: () => filterSheet(),
-  clear: () => { F.moods.clear(); F.goals.clear(); F.prep = {}; F.missing.clear(); F.time = Math.max(F.time, 45); ls.set('goals', []); close(); render(); },
+  clear: () => { F.moods.clear(); F.goals.clear(); F.prep = {}; F.missing.clear(); F.time = Math.max(F.time, 45); F.when = 0; ls.set('goals', []); close(); render(); },
   moreRes: () => { F.show += 10; drawList(); },
   shuffle: () => { F.seed = Math.random().toString(36); F.show = 6; drawList(); },
   unmust: async d => { const p = D.pantry.find(x => x.id === d.id); await upd('pantry', d.id, { must_go: false, ...(soon(p) ? { expires: null } : {}) }); await load('pantry'); render(); },
@@ -185,11 +211,11 @@ function filterSheet() {
   $('#sheet .sheet-in').scrollTop = sc;
 }
 function mustSheet() {
-  const cand = D.pantry.filter(p => !p.must_go && !soon(p)).slice(0, 12);
+  const cand = D.pantry.filter(p => isFrozen(p) || (!p.must_go && !soon(p))).slice(0, 12);
   sheet(`<h2>Was muss weg?</h2><p class="muted small">Kommt bevorzugt in die Vorschläge, wenn es passt.</p><div class="row"><input id="mg" placeholder="z. B. Schinken, Sahne" enterkeyhint="done"><button class="btn small" data-act="mustSave">OK</button></div><div class="chips sug" id="mgs"></div>${cand.length ? `<h3>Schon im Vorrat</h3><div class="chips">${cand.map(p => chip(p.name, undefined, 'mustPick', { n: p.name })).join('')}</div>` : ''}`);
   suggestFoods($('#mg'), $('#mgs')); $('#mg').onkeydown = e => { if (e.key === 'Enter') ACT.mustSave().catch(fail); }; $('#mg').focus();
-  ACT.mustSave = async () => { const v = list($('#mg').value); if (!v.length) return close(); await addPantry(v, { must_go: true }); close(); render(); };
-  ACT.mustPick = async d => { await addPantry([d.n], { must_go: true }); close(); render(); };
+  ACT.mustSave = async () => { const v = list($('#mg').value); if (!v.length) return close(); await addPantry(v, { must_go: true, frozen: false }); close(); render(); };
+  ACT.mustPick = async d => { await addPantry([d.n], { must_go: true, frozen: false }); close(); render(); };
 }
 
 // ---------- KI ----------
@@ -237,6 +263,7 @@ function recipeSheet(r, keep) {
   if (k.bad) hints.push(`⚠️ Enthält ${esc(k.bad)}, das jemand von euch nicht isst.`);
   for (const [a, b] of k.subs) hints.push(`${esc(b)} statt ${esc(a)}`);
   if (k.drop.length) hints.push(`ohne ${esc(k.drop.join(', '))}`);
+  { const z = iced().filter(x => k.missing.some(m => like(m, x.name))); if (z.length) hints.push(`❄️ ${esc(z.map(x => x.name).join(', '))} ${z.length > 1 ? 'sind' : 'ist'} noch gefroren: am besten einplanen`); }
   if (k.soft.length) hints.push(`${esc(k.soft.join(', '))} ${k.soft.length > 1 ? 'fehlen' : 'fehlt'}, geht auch ohne`);
   const tips = c.per.map(p => { const b = boost(p, stock(), ps.find(x => x.id === p.id)); return b ? `💪 <b>${esc(p.name)}:</b> Für dein Eiweißziel passen ${b.g} g ${esc(b.name)} ${b.how} (+${b.protein} g).` : ''; }).filter(Boolean);
   const v = myVote(r);
@@ -248,6 +275,7 @@ function recipeSheet(r, keep) {
   <div id="gonebox"></div>
   <h3>Zubereitung</h3><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
   <p class="muted small">Nährwerte berechnet aus Rohmengen (BLS und Standardwerte), ohne Gewähr.${allergy(ps) ? ' Bei Allergien bitte immer die Packungen prüfen.' : ''}</p>
+  <div class="row two"><button class="btn sec" data-act="plan">📅 Einplanen</button><button class="btn sec" data-act="send">📤 Teilen</button></div>
   <button class="btn sec" data-act="tweak">✨ Rezept anpassen lassen</button>${r.src === 'eigen' ? '<button class="btn sec" data-act="rmRec">Rezept löschen</button>' : ''}
   <div class="foot"><button class="btn sec" data-act="done">Schon gekocht</button><button class="btn" data-act="cook">👩‍🍳 Jetzt kochen</button></div>`, { full: true, keep });
   drawGone();
@@ -316,7 +344,8 @@ async function cookedIt(r, per) {
   const k = check(r, stockIndex(stock()), people(), must()), ings = (k.ings.length ? k.ings : r.ings);
   const [row] = await add('cooked', { recipe_id: id, title: r.title, profile_ids: per.map(p => p.id), portions: Object.fromEntries(per.map(p => [p.id, { kcal: p.kcal, protein: p.protein, days: p.days }])), tags: cookedTags(r) });
   ls.set('cook', null); F.missing.clear(); F.ai = F.ai.filter(x => x.key !== r.key); ls.set('ai', F.ai);
-  await load('recipes', 'cooked');
+  for (const p of D.plans.filter(p => p.recipe.key === r.key)) await del('plans', p.id);
+  await load('recipes', 'cooked', 'plans');
   const used = D.pantry.filter(p => ings.some(i => same(i.name, p.name)));
   const nd = new Set(), up = new Set();
   sheet(`<div class="center">${pic(r, true)}<h2>Guten Appetit!</h2></div>
@@ -440,7 +469,7 @@ function importSheet() {
 }
 
 // ---------- Vorrat ----------
-const VTARGET = { immer: 'Immer da', meistens: 'Meistens da', da: 'Gerade da', weg: 'Muss weg' };
+const VTARGET = { immer: 'Immer da', meistens: 'Meistens da', da: 'Gerade da', weg: 'Muss weg', eis: '❄️ Gefroren' };
 function suggestFoods(inp, box) {
   const draw = () => { const w = inp.value.split(',').pop().trim().toLowerCase(); box.innerHTML = w.length < 2 ? '' : FOODS.filter(f => f.cat !== 'basis' && [f.name.toLowerCase(), ...f.alias].some(a => a.startsWith(w))).slice(0, 6).map(f => `<button type="button" class="chip" data-n="${esc(f.name)}">${esc(f.name)}</button>`).join(''); };
   inp.oninput = draw;
@@ -457,14 +486,15 @@ async function addStaples(names, level) {
   for (const n of names.map(cap)) { const ex = D.staples.find(p => same(p.name, n)); if (ex) { if (ex.level !== level) await upd('staples', ex.id, { level }); } else if (!neu.some(x => same(x.name, n))) neu.push({ name: n, level }); }
   if (neu.length) await add('staples', neu); await load('staples');
 }
-const putFood = (names, t) => t === 'immer' || t === 'meistens' ? addStaples(names, t) : addPantry(names, { must_go: t === 'weg' });
+const putFood = (names, t) => t === 'immer' || t === 'meistens' ? addStaples(names, t) : addPantry(names, { must_go: t === 'weg', frozen: t === 'eis', ...(t === 'eis' ? { expires: null } : {}) });
 function vorratView() {
   const open = new Set([...document.querySelectorAll('#main details[open]')].map(d => d.dataset.k));
-  const byCat = l => { const g = {}; for (const s of l) (g[canon(s.name)?.cat || 'x'] ??= []).push(s); return [...Object.keys(CATS), 'x'].filter(c => g[c]).map(c => `<div class="catrow"><small>${CATS[c] || 'Sonstiges'}</small><div class="chips">${g[c].sort((a, b) => a.name.localeCompare(b.name, 'de')).map(s => chip(s.name, undefined, 'item', { t: 'staples', id: s.id })).join('')}</div></div>`).join(''); };
+  const byCat = l => { const g = {}; for (const s of l) (g[canon(s.name)?.cat || 'x'] ??= []).push(s); return [...Object.keys(CATS), 'x'].filter(c => g[c]).map(c => `<div class="catrow"><small>${CATS[c] || 'Sonstiges'}</small><div class="chips">${g[c].sort((a, b) => a.name.localeCompare(b.name, 'de')).map(s => chip((s.frozen ? '❄️ ' : '') + s.name, undefined, 'item', { t: 'staples', id: s.id })).join('')}</div></div>`).join(''); };
   const im = D.staples.filter(s => s.level !== 'meistens'), me = D.staples.filter(s => s.level === 'meistens'), have = new Set([...D.staples, ...D.pantry].map(s => canon(s.name)?.name).filter(Boolean));
-  $('#main').innerHTML = `<h1>Vorrat</h1><div class="card tight"><div class="seg">${Object.entries(VTARGET).map(([k, l]) => `<button data-act="vt" data-k="${k}" class="${VT === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+  $('#main').innerHTML = `<h1>Vorrat</h1><div class="card tight"><div class="chips">${Object.entries(VTARGET).map(([k, l]) => chip(l, VT === k, 'vt', { k })).join('')}</div>
   <div class="row"><input id="vn" placeholder="${VT === 'immer' ? 'z. B. Nudeln, Eier, Zwiebeln' : VT === 'weg' ? 'z. B. Schinken, Sahne' : 'Lebensmittel'}" enterkeyhint="done" autocomplete="off"><button class="btn small" data-act="vadd">Dazu</button></div><div class="chips sug" id="vs"></div></div>
-  ${D.pantry.length ? `<h2>Gerade da</h2><div class="chips">${D.pantry.map(p => `<button class="chip ${p.must_go || soon(p) ? 'warn' : ''}" data-act="item" data-t="pantry" data-id="${p.id}">${esc(p.name)}${p.expires ? ` <small>${date(p.expires)}</small>` : ''}</button>`).join('')}</div><p class="muted small">Rot umrandet = muss bald weg. Antippen zum Ändern.</p>` : ''}
+  ${D.pantry.some(p => p.frozen) ? `<h2>Gefroren</h2><div class="chips">${D.pantry.filter(p => p.frozen).map(p => chip('❄️ ' + p.name, undefined, 'item', { t: 'pantry', id: p.id })).join('')}</div><p class="muted small">Zählt erst, wenn genug Zeit zum Auftauen ist. Gemüse, Obst und Brot gehen direkt gefroren.</p>` : ''}
+  ${D.pantry.some(p => !p.frozen) ? `<h2>Gerade da</h2><div class="chips">${D.pantry.filter(p => !p.frozen).map(p => `<button class="chip ${p.must_go || soon(p) ? 'warn' : ''}" data-act="item" data-t="pantry" data-id="${p.id}">${esc(p.name)}${p.expires ? ` <small>${date(p.expires)}</small>` : ''}</button>`).join('')}</div><p class="muted small">Rot umrandet = muss bald weg. Antippen zum Ändern.</p>` : ''}
   <h2>Immer da <small class="muted">${im.length}</small></h2>${im.length ? byCat(im) : '<p class="muted small">Was ihr praktisch immer habt. Unten könnt ihr schnell auswählen.</p>'}
   ${me.length ? `<h2>Meistens da <small class="muted">${me.length}</small></h2>${byCat(me)}` : ''}
   <h2>Schnell auswählen</h2><p class="muted small">Antippen fügt bei „${VTARGET[VT]}“ hinzu.</p>
@@ -475,9 +505,11 @@ Object.assign(ACT, {
   vt: d => { VT = d.k; const v = $('#vn').value; vorratView(); $('#vn').value = v; },
   vadd: async () => { const v = list($('#vn').value); if (!v.length) return; await putFood(v, VT); render(); toast(`${v.length > 1 ? v.length + ' Sachen' : cap(v[0])} bei „${VTARGET[VT]}“`); },
   quick: async d => { await putFood([d.n], VT); vorratView(); },
-  item: d => { const x = D[d.t].find(i => i.id === d.id); if (!x) return; const cur = d.t === 'staples' ? (x.level === 'meistens' ? 'meistens' : 'immer') : x.must_go ? 'weg' : 'da';
-    sheet(`<h2>${esc(x.name)}</h2><div class="chips">${Object.entries(VTARGET).map(([k, l]) => chip(l, k === cur, 'mv', { k })).join('')}</div>${d.t === 'pantry' ? `<label for="ex">Haltbar bis (optional)</label><input id="ex" type="date" value="${x.expires || ''}">` : ''}<button class="btn sec" data-act="rmItem">Aus dem Vorrat löschen</button>`);
+  item: d => { const x = D[d.t].find(i => i.id === d.id); if (!x) return; const cur = d.t === 'staples' ? (x.level === 'meistens' ? 'meistens' : 'immer') : x.frozen ? 'eis' : x.must_go ? 'weg' : 'da';
+    sheet(`<h2>${esc(x.name)}</h2><div class="chips">${Object.entries(VTARGET).map(([k, l]) => chip(l, k === cur, 'mv', { k })).join('')}</div>${d.t === 'staples' ? `<h3>Lagerung</h3><div class="chips">${chip('❄️ Liegt gefroren', !!x.frozen, 'ice')}</div>` : ''}${cur === 'eis' ? '<button class="btn" data-act="thawed">Ist aufgetaut → Muss weg</button>' : d.t === 'pantry' ? `<label for="ex">Haltbar bis (optional)</label><input id="ex" type="date" value="${x.expires || ''}">` : ''}<button class="btn sec" data-act="rmItem">Aus dem Vorrat löschen</button>`);
     if ($('#ex')) $('#ex').onchange = async e => { try { await upd('pantry', x.id, { expires: e.target.value || null }); await load('pantry'); stale = true; toast('Gemerkt'); } catch (er) { fail(er); } };
+    ACT.ice = async () => { await upd('staples', x.id, { frozen: !x.frozen }); await load('staples'); close(); render(); };
+    ACT.thawed = async () => { await thawOut(x.name); close(); render(); toast('Steht jetzt bei „Muss weg“'); };
     ACT.mv = async m => { const toS = m.k === 'immer' || m.k === 'meistens'; if (toS !== (d.t === 'staples')) { await putFood([x.name], m.k); await del(d.t, x.id); await load(d.t); } else await putFood([x.name], m.k); close(); render(); };
     ACT.rmItem = async () => { await del(d.t, x.id); await load(d.t); close(); render(); }; },
 });
@@ -488,18 +520,21 @@ function profilView() {
   $('#main').innerHTML = `<h1>Profile</h1>${D.profiles.map(p => { const t = mealTarget(p); return `<button class="card pers" data-act="ed" data-id="${p.id}"><span class="av">${esc(p.name.charAt(0).toUpperCase())}</span><span><b>${esc(p.name)}</b> ${isMe(p) ? '<span class="badge">du</span>' : !p.user_id ? '<span class="badge">ohne Konto</span>' : ''}<small>Hauptmahlzeit ca. ${t.kcal} kcal · ${t.protein} g Eiweiß${p.dislikes.length ? ` · mag nicht: ${esc(p.dislikes.join(', '))}` : ''}</small></span></button>${!me && !p.user_id ? `<button class="btn sec" data-act="claim" data-id="${p.id}">${esc(p.name)}, das bin ich</button>` : ''}`; }).join('')}
   <button class="btn sec" data-act="newP">+ Person hinzufügen</button>
   <h2>Küche</h2><div class="card"><label for="hn">Name</label><input id="hn" value="${esc(S.H.name)}"><h3>Geräte</h3><div class="chips">${DEVICES.map(d => chip(d, S.H.equipment.includes(d), 'dev', { d })).join('')}</div>
-  <h3>Einladen</h3><p class="muted small">Registrieren, Code eingeben und das eigene Profil antippen.</p><div class="row"><input readonly value="${esc(S.H.invite_code)}" aria-label="Einladungscode"><button class="btn small sec" data-act="copy">Teilen</button></div></div>
-  <h2>KI</h2><div class="card"><p class="muted small">Das Kochbuch ist immer kostenlos. Die KI kostet nur bei neuen Ideen, Anpassungen und beim Einlesen.</p><div class="chips">${Object.entries(AIM).map(([k, v]) => chip(v[0], S.H.ai_model === k, 'aim', { k })).join('')}</div><p class="small muted">${esc(AIM[S.H.ai_model]?.[1] || '')}</p><p id="aic" class="small"></p></div>
-  <h2>Konto</h2><div class="card"><p class="small muted">${esc(S.me.email || '')}</p><button class="btn sec" data-act="pw">Passwort ändern</button><button class="btn sec" data-act="out">Abmelden</button></div>
+  <h3>Mitbewohner einladen</h3><p class="muted small">Nur für Leute, mit denen du zusammen wohnst oder kochst: Sie sehen und ändern Vorrat und Profile dieser Küche. Freunde fügst du unten hinzu.</p><div class="row"><input readonly value="${esc(S.H.invite_code)}" aria-label="Einladungscode"><button class="btn small sec" data-act="copy">Teilen</button></div></div>
+  <h2>Freunde</h2><div class="card" id="fr"></div>
+  <h2>KI</h2><div class="card"><p class="muted small">Das Kochbuch ist immer kostenlos. Die KI läuft nur bei neuen Ideen, Anpassungen und beim Einlesen.</p>${S.H.plan !== 'betreiber' ? '<p class="small">5 KI-Anfragen pro Tag sind frei.</p>' : `<div class="chips">${Object.entries(AIM).map(([k, v]) => chip(v[0], S.H.ai_model === k, 'aim', { k })).join('')}</div><p class="small muted">${esc(AIM[S.H.ai_model]?.[1] || '')}</p>`}<p id="aic" class="small"></p></div>
+  <h2>Konto</h2><div class="card"><p class="small muted">${P.name ? `@${esc(P.name)}` : ''}${/@kochfeld\.gabrieleder/.test(S.me.email) ? '' : ` ${esc(S.me.email || '')}`}</p>${P.name ? '<button class="btn sec" data-act="code">Neuer Rückholcode</button>' : ''}<button class="btn sec" data-act="pw">Passwort ändern</button><button class="btn sec" data-act="out">Abmelden</button><button class="link" data-act="delAcc">Konto löschen</button></div>
   <p class="muted small center">Nährwerte: Bundeslebensmittelschlüssel (BLS) 4.0, Max Rubner-Institut, CC BY 4.0, ergänzt um übliche Standardwerte. Keine medizinische Beratung.</p>`;
+  drawFriends(); loadSocial().then(() => { if (!typing()) drawFriends(); }).catch(() => {});
   $('#hn').onchange = async e => { try { const name = e.target.value.trim() || 'Unsere Küche'; await upd('households', S.H.id, { name }); S.H.name = name; toast('Gespeichert'); } catch (x) { fail(x); } };
-  sb.from('ai_usage').select('*').eq('household_id', S.H.id).gte('day', today.slice(0, 8) + '01').then(({ data }) => { const el = $('#aic'); if (el && data) { const c = data.reduce((a, d) => a + +d.cost_usd, 0), n = data.reduce((a, d) => a + d.count, 0); el.innerHTML = `Diesen Monat: <b>${cent(c)}</b> für ${n} Anfrage${n === 1 ? '' : 'n'}`; } });
+  sb.from('ai_usage').select('*').eq('household_id', S.H.id).gte('day', today.slice(0, 8) + '01').then(({ data }) => { const el = $('#aic'); if (el && data) { const c = data.reduce((a, d) => a + +d.cost_usd, 0), n = data.reduce((a, d) => a + d.count, 0); el.innerHTML = `Diesen Monat: ${S.H.plan === 'betreiber' ? `<b>${cent(c)}</b> für ` : ''} ${n} Anfrage${n === 1 ? '' : 'n'}`; } });
 }
 Object.assign(ACT, {
   ed: d => editProfile(D.profiles.find(p => p.id === d.id)), newP: () => editProfile(null),
   dev: async d => { const e = S.H.equipment.includes(d.d) ? S.H.equipment.filter(x => x !== d.d) : [...S.H.equipment, d.d]; await upd('households', S.H.id, { equipment: e }); S.H.equipment = e; render(); },
   copy: async () => { const t = `Komm in unsere Küche bei Kochfeld: ${location.origin}${location.pathname} – Code ${S.H.invite_code}`; if (navigator.share) await navigator.share({ text: t }).catch(() => {}); else { await navigator.clipboard.writeText(t); toast('Kopiert'); } },
   aim: async d => { await upd('households', S.H.id, { ai_model: d.k }); S.H.ai_model = d.k; render(); },
+  delAcc: async () => { if (prompt('Konto und alle deine Daten endgültig löschen? Tippe LÖSCHEN.') !== 'LÖSCHEN') return; await q(sb.rpc('delete_account')); await ACT.out(); location.reload(); },
   out: async () => { ['snap', 'ai', 'cook', 'who'].forEach(k => localStorage.removeItem('kf2.' + k)); await sb.auth.signOut({ scope: 'local' }); },
   pw: () => { sheet('<h2>Neues Passwort</h2><input id="np" type="password" autocomplete="new-password" placeholder="mindestens 8 Zeichen"><button class="btn" data-act="pwOk">Speichern</button>'); ACT.pwOk = async () => { const v = $('#np').value; if (v.length < 8) return toast('Bitte mindestens 8 Zeichen.'); const { error } = await sb.auth.updateUser({ password: v }); if (error) throw error; close(); toast('Passwort geändert'); }; },
 });
@@ -524,6 +559,94 @@ function editProfile(p, first = false) {
   };
   ACT.delP = async () => { if (!confirm(`${p.name} wirklich löschen? Bewertungen gehen verloren.`)) return; await del('profiles', p.id); F.who.delete(p.id); await load('profiles', 'feedback'); close(); render(); };
 }
+
+// ---------- Planen und Auftauen ----------
+const HOUR = { 'Frühstück': 8, 'Mittag': 12, 'Snack': 15, 'Abend': 18 };
+const dayTxt = d => { const n = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5); return n === 0 ? 'Heute' : n === 1 ? 'Morgen' : new Date(d).toLocaleDateString('de-DE', { weekday: 'long' }); };
+const clock = d => `${dayTxt(d).toLowerCase()} ${new Date(d).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`;
+// Große Stücke und lange Vorlaufzeit: Kühlschrank. Kurzfristig: kaltes Wasser, dann sofort garen.
+function thawTip(t, at) {
+  const left = (new Date(at) - Date.now()) / 36e5, a = amount(t.name, t.g).a;
+  const head = `<b>${esc(t.name)}</b>${t.g ? ` (${a})` : ''}: `;
+  if (left < t.h) return head + (t.h >= 12 ? 'Die Zeit reicht nicht mehr. Nimm besser ein anderes Gericht.' : 'Wird knapp. Luftdicht verpackt in kaltes Wasser legen und danach sofort garen.');
+  if (left >= 14) { const from = new Date(new Date(at) - 20 * 36e5); return head + (from > Date.now() ? `${dayTxt(from) === 'Heute' ? 'heute' : dayTxt(from)} ab ${from.getHours()} Uhr` : 'jetzt') + ' in den Kühlschrank legen.'; }
+  return head + `luftdicht verpackt in kaltes Wasser legen, spätestens ${clock(new Date(at) - t.h * 36e5)}. Danach sofort garen.`;
+}
+const openPlans = () => D.plans.filter(p => Date.now() - new Date(p.eat_at) < 12 * 36e5).sort((a, b) => new Date(a.eat_at) - new Date(b.eat_at));
+const plansHtml = () => openPlans().map(p => { const t = p.thaw.filter(x => !x.done); return `<button class="note" data-act="planOpen" data-id="${p.id}">📅 <b>${dayTxt(p.eat_at)}, ${esc(p.meal)}:</b> ${esc(p.recipe.title)}${t.length ? `<br>❄️ Auftauen: ${esc(t.map(x => x.name).join(', '))}` : ''}</button>`; }).join('');
+// Aufgetaut: kommt zu „Muss weg“. „Immer da“ bleibt gefroren stehen, dort liegt ja meist noch mehr.
+async function thawOut(name) {
+  const p = D.pantry.find(x => x.frozen && same(x.name, name)), row = { name: thawedName(name), frozen: false, must_go: true, expires: new Date(Date.now() + 864e5).toISOString().slice(0, 10) };
+  if (p) { await upd('pantry', p.id, row); await load('pantry'); } else await addPantry([row.name], { frozen: false, must_go: true, expires: row.expires });
+}
+function planSheet(r) {
+  const T = { d: new Date().getHours() < 17 ? 0 : 1, m: F.meal, r };
+  const at = () => { const x = new Date(); x.setDate(x.getDate() + T.d); x.setHours(HOUR[T.m], 0, 0, 0); return x; };
+  const ice = iceOf(R.c.ings);
+  const draw = () => { const past = at() < Date.now(); sheet(`<h2>${esc(r.title)} einplanen</h2><div class="chips">${[0, 1, 2, 3, 4, 5, 6].map(d => { const x = new Date(); x.setDate(x.getDate() + d); return chip(dayTxt(x), T.d === d, 'pd', { d }); }).join('')}</div>
+  <div class="seg">${Object.keys(HOUR).map(m => `<button data-act="pm" data-m="${m}" class="${T.m === m ? 'on' : ''}">${m}</button>`).join('')}</div>
+  ${past ? '<p class="note err">Diese Zeit ist schon vorbei.</p>' : ice.length ? `<h3>❄️ Auftauen</h3><ul>${ice.map(t => `<li>${thawTip(t, at())}</li>`).join('')}</ul>` : '<p class="muted small">Dafür musst du nichts auftauen.</p>'}
+  <button class="btn" data-act="planOk" ${past ? 'disabled' : ''}>Einplanen</button>`, { keep: true }); };
+  Object.assign(ACT, { pd: d => { T.d = +d.d; draw(); }, pm: d => { T.m = d.m; draw(); }, planOk: async () => {
+    const { ings, ...rest } = r; await add('plans', { recipe: { ...rest, ings }, eat_at: at().toISOString(), meal: T.m, profile_ids: people().map(p => p.id), thaw: ice }); await load('plans'); close(); view = 'kochen'; render(); scrollTo(0, 0); toast(ice.length ? 'Eingeplant. Auftauen steht oben.' : 'Eingeplant');
+  } }); draw();
+}
+ACT.plan = () => planSheet(R.r);
+ACT.planOpen = d => {
+  const p = D.plans.find(x => x.id === d.id); if (!p) return;
+  sheet(`<h2>${esc(p.recipe.title)}</h2><p class="muted">${dayTxt(p.eat_at)}, ${esc(p.meal)}</p>${p.thaw.length ? `<h3>❄️ Auftauen</h3>${p.thaw.map((t, i) => `<div class="card tight"><p>${t.done ? `✓ <b>${esc(t.name)}</b> ist draußen` : thawTip(t, p.eat_at)}</p>${t.done ? '' : `<button class="btn small sec" data-act="thawDone" data-i="${i}">Liegt draußen</button>`}</div>`).join('')}` : ''}
+  <button class="btn" data-act="planGo">Rezept öffnen</button><button class="btn sec" data-act="planRm">Aus dem Plan nehmen</button>`);
+  Object.assign(ACT, {
+    thawDone: async x => { const t = p.thaw.map((y, i) => i === +x.i ? { ...y, done: true } : y); await thawOut(p.thaw[x.i].name); await upd('plans', p.id, { thaw: t }); await load('plans'); stale = true; ACT.planOpen(d); },
+    planGo: () => { const l = p.profile_ids.filter(id => D.profiles.some(x => x.id === id)); if (l.length) { F.who = new Set(l); ls.set('who', l); } F.meal = p.meal; stale = true; recipeSheet(ALL.find(x => x.key === p.recipe.key) || p.recipe); },
+    planRm: async () => { await del('plans', p.id); await load('plans'); close(); render(); },
+  });
+};
+
+// ---------- Freunde und Teilen ----------
+function drawFriends() {
+  const el = $('#fr'); if (!el) return;
+  if (!P.name) { el.innerHTML = '<p class="small">Wähle einen Nutzernamen, dann können dich Freunde finden. Deine Anmeldung bleibt gleich.</p><div class="row"><input id="un" autocapitalize="none" maxlength="20" placeholder="z. B. max.kocht" aria-label="Nutzername"><button class="btn small" data-act="unOk">OK</button></div>'; return; }
+  const ok = P.friends.filter(f => f.accepted), inc = P.friends.filter(f => !f.accepted && f.incoming), out = P.friends.filter(f => !f.accepted && !f.incoming);
+  const row = (f, b) => `<div class="item"><span>@${esc(f.username)}</span>${b}<button class="x" data-act="frRm" data-id="${f.id}" data-n="${esc(f.username)}" aria-label="${esc(f.username)} entfernen">✕</button></div>`;
+  el.innerHTML = `<p class="small">Du bist <b>@${esc(P.name)}</b>. Freunde sehen nur deinen Nutzernamen und die Rezepte, die du ihnen schickst.</p>${inc.map(f => row(f, `<button class="btn small" data-act="frOk" data-id="${f.id}">Annehmen</button>`)).join('')}${ok.map(f => row(f, '')).join('')}${out.map(f => row(f, '<span class="muted small">angefragt</span>')).join('')}
+  <div class="row"><input id="fn" autocapitalize="none" autocorrect="off" placeholder="Nutzername" aria-label="Nutzername des Freundes"><button class="btn small" data-act="frAdd">Hinzufügen</button></div>${P.inbox.length ? `<button class="btn sec" data-act="inbox">📬 ${P.inbox.length} Rezept${P.inbox.length > 1 ? 'e' : ''} für dich</button>` : ''}<button class="link" data-act="frInv">Freund zu Kochfeld einladen</button>`;
+}
+const social = async p => { const r = await p; await loadSocial(); drawFriends(); return r; };
+// Fremde Daten nie ungeprüft übernehmen
+const NUM = v => Math.min(5000, Math.max(0, +v || 0)), TXT = (v, n) => String(v ?? '').slice(0, n);
+function received(x) {
+  const own = x.catalog_key && ALL.find(r => r.key === x.catalog_key); if (own) return own;
+  const r = fromDb({ title: TXT(x.title, 120), emoji: TXT(x.emoji, 8), source: 'favorit', id: null, time_min: NUM(x.time_min), keep_days: NUM(x.keep_days), base_kcal: 1, tags: (Array.isArray(x.tags) ? x.tags : []).slice(0, 20).map(t => TXT(t, 30)), steps: (Array.isArray(x.steps) ? x.steps : []).slice(0, 30).map(t => TXT(t, 1000)),
+    ingredients: (Array.isArray(x.ingredients) ? x.ingredients : []).slice(0, 50).map(i => ({ name: TXT(i?.name, 60), grams: NUM(i?.grams), role: 'pcvfs'.includes(i?.role || '-') ? i.role : undefined, opt: !!i?.opt, kcal100: NUM(i?.kcal100), protein100: NUM(i?.protein100), fat100: NUM(i?.fat100), carbs100: NUM(i?.carbs100), fiber100: NUM(i?.fiber100) })) });
+  return { ...r, key: 'neu-' + Math.random().toString(36).slice(2), id: undefined };
+}
+Object.assign(ACT, {
+  unOk: () => social(q(sb.rpc('set_username', { uname: $('#un').value }))),
+  frAdd: async () => { const n = $('#fn').value.trim(); if (!n) return; const r = await social(q(sb.rpc('friend_add', { uname: n }))); toast(r === 'ok' ? 'Ihr seid jetzt befreundet' : 'Anfrage geschickt'); },
+  frOk: d => social(q(sb.rpc('friend_accept', { fid: d.id }))),
+  frRm: async d => { if (confirm(`@${d.n} entfernen?`)) await social(q(sb.rpc('friend_remove', { fid: d.id }))); },
+  frInv: async () => { const t = `Ich koche mit Kochfeld: ${location.origin}/ Leg dir ein Konto an und füge mich hinzu: ${P.name}`; if (navigator.share) await navigator.share({ text: t }).catch(() => {}); else { await navigator.clipboard.writeText(t); toast('Kopiert'); } },
+  send: () => {
+    const r = R.r, fr = P.friends.filter(f => f.accepted);
+    if (!fr.length) return sheet(`<h2>Rezept teilen</h2><p>Du hast noch keine Freunde in Kochfeld.</p><button class="btn" data-act="go" data-go="profil">Freunde hinzufügen</button>`);
+    sheet(`<h2>${esc(r.title)} teilen</h2><label for="sn">Nachricht (optional)</label><input id="sn" maxlength="200" placeholder="z. B. Musst du probieren!"><h3>An wen?</h3>${fr.map(f => `<button class="btn sec" data-act="sendTo" data-id="${f.id}">@${esc(f.username)}</button>`).join('')}<p class="muted small">Mengen und Eiweiß passen sich beim Empfänger an.</p>`);
+    ACT.sendTo = async d => { await q(sb.rpc('share_recipe', { fid: d.id, rec: toDb(r), msg: $('#sn').value.trim() })); close(); toast('Verschickt'); };
+  },
+  inbox: () => {
+    if (!P.inbox.length) { close(); return render(); }
+    sheet(`<h2>Rezepte für dich</h2>${P.inbox.map(x => `<div class="card tight"><p><b>${esc(TXT(x.recipe?.title, 120))}</b><br><span class="muted small">von @${esc(x.username)}, ${date(x.created_at)}${x.note ? `: „${esc(x.note)}“` : ''}</span></p><div class="row three"><button class="btn small" data-act="inTake" data-id="${x.id}">Speichern</button><button class="btn small sec" data-act="inLook" data-id="${x.id}">Ansehen</button><button class="btn small sec" data-act="inDrop" data-id="${x.id}">Löschen</button></div></div>`).join('')}`);
+    const get = d => received(P.inbox.find(x => x.id === d.id).recipe), done = async d => { await q(sb.rpc('share_done', { sid: d.id })); await loadSocial(); stale = true; };
+    Object.assign(ACT, { inLook: d => recipeSheet(get(d)), inDrop: async d => { await done(d); ACT.inbox(); },
+      inTake: async d => { const r = get(d), id = await saveRecipe(r); await upd('recipes', id, { is_favorite: true }); await load('recipes'); await done(d); toast('Bei deinen Favoriten gespeichert'); ACT.inbox(); } });
+  },
+  code: async () => {
+    if (P.code && !confirm('Neuen Code erzeugen? Der alte gilt dann nicht mehr.')) return;
+    const c = await q(sb.rpc('new_recovery_code')); P.code = true;
+    sheet(`<h2>Dein Rückholcode</h2><p>Damit setzt du dein Passwort zurück, falls du es vergisst. Er wird nur jetzt angezeigt. Mach ein Bildschirmfoto oder schreib ihn auf.</p><p class="code">${esc(c)}</p><button class="btn" data-act="codeCopy">Kopieren</button><p class="muted small">Ohne Passwort und ohne Code kommst du nicht mehr in dein Konto.</p>`, { onClose: () => { stale = true; } });
+    ACT.codeCopy = async () => { await navigator.clipboard.writeText(c); toast('Kopiert'); };
+  },
+});
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 bootSafe();
