@@ -1,6 +1,6 @@
 # Kochfeld – Kochen mit dem, was da ist
 
-Web-App (PWA) für einen gemeinsamen Haushalt: schlägt sofort echte Gerichte vor, die zu Vorrat, Lust, Zeit und jeder Person passen. Kein Build nötig, reines HTML/JS.
+Web-App (PWA) für einen gemeinsamen Haushalt: schlägt sofort echte Gerichte vor, die zu Vorrat, Lust, Zeit und jeder Person passen. Reines HTML/JS, ein kleiner Schritt bündelt die Dateien.
 
 ## Aufbau
 - `public/` – die App (wird genau so ausgeliefert)
@@ -16,6 +16,9 @@ Web-App (PWA) für einen gemeinsamen Haushalt: schlägt sofort echte Gerichte vo
 - Jeder Haushalt ist per Row Level Security getrennt. Freunde sehen nur Nutzernamen und zugeschickte Rezepte (`friendships`, `shares`, nur über Funktionen erreichbar).
 - KI-Limit steht in der Datenbank (`ai_limit`, `bump_ai_usage`): 5 Anfragen pro Tag und Küche, 3 $ im Monat für alle zusammen. Tarif `betreiber`: 40 pro Tag, ohne Monatsdeckel.
 - Gefrorenes: Auftauzeiten in `thawHours` (`js/foods.js`).
+
+## Nach jeder Änderung in `public/js`
+`npm run build` ausführen: Ausgeliefert wird nur `js/bundle.js`. So passen beim Update nie alte und neue Dateien zusammen.
 
 ## Neues Gericht ins Kochbuch
 Block in `tools/kochbuch-3.txt` ergänzen (Mengen in Gramm für 1 Portion; p Eiweiß, c Beilage, v Gemüse, f Fett, s Würze, ? optional), dann `npm run build && npm test`.
