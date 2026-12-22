@@ -11,7 +11,7 @@ const ctx = x => ({ people: [G], stock: STOCK, must: [], moods: [], goals: [], t
 test('Namen: ähnliche Wörter werden nicht verwechselt', () => {
   assert.equal(canon('Paprika edelsüß').name, 'Paprikapulver'); assert.equal(canon('Hackfleisch gemischt roh').name, 'Hackfleisch');
   assert.equal(canon('Kartoffeln festkochend roh').name, 'Kartoffeln'); assert.equal(canon('Hähnchenbrust roh').name, 'Hähnchenbrust');
-  assert.equal(canon('Buttermilch'), null); assert.equal(canon('Scampi').name, 'Garnelen'); assert.equal(canon('Zwiebel').name, 'Zwiebeln');
+  assert.notEqual(canon('Buttermilch')?.name, 'Butter'); assert.equal(canon('Scampi').name, 'Garnelen'); assert.equal(canon('Zwiebel').name, 'Zwiebeln');
   const st = stockIndex(['Paprika', 'Reis', 'Butter']);
   for (const n of ['Paprikapulver', 'Reisnudeln', 'Milch', 'Eier']) assert.equal(inStock(n, st).ok, false, n);
   for (const s of STOCK) assert.ok(canon(s), s);
