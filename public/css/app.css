@@ -86,3 +86,6 @@ details{border-bottom:1px solid var(--line);padding:4px 0}details>summary{cursor
 .row.two>.btn,.row.three>.btn{flex:1;margin:0 0 10px;padding-inline:8px}
 .seg+.seg,.chips+.row,.chips+.seg,.item+.row{margin-top:12px}
 .item>span:first-child{flex:1;overflow-wrap:anywhere}
+.check{display:flex;gap:10px;align-items:flex-start;margin:16px 0;font-size:14px;color:var(--ink)}
+.check input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--acc)}
+.item .link.small{flex:none;font-size:13px;color:var(--muted);font-weight:500}

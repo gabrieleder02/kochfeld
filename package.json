@@ -2,8 +2,21 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node tools/build-foods.mjs && node tools/build-kochbuch.mjs && npm run -s bundle",
+    "build": "node tools/build-foods.mjs && node tools/build-kochbuch.mjs && node tools/build-legal.mjs && npm run -s bundle",
     "test": "node --test tools/logic.test.mjs",
-    "bundle": "npx -y esbuild@0.25.0 public/js/app.js --bundle --format=esm --minify --charset=utf8 --outfile=public/js/bundle.js"
+    "bundle": "esbuild public/js/app.js --bundle --format=esm --minify --charset=utf8 --outfile=public/js/bundle.js",
+    "ios": "npm run -s build && cap sync ios"
+  },
+  "name": "kochfeld",
+  "version": "1.0.0",
+  "dependencies": {
+    "@capacitor/core": "^8.7.2",
+    "@capacitor/ios": "^8.7.2",
+    "@capacitor/local-notifications": "^8.3.2",
+    "@capacitor/share": "^8.0.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.2",
+    "esbuild": "^0.25.0"
   }
 }

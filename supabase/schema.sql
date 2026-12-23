@@ -420,3 +420,96 @@ grant execute on function reset_password(text,text,text) to anon;
 grant execute on function is_member(uuid) to anon;
 -- Andere KI-Modelle nur für den Betreiber
 alter table households add constraint ai_model_plan check (plan = 'betreiber' or ai_model = 'claude-haiku-5-5');
+
+-- v8: App-Store-Regeln: Einwilligungen, Melden, Blockieren, Start ohne Konto
+create table if not exists consents (
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  kind text not null check (kind in ('gesundheit','ki')),
+  given_at timestamptz not null default now(),
+  primary key (user_id, kind)
+);
+alter table consents enable row level security;
+create policy consents_own on consents for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+create table if not exists blocks (
+  user_id uuid not null references auth.users on delete cascade,
+  blocked uuid not null references auth.users on delete cascade,
+  primary key (user_id, blocked)
+);
+create table if not exists reports (
+  id uuid primary key default gen_random_uuid(),
+  reporter uuid references auth.users on delete set null,
+  reported uuid references auth.users on delete set null,
+  reported_name text not null,
+  recipe jsonb,
+  note text not null default '',
+  created_at timestamptz not null default now()
+);
+alter table blocks enable row level security;
+alter table reports enable row level security;
+revoke all on blocks, reports from anon, authenticated;
+
+create or replace function block_user(uname text) returns void
+language plpgsql security definer set search_path = public as $$
+declare o uuid;
+begin
+  select user_id into o from accounts where username = lower(trim(uname));
+  if o is null or o = auth.uid() or auth.uid() is null then return; end if;
+  insert into blocks values (auth.uid(), o) on conflict do nothing;
+  delete from friendships where least(from_user, to_user) = least(o, auth.uid()) and greatest(from_user, to_user) = greatest(o, auth.uid());
+  delete from shares where from_user = o and to_user = auth.uid();
+end $$;
+create or replace function report_user(uname text, sid uuid default null, why text default '') returns void
+language plpgsql security definer set search_path = public as $$
+declare o uuid;
+begin
+  if auth.uid() is null then raise exception 'not authenticated'; end if;
+  select user_id into o from accounts where username = lower(trim(uname));
+  if o is null then return; end if;
+  if (select count(*) from reports where reporter = auth.uid() and created_at > now() - interval '1 day') < 20 then
+    insert into reports(reporter, reported, reported_name, recipe, note)
+    values (auth.uid(), o, lower(trim(uname)), (select recipe from shares where id = sid and to_user = auth.uid() and from_user = o), left(coalesce(why, ''), 500));
+  end if;
+  perform block_user(uname);
+end $$;
+
+-- Grober Filter gegen Beleidigungen in Nutzernamen und geteilten Rezepten
+create or replace function is_rude(t text) returns boolean language sql immutable as $$
+  select lower(t) ~ '(hurensohn|hurensöhn|arschloch|wichser|fotze|missgeburt|nigger|neger|kanake|schwuchtel|nutte|heil hitler|sieg heil|kinderporno|motherfucker|faggot|\mfick|\mfuck)';
+$$;
+create or replace function guard_text() returns trigger language plpgsql set search_path = public as $$
+begin
+  if tg_table_name = 'accounts' then
+    if is_rude(new.username) then raise exception 'Dieser Nutzername ist nicht erlaubt.'; end if;
+  elsif is_rude(new.recipe::text || ' ' || new.note) then raise exception 'Das Rezept enthält unzulässige Wörter.'; end if;
+  return new;
+end $$;
+create trigger accounts_guard before insert or update of username on accounts for each row execute function guard_text();
+create trigger shares_guard before insert on shares for each row execute function guard_text();
+
+create or replace function block_guard() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if exists (select 1 from blocks where (user_id = new.to_user and blocked = new.from_user) or (user_id = new.from_user and blocked = new.to_user))
+    then raise exception 'Diesen Nutzernamen gibt es nicht.'; end if;
+  return new;
+end $$;
+create trigger friendships_block before insert on friendships for each row execute function block_guard();
+
+-- Gastkonto (gast.xxxxxxxx) in ein richtiges Konto umwandeln, alle Daten bleiben
+create or replace function secure_guest(uname text, newpw text) returns void
+language plpgsql security definer set search_path = public as $$
+declare n text := lower(trim(uname)); mail text := lower(trim(uname)) || '@kochfeld.gabrieleder.workers.dev';
+begin
+  if n !~ '^[a-z0-9_.]{3,20}$' or n like 'gast.%' then raise exception 'Nutzername: 3 bis 20 Zeichen, nur a-z, 0-9, Punkt und Unterstrich.'; end if;
+  if length(newpw) < 8 or length(newpw) > 72 then raise exception 'Das Passwort braucht 8 bis 72 Zeichen.'; end if;
+  update accounts set username = n where user_id = auth.uid() and username like 'gast.%';
+  if not found then raise exception 'Dieses Konto ist schon gesichert.'; end if;
+  update auth.users set email = mail, encrypted_password = extensions.crypt(newpw, extensions.gen_salt('bf', 10)), updated_at = now() where id = auth.uid();
+  update auth.identities set identity_data = identity_data || jsonb_build_object('email', mail) where user_id = auth.uid() and provider = 'email';
+exception when unique_violation then raise exception 'Dieser Nutzername ist schon vergeben.';
+end $$;
+revoke execute on function block_user(text), report_user(text,uuid,text), is_rude(text), guard_text(), block_guard(), secure_guest(text,text) from public, anon;
+revoke execute on function guard_text(), block_guard() from authenticated;
+grant execute on function block_user(text), report_user(text,uuid,text), is_rude(text), secure_guest(text,text) to authenticated, service_role;
+grant select, insert, delete on consents to authenticated;
+revoke all on consents from anon;

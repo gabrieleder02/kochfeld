@@ -1,5 +1,7 @@
 import { $, esc, list, chip, toast, message, fail, sheet, close, isOpen, ACT, shrink } from './ui.js';
-import { sb, S, D, q, load, loadAll, add, upd, del, live, ai, P, loadSocial } from './store.js';
+import { sb, S, D, q, load, loadAll, add, upd, del, live, ai, P, loadSocial, agree } from './store.js';
+import { NATIVE, WEB, remind, forget, syncReminders, shareText } from './native.js';
+import LEGAL from './legal-data.js';
 import { FOODS, canon, same, blocks, amount, label, inStep, stockIndex, thawHours, isFrozen, thawedName } from './foods.js';
 import { MEALS, mealTarget, nextSatiety, allRecipes, rank, check, plate, normalize, toDb, fromDb, totals, boost, learned, weekNotes, cookedTags } from './logic.js';
 
@@ -64,21 +66,25 @@ async function boot() {
   live(refresh);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) loadSocial().then(refresh).catch(() => {}); });
   $('#nav').hidden = false;
-  render();
+  render(); planReminders();
   if (!mine()) { const free = D.profiles.filter(p => !p.user_id); free.length ? claimSheet(free) : editProfile(null, true); }
   else if (ls.get('cook')) resumeNote();
 }
-const bootSafe = () => boot().catch(e => { $('#main').innerHTML = `<div class="card center"><h2>Das hat nicht geklappt</h2><p>${esc(message(e))}</p><button class="btn" data-act="reboot">Nochmal versuchen</button></div>`; });
+const bootSafe = () => boot().catch(e => { console.error(e); $('#main').innerHTML = `<div class="card center"><h2>Das hat nicht geklappt</h2><p>${esc(message(e))}</p><button class="btn" data-act="reboot">Nochmal versuchen</button></div>`; });
 ACT.reboot = bootSafe;
 
 // Konten ohne E-Mail: aus dem Nutzernamen wird intern eine feste Adresse, an die nie Post geht
+const legalLinks = () => LEGAL.ready ? `<p class="small center"><a href="${WEB}/datenschutz" target="_blank" rel="noopener">Datenschutz</a> · <a href="${WEB}/impressum" target="_blank" rel="noopener">Impressum</a> · <a href="${WEB}/hilfe" target="_blank" rel="noopener">Hilfe</a></p>` : '';
+const guest = () => P.name.startsWith('gast.');
 const NAME = /^[a-z0-9_.]{3,20}$/, mailOf = v => v.includes('@') ? v : `${v}@kochfeld.gabrieleder.workers.dev`;
 function loginView(neu = false) {
   $('#main').innerHTML = `<div class="hello">${pic({ title: 'x', emoji: '🍳' }, true)}<h1>Kochfeld</h1><p>Sagt dir, was du aus dem kochen kannst, was da ist. Passend für jeden am Tisch.</p></div>
   <form class="card" id="lf"><div class="seg">${[[0, 'Anmelden'], [1, 'Neu hier']].map(([k, l]) => `<button type="button" data-act="lm" data-k="${k}" class="${!!k === neu ? 'on' : ''}">${l}</button>`).join('')}</div>
   <label for="em">${neu ? 'Nutzername' : 'Nutzername oder E-Mail'}</label><input id="em" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required ${neu ? 'placeholder="z. B. max.kocht" maxlength="20"' : ''}>
   <label for="pw">Passwort</label><input id="pw" type="password" autocomplete="${neu ? 'new' : 'current'}-password" ${neu ? 'minlength="8" placeholder="mindestens 8 Zeichen"' : ''} required>
-  <button class="btn">${neu ? 'Konto anlegen' : 'Anmelden'}</button>${neu ? '<p class="muted small center">Keine E-Mail nötig. Freunde finden dich über deinen Nutzernamen, sonst sehen sie nichts.</p>' : '<button type="button" class="link" data-act="forgot">Passwort vergessen</button>'}</form>`;
+  <button class="btn">${neu ? 'Konto anlegen' : 'Anmelden'}</button>${neu ? '<p class="muted small center">Keine E-Mail nötig. Freunde finden dich über deinen Nutzernamen, sonst sehen sie nichts.</p>' : '<button type="button" class="link" data-act="forgot">Passwort vergessen</button>'}</form>
+  <button class="btn sec" data-act="guest">Ohne Konto ausprobieren</button>${legalLinks()}`;
+  ACT.guest = async () => { const x = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join(''); const r = await sb.auth.signUp({ email: mailOf('gast.' + x(6)), password: x(24) }); if (r.error) throw r.error; };
   ACT.lm = d => { const v = $('#em').value; loginView(d.k === '1'); $('#em').value = v; };
   $('#lf').onsubmit = async e => {
     e.preventDefault(); const b = e.submitter, n = $('#em').value.trim().toLowerCase(), password = $('#pw').value; if (b) b.disabled = true;
@@ -130,7 +136,7 @@ function kochenView() {
   $('#main').innerHTML = `<h1>${me ? `Hallo ${esc(me.name)}, ` : ''}was gibt’s heute?</h1>
   <div id="notes">${probeHtml()}${ls.get('cook') ? `<button class="note" data-act="resume">👩‍🍳 <b>${esc(ls.get('cook').r.title)}</b>: weiterkochen</button>` : ''}
   ${pend.length ? `<button class="note" data-act="pend">⭐ Wie war <b>${esc(pend[0].c.title)}</b>?${pend.length > 1 ? ` (+${pend.length - 1})` : ''}</button>` : ''}
-  ${plansHtml()}${P.inbox.length ? `<button class="note" data-act="inbox">📬 <b>${esc(P.inbox[0].username)}</b> hat dir „${esc(P.inbox[0].recipe?.title)}“ geschickt${P.inbox.length > 1 ? ` (+${P.inbox.length - 1})` : ''}</button>` : ''}${P.friends.some(f => f.incoming && !f.accepted) ? '<button class="note" data-act="go" data-go="profil">👋 Du hast eine Freundschaftsanfrage.</button>' : ''}${P.name && !P.code ? '<button class="note" data-act="code">🔑 Sichere deinen Rückholcode, falls du dein Passwort vergisst.</button>' : ''}
+  ${plansHtml()}${P.inbox.length ? `<button class="note" data-act="inbox">📬 <b>${esc(P.inbox[0].username)}</b> hat dir „${esc(P.inbox[0].recipe?.title)}“ geschickt${P.inbox.length > 1 ? ` (+${P.inbox.length - 1})` : ''}</button>` : ''}${P.friends.some(f => f.incoming && !f.accepted) ? '<button class="note" data-act="go" data-go="profil">👋 Du hast eine Freundschaftsanfrage.</button>' : ''}${guest() && D.cooked.length ? '<button class="note" data-act="secure">🔐 Sichere dein Konto, damit bei einem Handywechsel nichts verloren geht.</button>' : ''}${P.name && !guest() && !P.code ? '<button class="note" data-act="code">🔑 Sichere deinen Rückholcode, falls du dein Passwort vergisst.</button>' : ''}
   ${D.staples.length < 10 ? '<button class="note" data-act="go" data-go="vorrat">🧺 Trag kurz deinen Grundvorrat ein, dann passen die Vorschläge richtig gut.</button>' : ''}</div>
   <div class="card tight">
   ${D.profiles.length > 1 ? `<div class="chips">${D.profiles.map(p => chip(p.name, F.who.has(p.id), 'who', { id: p.id })).join('')}</div>` : ''}
@@ -151,7 +157,7 @@ function drawMoods() {
   $('#moods').innerHTML = `${chip(`⚙︎ Filter${extra ? ` · ${extra}` : ''}`, extra > 0, 'filter')}${[...MOODS.Lust, ...MOODS.Art].map(m => chip(m, F.moods.has(word(m)), 'mood', { m: word(m) })).join('')}`;
   $('#moods').scrollLeft = x;
 }
-const kcalTxt = c => c.per.length > 1 ? c.per.map(p => `${esc(p.name)} ${p.kcal}`).join(' · ') + ' kcal' : `${c.per[0].kcal} kcal · ${c.per[0].protein} g Eiweiß`;
+const kcalTxt = c => !c.per.length ? '' : c.per.length > 1 ? c.per.map(p => `${esc(p.name)} ${p.kcal}`).join(' · ') + ' kcal' : `${c.per[0].kcal} kcal · ${c.per[0].protein} g Eiweiß`;
 function badges(r, k) {
   const b = [];
   if (k.missing.length) b.push(`<span class="badge miss">fehlt: ${esc(k.missing.join(', '))}</span>`); else b.push('<span class="badge ok">alles da</span>');
@@ -220,14 +226,22 @@ function mustSheet() {
 
 // ---------- KI ----------
 const never = ps => [...new Set(ps.flatMap(p => [...p.intolerances, ...p.dislikes]))];
+// Apple und DSGVO: vor der ersten KI-Anfrage sagen, was wohin geht
+function aiOk() {
+  if (P.consents?.has('ki')) return Promise.resolve(true);
+  return new Promise(done => {
+    sheet(`<h2>KI verwenden?</h2><p>Für neue Ideen, Anpassungen und das Einlesen schickt Kochfeld Daten an den KI-Dienst <b>Claude von Anthropic (USA)</b>:</p><ul><li>Vorrat, Wünsche, Geräte und Ziele</li><li>Vorlieben, Abneigungen, Unverträglichkeiten und deine Notizen</li><li>eingefügte Texte, Links und Fotos</li></ul><p class="muted small">Nutzername, Namen, Gewicht und Alter werden nicht mitgeschickt. Das Kochbuch funktioniert auch ohne KI.</p><button class="btn" data-act="kiYes">Einverstanden</button><button class="btn sec" data-act="close">Nein, ohne KI</button>`, { onClose: () => done(false) });
+    ACT.kiYes = async () => { await agree('ki'); done(true); close(); };
+  });
+}
 async function aiSuggest() {
-  if (F.aiBusy) return;
+  if (F.aiBusy || !await aiOk()) return;
   F.aiBusy = true; F.aiErr = ''; drawList();
   const ps = people();
   try {
     const data = await ai({ action: 'suggest', count: 2, input: {
       wunsch: F.wish, lust: [...F.moods], ziele: [...F.goals], mahlzeit: F.meal, zeit_min: F.time >= 180 ? 180 : F.time, geraete: S.H.equipment, meal_prep_tage: Math.max(0, ...Object.values(activePrep())),
-      personen: ps.map(p => ({ name: p.name, stil: p.style, mag_gern: p.likes, notizen: p.notes, gelernt: learned(D.feedback, p.id, D.recipes) })), nie: never(ps),
+      personen: ps.map((p, i) => ({ name: `Person ${i + 1}`, stil: p.style, mag_gern: p.likes, notizen: p.notes, gelernt: learned(D.feedback, p.id, D.recipes) })), nie: never(ps),
       vorrat: [...D.staples.filter(s => s.level !== 'meistens'), ...D.pantry].map(s => s.name).filter(n => stock().includes(n)), vielleicht_da: D.staples.filter(s => s.level === 'meistens').map(s => s.name).filter(n => stock().includes(n)), muss_weg: must().map(p => p.name),
       nicht_vorschlagen: [...new Set([...F.ai.map(r => r.title), ...D.cooked.slice(0, 10).map(c => c.title), ...ALL.map(r => r.title)])].slice(0, 130) } });
     const st = stockIndex(stock()), neu = data.recipes.map(r => normalize(r, data.db, 'ki')), ok = neu.filter(r => !check(r, st, ps, []).bad);
@@ -239,6 +253,7 @@ async function aiSuggest() {
   if (view === 'kochen' && !typing()) { drawList(); if (!F.aiErr && !isOpen()) $('#res').scrollIntoView({ behavior: 'smooth' }); }
 }
 async function aiModify(r, wish) {
+  if (!await aiOk()) return recipeSheet(r);
   const ps = people();
   sheet(`<div class="center pad">${pic(r, true)}<h2>${esc(r.title)}</h2><p><span class="spin"></span> Die KI passt das Rezept an …</p></div>`, { lock: true });
   try {
@@ -329,8 +344,8 @@ function cookMode() {
   clearInterval(tick);
   tick = setInterval(() => { let ring = false; for (const t of C.timers) if (!t.rang && t.end <= Date.now()) { t.rang = ring = true; } if (ring) { beep(); save(); } const el = $('#tm'); if (el) el.innerHTML = timers(); }, 1000);
   Object.assign(ACT, {
-    tOn: d => { audio ??= new (window.AudioContext || window.webkitAudioContext)(); audio.resume?.(); C.timers.push({ l: `Schritt ${C.i + 1}`, end: Date.now() + d.m * 60000 }); save(); $('#tm').innerHTML = timers(); },
-    tOff: d => { C.timers.splice(+d.x, 1); save(); $('#tm').innerHTML = timers(); },
+    tOn: d => { audio ??= new (window.AudioContext || window.webkitAudioContext)(); audio.resume?.(); const end = Date.now() + d.m * 60000; C.timers.push({ l: `Schritt ${C.i + 1}`, end }); save(); remind('timer' + end, '⏲ Zeit ist um', `${C.r.title}: Schritt ${C.i + 1}`, end, true); $('#tm').innerHTML = timers(); },
+    tOff: d => { const [t] = C.timers.splice(+d.x, 1); forget('timer' + t?.end); save(); $('#tm').innerHTML = timers(); },
     sPrev: () => { C.i--; save(); draw(); },
     sNext: () => { if (C.i < n - 1) { C.i++; save(); draw(); } else { stop(); return cookedIt(C.r, C.per); } },
   });
@@ -452,7 +467,8 @@ Object.assign(ACT, {
   openId: d => { const row = D.recipes.find(x => x.id === d.id), r = ALL.find(x => x.id === d.id) || (row && fromDb(row)); r ? recipeSheet(r) : toast('Dieses Rezept gibt es nicht mehr.'); },
   rmCook: async d => { if (!confirm('Eintrag aus dem Verlauf löschen?')) return; const c = D.cooked.find(x => x.id === d.id); await del('cooked', d.id); const rest = D.cooked.find(x => x.recipe_id === c.recipe_id && x.id !== c.id); if (c.recipe_id) await upd('recipes', c.recipe_id, { last_cooked_at: rest?.cooked_at || null }); await load('cooked', 'recipes', 'feedback'); render(); },
 });
-function importSheet() {
+async function importSheet() {
+  if (!await aiOk()) return;
   sheet(`<h2>Eigenes Rezept</h2><p class="muted small">Link oder Text einfügen, oder ein Foto machen (z. B. Kochbuchseite).</p><textarea id="it" placeholder="https://… oder Rezepttext"></textarea><label for="if">Foto</label><input id="if" type="file" accept="image/*"><button class="btn" data-act="impGo">Einlesen</button><div id="ir"></div>`);
   ACT.impGo = async (_d, b) => {
     const file = $('#if').files[0], text = $('#it').value.trim(); if (!file && !text) return toast('Bitte Text, Link oder Foto angeben.');
@@ -523,8 +539,8 @@ function profilView() {
   <h3>Mitbewohner einladen</h3><p class="muted small">Nur für Leute, mit denen du zusammen wohnst oder kochst: Sie sehen und ändern Vorrat und Profile dieser Küche. Freunde fügst du unten hinzu.</p><div class="row"><input readonly value="${esc(S.H.invite_code)}" aria-label="Einladungscode"><button class="btn small sec" data-act="copy">Teilen</button></div></div>
   <h2>Freunde</h2><div class="card" id="fr"></div>
   <h2>KI</h2><div class="card"><p class="muted small">Das Kochbuch ist immer kostenlos. Die KI läuft nur bei neuen Ideen, Anpassungen und beim Einlesen.</p>${S.H.plan !== 'betreiber' ? '<p class="small">5 KI-Anfragen pro Tag sind frei.</p>' : `<div class="chips">${Object.entries(AIM).map(([k, v]) => chip(v[0], S.H.ai_model === k, 'aim', { k })).join('')}</div><p class="small muted">${esc(AIM[S.H.ai_model]?.[1] || '')}</p>`}<p id="aic" class="small"></p></div>
-  <h2>Konto</h2><div class="card"><p class="small muted">${P.name ? `@${esc(P.name)}` : ''}${/@kochfeld\.gabrieleder/.test(S.me.email) ? '' : ` ${esc(S.me.email || '')}`}</p>${P.name ? '<button class="btn sec" data-act="code">Neuer Rückholcode</button>' : ''}<button class="btn sec" data-act="pw">Passwort ändern</button><button class="btn sec" data-act="out">Abmelden</button><button class="link" data-act="delAcc">Konto löschen</button></div>
-  <p class="muted small center">Nährwerte: Bundeslebensmittelschlüssel (BLS) 4.0, Max Rubner-Institut, CC BY 4.0, ergänzt um übliche Standardwerte. Keine medizinische Beratung.</p>`;
+  <h2>Konto</h2><div class="card"><p class="small muted">${guest() ? 'Ohne Konto' : P.name ? `@${esc(P.name)}` : ''}${/@kochfeld\.gabrieleder/.test(S.me.email) ? '' : ` ${esc(S.me.email || '')}`}</p>${guest() ? '<button class="btn sec" data-act="secure">Konto sichern</button>' : P.name ? '<button class="btn sec" data-act="code">Neuer Rückholcode</button>' : ''}${guest() ? '' : '<button class="btn sec" data-act="pw">Passwort ändern</button>'}<button class="btn sec" data-act="out">Abmelden</button><button class="link" data-act="delAcc">Konto löschen</button></div>
+  <p class="muted small center">Nährwerte: Bundeslebensmittelschlüssel (BLS) 4.0, Max Rubner-Institut, CC BY 4.0, ergänzt um übliche Standardwerte. Keine medizinische Beratung.</p>${legalLinks()}`;
   drawFriends(); loadSocial().then(() => { if (!typing()) drawFriends(); }).catch(() => {});
   $('#hn').onchange = async e => { try { const name = e.target.value.trim() || 'Unsere Küche'; await upd('households', S.H.id, { name }); S.H.name = name; toast('Gespeichert'); } catch (x) { fail(x); } };
   sb.from('ai_usage').select('*').eq('household_id', S.H.id).gte('day', today.slice(0, 8) + '01').then(({ data }) => { const el = $('#aic'); if (el && data) { const c = data.reduce((a, d) => a + +d.cost_usd, 0), n = data.reduce((a, d) => a + d.count, 0); el.innerHTML = `Diesen Monat: ${S.H.plan === 'betreiber' ? `<b>${cent(c)}</b> für ` : ''} ${n} Anfrage${n === 1 ? '' : 'n'}`; } });
@@ -532,10 +548,12 @@ function profilView() {
 Object.assign(ACT, {
   ed: d => editProfile(D.profiles.find(p => p.id === d.id)), newP: () => editProfile(null),
   dev: async d => { const e = S.H.equipment.includes(d.d) ? S.H.equipment.filter(x => x !== d.d) : [...S.H.equipment, d.d]; await upd('households', S.H.id, { equipment: e }); S.H.equipment = e; render(); },
-  copy: async () => { const t = `Komm in unsere Küche bei Kochfeld: ${location.origin}${location.pathname} – Code ${S.H.invite_code}`; if (navigator.share) await navigator.share({ text: t }).catch(() => {}); else { await navigator.clipboard.writeText(t); toast('Kopiert'); } },
+  copy: async () => { if (!await shareText(`Komm in unsere Küche bei Kochfeld: ${WEB} – Code ${S.H.invite_code}`)) toast('Kopiert'); },
   aim: async d => { await upd('households', S.H.id, { ai_model: d.k }); S.H.ai_model = d.k; render(); },
   delAcc: async () => { if (prompt('Konto und alle deine Daten endgültig löschen? Tippe LÖSCHEN.') !== 'LÖSCHEN') return; await q(sb.rpc('delete_account')); await ACT.out(); location.reload(); },
-  out: async () => { ['snap', 'ai', 'cook', 'who'].forEach(k => localStorage.removeItem('kf2.' + k)); await sb.auth.signOut({ scope: 'local' }); },
+  out: async () => {
+    if (guest() && !confirm('Ohne gesichertes Konto sind deine Daten nach dem Abmelden weg. Trotzdem abmelden?')) return;
+    syncReminders('', []); ['snap', 'ai', 'cook', 'who'].forEach(k => localStorage.removeItem('kf2.' + k)); await sb.auth.signOut({ scope: 'local' }); },
   pw: () => { sheet('<h2>Neues Passwort</h2><input id="np" type="password" autocomplete="new-password" placeholder="mindestens 8 Zeichen"><button class="btn" data-act="pwOk">Speichern</button>'); ACT.pwOk = async () => { const v = $('#np').value; if (v.length < 8) return toast('Bitte mindestens 8 Zeichen.'); const { error } = await sb.auth.updateUser({ password: v }); if (error) throw error; close(); toast('Passwort geändert'); }; },
 });
 function editProfile(p, first = false) {
@@ -551,11 +569,12 @@ function editProfile(p, first = false) {
   ${sel('f_sat', 'Wie viel isst die Person?', near(d.satiety, [0.85, 1, 1.15, 1.3]), [[0.85, 'eher wenig'], [1, 'normal'], [1.15, 'viel'], [1.3, 'sehr viel']])}<p class="muted small">Passt sich über „Satt geworden?“ von selbst an.</p>
   <label for="f_int">Allergien und Unverträglichkeiten</label><input id="f_int" value="${esc(d.intolerances.join(', '))}" placeholder="z. B. Laktose, Nüsse"><label for="f_dis">Mag nicht (kommt nie vor)</label><input id="f_dis" value="${esc(d.dislikes.join(', '))}" placeholder="z. B. Pilze, Oliven, Koriander"><label for="f_lik">Mag besonders</label><input id="f_lik" value="${esc(d.likes.join(', '))}" placeholder="z. B. Sahne, Käse, Pasta">
   <details><summary>Feineinstellung</summary><div class="row">${sel('f_pk', 'Eiweiß pro kg', near(d.protein_per_kg, [1, 1.2, 1.4, 1.6, 1.8, 2, 2.2]), [1, 1.2, 1.4, 1.6, 1.8, 2, 2.2].map(v => [v, `${String(v).replace('.', ',')} g`]))}${sel('f_ms', 'Hauptmahlzeit', near(d.meal_share, [0.3, 0.35, 0.4, 0.45, 0.5]), [0.3, 0.35, 0.4, 0.45, 0.5].map(v => [v, `${Math.round(v * 100)} % vom Tag`]))}</div><label for="f_nt">Notizen für die KI</label><textarea id="f_nt">${esc(d.notes)}</textarea></details>
+  ${P.consents?.has('gesundheit') ? '' : `<label class="check"><input type="checkbox" id="f_ok" required><span>Ich bin mindestens 16 und einverstanden, dass Kochfeld Körperdaten, Ziele und Unverträglichkeiten speichert, um Portionen und Gerichte anzupassen. Widerruf jederzeit über „Konto löschen“.</span></label>`}
   <button class="btn">Speichern</button>${p && !p.user_id ? '<button type="button" class="btn sec" data-act="delP">Person löschen</button>' : ''}</form>`);
   $('#pf').onsubmit = async e => {
     e.preventDefault(); const btn = e.submitter; if (btn) btn.disabled = true;
     const sat = +$('#f_sat').value, row = { name: $('#f_name').value.trim(), sex: $('#f_sex').value, birth_year: +$('#f_by').value, height_cm: +$('#f_h').value, weight_kg: +$('#f_w').value, activity: +$('#f_act').value, goal: $('#f_goal').value, style: $('#f_style').value, protein_per_kg: +$('#f_pk').value, meal_share: +$('#f_ms').value, satiety: p && near(p.satiety, [0.85, 1, 1.15, 1.3]) === sat ? p.satiety : sat, intolerances: list($('#f_int').value), dislikes: list($('#f_dis').value), likes: list($('#f_lik').value), notes: $('#f_nt').value.trim() };
-    try { if (p) await upd('profiles', p.id, row); else { const [r] = await add('profiles', { ...row, user_id: first ? S.me.id : null }); F.who.add(r.id); ls.set('who', [...F.who]); } await load('profiles'); close(); render(); } catch (x) { fail(x); if (btn) btn.disabled = false; }
+    try { if ($('#f_ok')) await agree('gesundheit'); if (p) await upd('profiles', p.id, row); else { const [r] = await add('profiles', { ...row, user_id: first ? S.me.id : null }); F.who.add(r.id); ls.set('who', [...F.who]); } await load('profiles'); close(); render(); } catch (x) { fail(x); if (btn) btn.disabled = false; }
   };
   ACT.delP = async () => { if (!confirm(`${p.name} wirklich löschen? Bewertungen gehen verloren.`)) return; await del('profiles', p.id); F.who.delete(p.id); await load('profiles', 'feedback'); close(); render(); };
 }
@@ -572,6 +591,9 @@ function thawTip(t, at) {
   if (left >= 14) { const from = new Date(new Date(at) - 20 * 36e5); return head + (from > Date.now() ? `${dayTxt(from) === 'Heute' ? 'heute' : dayTxt(from)} ab ${from.getHours()} Uhr` : 'jetzt') + ' in den Kühlschrank legen.'; }
   return head + `luftdicht verpackt in kaltes Wasser legen, spätestens ${clock(new Date(at) - t.h * 36e5)}. Danach sofort garen.`;
 }
+// Erinnerung zum selben Zeitpunkt, den der Tipp nennt
+const thawAt = (t, at) => new Date(new Date(at) - ((new Date(at) - Date.now()) / 36e5 >= 14 ? 20 : t.h) * 36e5);
+const planReminders = ask => syncReminders('plan', openPlans().flatMap(p => p.thaw.filter(t => !t.done && (new Date(p.eat_at) - Date.now()) / 36e5 >= t.h).map(t => ({ key: `plan${p.id}${t.name}`, title: `❄️ ${t.name} auftauen`, body: `Für ${p.recipe.title}, ${dayTxt(p.eat_at)} ${p.meal}`, at: thawAt(t, p.eat_at) }))), ask);
 const openPlans = () => D.plans.filter(p => Date.now() - new Date(p.eat_at) < 12 * 36e5).sort((a, b) => new Date(a.eat_at) - new Date(b.eat_at));
 const plansHtml = () => openPlans().map(p => { const t = p.thaw.filter(x => !x.done); return `<button class="note" data-act="planOpen" data-id="${p.id}">📅 <b>${dayTxt(p.eat_at)}, ${esc(p.meal)}:</b> ${esc(p.recipe.title)}${t.length ? `<br>❄️ Auftauen: ${esc(t.map(x => x.name).join(', '))}` : ''}</button>`; }).join('');
 // Aufgetaut: kommt zu „Muss weg“. „Immer da“ bleibt gefroren stehen, dort liegt ja meist noch mehr.
@@ -588,7 +610,7 @@ function planSheet(r) {
   ${past ? '<p class="note err">Diese Zeit ist schon vorbei.</p>' : ice.length ? `<h3>❄️ Auftauen</h3><ul>${ice.map(t => `<li>${thawTip(t, at())}</li>`).join('')}</ul>` : '<p class="muted small">Dafür musst du nichts auftauen.</p>'}
   <button class="btn" data-act="planOk" ${past ? 'disabled' : ''}>Einplanen</button>`, { keep: true }); };
   Object.assign(ACT, { pd: d => { T.d = +d.d; draw(); }, pm: d => { T.m = d.m; draw(); }, planOk: async () => {
-    const { ings, ...rest } = r; await add('plans', { recipe: { ...rest, ings }, eat_at: at().toISOString(), meal: T.m, profile_ids: people().map(p => p.id), thaw: ice }); await load('plans'); close(); view = 'kochen'; render(); scrollTo(0, 0); toast(ice.length ? 'Eingeplant. Auftauen steht oben.' : 'Eingeplant');
+    const { ings, ...rest } = r; await add('plans', { recipe: { ...rest, ings }, eat_at: at().toISOString(), meal: T.m, profile_ids: people().map(p => p.id), thaw: ice }); await load('plans'); close(); planReminders(true); view = 'kochen'; render(); scrollTo(0, 0); toast(ice.length ? 'Eingeplant. Auftauen steht oben.' : 'Eingeplant');
   } }); draw();
 }
 ACT.plan = () => planSheet(R.r);
@@ -597,18 +619,19 @@ ACT.planOpen = d => {
   sheet(`<h2>${esc(p.recipe.title)}</h2><p class="muted">${dayTxt(p.eat_at)}, ${esc(p.meal)}</p>${p.thaw.length ? `<h3>❄️ Auftauen</h3>${p.thaw.map((t, i) => `<div class="card tight"><p>${t.done ? `✓ <b>${esc(t.name)}</b> ist draußen` : thawTip(t, p.eat_at)}</p>${t.done ? '' : `<button class="btn small sec" data-act="thawDone" data-i="${i}">Liegt draußen</button>`}</div>`).join('')}` : ''}
   <button class="btn" data-act="planGo">Rezept öffnen</button><button class="btn sec" data-act="planRm">Aus dem Plan nehmen</button>`);
   Object.assign(ACT, {
-    thawDone: async x => { const t = p.thaw.map((y, i) => i === +x.i ? { ...y, done: true } : y); await thawOut(p.thaw[x.i].name); await upd('plans', p.id, { thaw: t }); await load('plans'); stale = true; ACT.planOpen(d); },
+    thawDone: async x => { const t = p.thaw.map((y, i) => i === +x.i ? { ...y, done: true } : y); await thawOut(p.thaw[x.i].name); await upd('plans', p.id, { thaw: t }); await load('plans'); planReminders(); stale = true; ACT.planOpen(d); },
     planGo: () => { const l = p.profile_ids.filter(id => D.profiles.some(x => x.id === id)); if (l.length) { F.who = new Set(l); ls.set('who', l); } F.meal = p.meal; stale = true; recipeSheet(ALL.find(x => x.key === p.recipe.key) || p.recipe); },
-    planRm: async () => { await del('plans', p.id); await load('plans'); close(); render(); },
+    planRm: async () => { await del('plans', p.id); await load('plans'); planReminders(); close(); render(); },
   });
 };
 
 // ---------- Freunde und Teilen ----------
 function drawFriends() {
   const el = $('#fr'); if (!el) return;
+  if (guest()) { el.innerHTML = '<p class="small">Du nutzt Kochfeld ohne Konto. Wähle Nutzername und Passwort, dann kannst du Freunde hinzufügen und dich auf anderen Geräten anmelden. Alle Daten bleiben.</p><button class="btn" data-act="secure">Konto sichern</button>'; return; }
   if (!P.name) { el.innerHTML = '<p class="small">Wähle einen Nutzernamen, dann können dich Freunde finden. Deine Anmeldung bleibt gleich.</p><div class="row"><input id="un" autocapitalize="none" maxlength="20" placeholder="z. B. max.kocht" aria-label="Nutzername"><button class="btn small" data-act="unOk">OK</button></div>'; return; }
   const ok = P.friends.filter(f => f.accepted), inc = P.friends.filter(f => !f.accepted && f.incoming), out = P.friends.filter(f => !f.accepted && !f.incoming);
-  const row = (f, b) => `<div class="item"><span>@${esc(f.username)}</span>${b}<button class="x" data-act="frRm" data-id="${f.id}" data-n="${esc(f.username)}" aria-label="${esc(f.username)} entfernen">✕</button></div>`;
+  const row = (f, b) => `<div class="item"><span>@${esc(f.username)}</span>${b}<button class="link small" data-act="flag" data-n="${esc(f.username)}">Melden</button><button class="x" data-act="frRm" data-id="${f.id}" data-n="${esc(f.username)}" aria-label="${esc(f.username)} entfernen">✕</button></div>`;
   el.innerHTML = `<p class="small">Du bist <b>@${esc(P.name)}</b>. Freunde sehen nur deinen Nutzernamen und die Rezepte, die du ihnen schickst.</p>${inc.map(f => row(f, `<button class="btn small" data-act="frOk" data-id="${f.id}">Annehmen</button>`)).join('')}${ok.map(f => row(f, '')).join('')}${out.map(f => row(f, '<span class="muted small">angefragt</span>')).join('')}
   <div class="row"><input id="fn" autocapitalize="none" autocorrect="off" placeholder="Nutzername" aria-label="Nutzername des Freundes"><button class="btn small" data-act="frAdd">Hinzufügen</button></div>${P.inbox.length ? `<button class="btn sec" data-act="inbox">📬 ${P.inbox.length} Rezept${P.inbox.length > 1 ? 'e' : ''} für dich</button>` : ''}<button class="link" data-act="frInv">Freund zu Kochfeld einladen</button>`;
 }
@@ -626,7 +649,17 @@ Object.assign(ACT, {
   frAdd: async () => { const n = $('#fn').value.trim(); if (!n) return; const r = await social(q(sb.rpc('friend_add', { uname: n }))); toast(r === 'ok' ? 'Ihr seid jetzt befreundet' : 'Anfrage geschickt'); },
   frOk: d => social(q(sb.rpc('friend_accept', { fid: d.id }))),
   frRm: async d => { if (confirm(`@${d.n} entfernen?`)) await social(q(sb.rpc('friend_remove', { fid: d.id }))); },
-  frInv: async () => { const t = `Ich koche mit Kochfeld: ${location.origin}/ Leg dir ein Konto an und füge mich hinzu: ${P.name}`; if (navigator.share) await navigator.share({ text: t }).catch(() => {}); else { await navigator.clipboard.writeText(t); toast('Kopiert'); } },
+  flag: d => {
+    sheet(`<h2>@${esc(d.n)}</h2><p class="muted small">Blockierte Personen können dir nichts mehr schicken und keine Anfragen stellen. Sie erfahren davon nichts.</p><label for="fw">Was ist passiert? (optional)</label><input id="fw" maxlength="500"><button class="btn" data-act="flagGo">Melden und blockieren</button><button class="btn sec" data-act="blockGo">Nur blockieren</button>`);
+    const end = async (p, t) => { await q(p); await loadSocial(); close(); render(); toast(t); };
+    ACT.flagGo = () => end(sb.rpc('report_user', { uname: d.n, sid: d.id || null, why: $('#fw').value }), 'Danke, wir prüfen das. Die Person ist blockiert.');
+    ACT.blockGo = () => end(sb.rpc('block_user', { uname: d.n }), 'Blockiert');
+  },
+  secure: () => {
+    sheet(`<h2>Konto sichern</h2><p class="muted small">Alle Daten bleiben erhalten.</p><label for="su">Nutzername</label><input id="su" autocapitalize="none" autocomplete="username" maxlength="20"><label for="sp">Passwort</label><input id="sp" type="password" autocomplete="new-password" placeholder="mindestens 8 Zeichen"><button class="btn" data-act="secureGo">Sichern</button>`);
+    ACT.secureGo = async () => { await q(sb.rpc('secure_guest', { uname: $('#su').value, newpw: $('#sp').value })); await sb.auth.refreshSession(); await loadSocial(); await ACT.code(); };
+  },
+  frInv: async () => { if (!await shareText(`Ich koche mit Kochfeld: ${WEB} Leg dir ein Konto an und füge mich hinzu: ${P.name}`)) toast('Kopiert'); },
   send: () => {
     const r = R.r, fr = P.friends.filter(f => f.accepted);
     if (!fr.length) return sheet(`<h2>Rezept teilen</h2><p>Du hast noch keine Freunde in Kochfeld.</p><button class="btn" data-act="go" data-go="profil">Freunde hinzufügen</button>`);
@@ -635,7 +668,7 @@ Object.assign(ACT, {
   },
   inbox: () => {
     if (!P.inbox.length) { close(); return render(); }
-    sheet(`<h2>Rezepte für dich</h2>${P.inbox.map(x => `<div class="card tight"><p><b>${esc(TXT(x.recipe?.title, 120))}</b><br><span class="muted small">von @${esc(x.username)}, ${date(x.created_at)}${x.note ? `: „${esc(x.note)}“` : ''}</span></p><div class="row three"><button class="btn small" data-act="inTake" data-id="${x.id}">Speichern</button><button class="btn small sec" data-act="inLook" data-id="${x.id}">Ansehen</button><button class="btn small sec" data-act="inDrop" data-id="${x.id}">Löschen</button></div></div>`).join('')}`);
+    sheet(`<h2>Rezepte für dich</h2>${P.inbox.map(x => `<div class="card tight"><p><b>${esc(TXT(x.recipe?.title, 120))}</b><br><span class="muted small">von @${esc(x.username)}, ${date(x.created_at)}${x.note ? `: „${esc(x.note)}“` : ''}</span></p><div class="row three"><button class="btn small" data-act="inTake" data-id="${x.id}">Speichern</button><button class="btn small sec" data-act="inLook" data-id="${x.id}">Ansehen</button><button class="btn small sec" data-act="inDrop" data-id="${x.id}">Löschen</button></div><button class="link small" data-act="flag" data-id="${x.id}" data-n="${esc(x.username)}">Melden oder blockieren</button></div>`).join('')}`);
     const get = d => received(P.inbox.find(x => x.id === d.id).recipe), done = async d => { await q(sb.rpc('share_done', { sid: d.id })); await loadSocial(); stale = true; };
     Object.assign(ACT, { inLook: d => recipeSheet(get(d)), inDrop: async d => { await done(d); ACT.inbox(); },
       inTake: async d => { const r = get(d), id = await saveRecipe(r); await upd('recipes', id, { is_favorite: true }); await load('recipes'); await done(d); toast('Bei deinen Favoriten gespeichert'); ACT.inbox(); } });
@@ -648,5 +681,5 @@ Object.assign(ACT, {
   },
 });
 
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if (!NATIVE && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 bootSafe();

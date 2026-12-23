@@ -4,11 +4,12 @@ export const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 export const S = { me: null, H: null };
 export const D = { profiles: [], staples: [], pantry: [], recipes: [], cooked: [], feedback: [], plans: [] };
 // Freunde und Post: unabhängig von der Küche
-export const P = { name: '', code: true, friends: [], inbox: [] };
+export const P = { name: '', code: true, friends: [], inbox: [], consents: null };
 export async function loadSocial() {
-  const [a, f, i] = await Promise.all([q(sb.rpc('my_account')), q(sb.rpc('friends_list')), q(sb.rpc('inbox'))]);
-  P.name = a[0]?.username || ''; P.code = !!a[0]?.has_recovery; P.friends = f; P.inbox = i;
+  const [a, f, i, c] = await Promise.all([q(sb.rpc('my_account')), q(sb.rpc('friends_list')), q(sb.rpc('inbox')), q(sb.from('consents').select('kind'))]);
+  P.name = a[0]?.username || ''; P.code = !!a[0]?.has_recovery; P.friends = f; P.inbox = i; P.consents = new Set(c.map(x => x.kind));
 }
+export const agree = async kind => { await q(sb.from('consents').upsert({ kind }, { onConflict: 'user_id,kind', ignoreDuplicates: true })); (P.consents ??= new Set()).add(kind); };
 export const q = async p => { const { data, error } = await p; if (error) throw new Error(error.message); return data; };
 
 export async function load(...ts) {
