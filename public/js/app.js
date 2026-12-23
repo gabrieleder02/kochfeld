@@ -1,6 +1,7 @@
 import { $, esc, list, chip, toast, message, fail, sheet, close, isOpen, ACT, shrink } from './ui.js';
 import { sb, S, D, q, load, loadAll, add, upd, del, live, ai, P, loadSocial, agree } from './store.js';
 import { NATIVE, WEB, remind, forget, syncReminders, shareText } from './native.js';
+import { A, locked, canBuy, loadPlus, syncPlus, offers, buy, restore } from './abo.js';
 import LEGAL from './legal-data.js';
 import { FOODS, canon, same, blocks, amount, label, inStep, stockIndex, thawHours, isFrozen, thawedName } from './foods.js';
 import { MEALS, mealTarget, nextSatiety, allRecipes, rank, check, plate, normalize, toDb, fromDb, totals, boost, learned, weekNotes, cookedTags } from './logic.js';
@@ -56,6 +57,7 @@ async function boot() {
     await loadAll();
     ls.set('snap', { u: S.me.id, H: S.H, D });
     loadSocial().then(refresh).catch(() => {});
+    loadPlus().then(async () => { if (canBuy() && A.own && new Date(A.own) < new Date()) await syncPlus(); refresh(); }).catch(() => {});
   } catch (e) { // offline: letzter Stand
     const c = ls.get('snap'); if (c?.u !== S.me.id) throw e;
     S.H = c.H; Object.assign(D, c.D); toast('Offline: Du siehst den letzten Stand.', 4000);
@@ -146,6 +148,7 @@ function kochenView() {
   <div class="hs" id="moods"></div>
   <div id="flt"></div>
   <div class="must"><b>Muss weg</b>${must().map(p => `<span class="chip warn">${esc(p.name)}${p.expires ? ` <small>${date(p.expires)}</small>` : ''}<button data-act="unmust" data-id="${p.id}" aria-label="${esc(p.name)} entfernen">✕</button></span>`).join('')}${chip('+ Eintragen', undefined, 'mustAdd', {}, 'ghost')}</div>
+  <button class="btn sec" data-act="week">📅 Woche planen</button>
   <div id="res"></div>`;
   drawMoods(); drawTime(); drawList();
   $('#tr').oninput = e => { F.time = +e.target.value; ls.set('time', F.time); drawTime(); clearTimeout(drawTime.t); drawTime.t = setTimeout(drawList, 120); };
@@ -228,6 +231,7 @@ function mustSheet() {
 const never = ps => [...new Set(ps.flatMap(p => [...p.intolerances, ...p.dislikes]))];
 // Apple und DSGVO: vor der ersten KI-Anfrage sagen, was wohin geht
 function aiOk() {
+  if (locked()) { plusSheet('ki'); return Promise.resolve(false); }
   if (P.consents?.has('ki')) return Promise.resolve(true);
   return new Promise(done => {
     sheet(`<h2>KI verwenden?</h2><p>Für neue Ideen, Anpassungen und das Einlesen schickt Kochfeld Daten an den KI-Dienst <b>Claude von Anthropic (USA)</b>:</p><ul><li>Vorrat, Wünsche, Geräte und Ziele</li><li>Vorlieben, Abneigungen, Unverträglichkeiten und deine Notizen</li><li>eingefügte Texte, Links und Fotos</li></ul><p class="muted small">Nutzername, Namen, Gewicht und Alter werden nicht mitgeschickt. Das Kochbuch funktioniert auch ohne KI.</p><button class="btn" data-act="kiYes">Einverstanden</button><button class="btn sec" data-act="close">Nein, ohne KI</button>`, { onClose: () => done(false) });
@@ -253,7 +257,7 @@ async function aiSuggest() {
   if (view === 'kochen' && !typing()) { drawList(); if (!F.aiErr && !isOpen()) $('#res').scrollIntoView({ behavior: 'smooth' }); }
 }
 async function aiModify(r, wish) {
-  if (!await aiOk()) return recipeSheet(r);
+  if (!await aiOk()) return locked() ? null : recipeSheet(r);
   const ps = people();
   sheet(`<div class="center pad">${pic(r, true)}<h2>${esc(r.title)}</h2><p><span class="spin"></span> Die KI passt das Rezept an …</p></div>`, { lock: true });
   try {
@@ -538,7 +542,7 @@ function profilView() {
   <h2>Küche</h2><div class="card"><label for="hn">Name</label><input id="hn" value="${esc(S.H.name)}"><h3>Geräte</h3><div class="chips">${DEVICES.map(d => chip(d, S.H.equipment.includes(d), 'dev', { d })).join('')}</div>
   <h3>Mitbewohner einladen</h3><p class="muted small">Nur für Leute, mit denen du zusammen wohnst oder kochst: Sie sehen und ändern Vorrat und Profile dieser Küche. Freunde fügst du unten hinzu.</p><div class="row"><input readonly value="${esc(S.H.invite_code)}" aria-label="Einladungscode"><button class="btn small sec" data-act="copy">Teilen</button></div></div>
   <h2>Freunde</h2><div class="card" id="fr"></div>
-  <h2>KI</h2><div class="card"><p class="muted small">Das Kochbuch ist immer kostenlos. Die KI läuft nur bei neuen Ideen, Anpassungen und beim Einlesen.</p>${S.H.plan !== 'betreiber' ? '<p class="small">5 KI-Anfragen pro Tag sind frei.</p>' : `<div class="chips">${Object.entries(AIM).map(([k, v]) => chip(v[0], S.H.ai_model === k, 'aim', { k })).join('')}</div><p class="small muted">${esc(AIM[S.H.ai_model]?.[1] || '')}</p>`}<p id="aic" class="small"></p></div>
+  ${plusHtml()}<h2>KI</h2><div class="card"><p class="muted small">Das Kochbuch ist immer kostenlos. Die KI läuft nur bei neuen Ideen, Anpassungen und beim Einlesen.</p>${S.H.plan !== 'betreiber' ? `<p class="small">${!A.on ? '5 KI-Anfragen pro Tag sind frei.' : A.plus ? 'Bis zu 10 KI-Anfragen pro Tag.' : 'Die KI gehört zu Kochfeld Plus.'}</p>` : `<div class="chips">${Object.entries(AIM).map(([k, v]) => chip(v[0], S.H.ai_model === k, 'aim', { k })).join('')}</div><p class="small muted">${esc(AIM[S.H.ai_model]?.[1] || '')}</p>`}<p id="aic" class="small"></p></div>
   <h2>Konto</h2><div class="card"><p class="small muted">${guest() ? 'Ohne Konto' : P.name ? `@${esc(P.name)}` : ''}${/@kochfeld\.gabrieleder/.test(S.me.email) ? '' : ` ${esc(S.me.email || '')}`}</p>${guest() ? '<button class="btn sec" data-act="secure">Konto sichern</button>' : P.name ? '<button class="btn sec" data-act="code">Neuer Rückholcode</button>' : ''}${guest() ? '' : '<button class="btn sec" data-act="pw">Passwort ändern</button>'}<button class="btn sec" data-act="out">Abmelden</button><button class="link" data-act="delAcc">Konto löschen</button></div>
   <p class="muted small center">Nährwerte: Bundeslebensmittelschlüssel (BLS) 4.0, Max Rubner-Institut, CC BY 4.0, ergänzt um übliche Standardwerte. Keine medizinische Beratung.</p>${legalLinks()}`;
   drawFriends(); loadSocial().then(() => { if (!typing()) drawFriends(); }).catch(() => {});
@@ -550,7 +554,7 @@ Object.assign(ACT, {
   dev: async d => { const e = S.H.equipment.includes(d.d) ? S.H.equipment.filter(x => x !== d.d) : [...S.H.equipment, d.d]; await upd('households', S.H.id, { equipment: e }); S.H.equipment = e; render(); },
   copy: async () => { if (!await shareText(`Komm in unsere Küche bei Kochfeld: ${WEB} – Code ${S.H.invite_code}`)) toast('Kopiert'); },
   aim: async d => { await upd('households', S.H.id, { ai_model: d.k }); S.H.ai_model = d.k; render(); },
-  delAcc: async () => { if (prompt('Konto und alle deine Daten endgültig löschen? Tippe LÖSCHEN.') !== 'LÖSCHEN') return; await q(sb.rpc('delete_account')); await ACT.out(); location.reload(); },
+  delAcc: async () => { if (prompt(`Konto und alle deine Daten endgültig löschen?${A.own ? ' Ein laufendes Abo musst du zusätzlich in deinen Apple-Einstellungen kündigen.' : ''} Tippe LÖSCHEN.`) !== 'LÖSCHEN') return; await q(sb.rpc('delete_account')); await ACT.out(); location.reload(); },
   out: async () => {
     if (guest() && !confirm('Ohne gesichertes Konto sind deine Daten nach dem Abmelden weg. Trotzdem abmelden?')) return;
     syncReminders('', []); ['snap', 'ai', 'cook', 'who'].forEach(k => localStorage.removeItem('kf2.' + k)); await sb.auth.signOut({ scope: 'local' }); },
@@ -595,7 +599,9 @@ function thawTip(t, at) {
 const thawAt = (t, at) => new Date(new Date(at) - ((new Date(at) - Date.now()) / 36e5 >= 14 ? 20 : t.h) * 36e5);
 const planReminders = ask => syncReminders('plan', openPlans().flatMap(p => p.thaw.filter(t => !t.done && (new Date(p.eat_at) - Date.now()) / 36e5 >= t.h).map(t => ({ key: `plan${p.id}${t.name}`, title: `❄️ ${t.name} auftauen`, body: `Für ${p.recipe.title}, ${dayTxt(p.eat_at)} ${p.meal}`, at: thawAt(t, p.eat_at) }))), ask);
 const openPlans = () => D.plans.filter(p => Date.now() - new Date(p.eat_at) < 12 * 36e5).sort((a, b) => new Date(a.eat_at) - new Date(b.eat_at));
-const plansHtml = () => openPlans().map(p => { const t = p.thaw.filter(x => !x.done); return `<button class="note" data-act="planOpen" data-id="${p.id}">📅 <b>${dayTxt(p.eat_at)}, ${esc(p.meal)}:</b> ${esc(p.recipe.title)}${t.length ? `<br>❄️ Auftauen: ${esc(t.map(x => x.name).join(', '))}` : ''}</button>`; }).join('');
+const plansHtml = () => { const l = openPlans(); return l.slice(0, 2).map(planRow).join('') + (l.length > 2 ? `<button class="note" data-act="planAll">🗓️ ${l.length - 2} weitere${l.length === 3 ? 's Gericht' : ' Gerichte'} geplant</button>` : ''); };
+ACT.planAll = () => sheet(`<h2>Euer Plan</h2>${openPlans().map(planRow).join('')}`);
+const planRow = p => { const t = p.thaw.filter(x => !x.done); return `<button class="note" data-act="planOpen" data-id="${p.id}">📅 <b>${dayTxt(p.eat_at)}, ${esc(p.meal)}:</b> ${esc(p.recipe.title)}${t.length ? `<br>❄️ Auftauen: ${esc(t.map(x => x.name).join(', '))}` : ''}</button>`; };
 // Aufgetaut: kommt zu „Muss weg“. „Immer da“ bleibt gefroren stehen, dort liegt ja meist noch mehr.
 async function thawOut(name) {
   const p = D.pantry.find(x => x.frozen && same(x.name, name)), row = { name: thawedName(name), frozen: false, must_go: true, expires: new Date(Date.now() + 864e5).toISOString().slice(0, 10) };
@@ -613,7 +619,66 @@ function planSheet(r) {
     const { ings, ...rest } = r; await add('plans', { recipe: { ...rest, ings }, eat_at: at().toISOString(), meal: T.m, profile_ids: people().map(p => p.id), thaw: ice }); await load('plans'); close(); planReminders(true); view = 'kochen'; render(); scrollTo(0, 0); toast(ice.length ? 'Eingeplant. Auftauen steht oben.' : 'Eingeplant');
   } }); draw();
 }
-ACT.plan = () => planSheet(R.r);
+ACT.plan = () => locked() && openPlans().length ? plusSheet('plan') : planSheet(R.r);
+
+// ---------- Woche planen ----------
+// Nimmt die Rangliste vom Startbildschirm und achtet auf Abwechslung: keine Hauptzutat zweimal hintereinander, nichts aus dem Kühlschrank doppelt verplanen
+const MAINS = ['fisch', 'meeresfruechte', 'gefluegel', 'rind', 'schwein', 'huelse', 'ei'];
+function weekPool(meal) {
+  const old = [F.when, F.meal]; F.when = 20; F.meal = meal;
+  try { return results(); } finally { [F.when, F.meal] = old; }
+}
+function weekPick(pool, days, keep = {}, skip = new Set()) {
+  const out = [], main = x => MAINS.find(m => cookedTags(x.r).includes('m:' + m)), fresh = x => D.pantry.filter(p => !isFrozen(p) && x.r.ings.some(i => like(i.name, p.name))).map(p => p.name);
+  const used = new Set(Object.values(keep).map(x => x.r.key)), gone = new Set(Object.values(keep).flatMap(fresh));
+  days.forEach((d, n) => {
+    if (keep[d]) return out.push(keep[d]);
+    const near = [out[n - 1], keep[days[n + 1]]].filter(Boolean).map(main).filter(Boolean);
+    const c = pool.filter(x => !used.has(x.r.key) && !skip.has(x.r.key)), cost = (x, i) => i + (near.includes(main(x)) ? 40 : 0) + fresh(x).filter(f => gone.has(f)).length * 12 + x.k.missing.length * 8;
+    const best = c.slice(0, 80).map((x, i) => [cost(x, i), x]).sort((a, b) => a[0] - b[0])[0]?.[1];
+    if (best) { used.add(best.r.key); fresh(best).forEach(f => gone.add(f)); }
+    out.push(best);
+  });
+  return out;
+}
+ACT.week = () => {
+  if (locked()) return plusSheet('plan');
+  const W = { m: HOUR[F.meal] ? F.meal : 'Abend', n: 5, skip: new Set() };
+  const at = d => { const x = new Date(); x.setDate(x.getDate() + d); x.setHours(HOUR[W.m], 0, 0, 0); return x; };
+  const taken = d => openPlans().some(p => p.meal === W.m && new Date(p.eat_at).toDateString() === at(d).toDateString());
+  const fill = keep => { W.days = [0, 1, 2, 3, 4, 5, 6, 7].filter(d => at(d) > Date.now() && !taken(d)).slice(0, W.n); W.pool = weekPool(W.m); W.l = weekPick(W.pool, W.days, keep, W.skip); };
+  const draw = () => { const sc = isOpen() ? $('#sheet .sheet-in').scrollTop : 0; sheet(`<h2>Woche planen</h2><p class="muted small">Aus dem Kochbuch, ohne KI. Tippe auf 🎲, wenn dir ein Tag nicht gefällt.</p>
+  <div class="seg">${Object.keys(HOUR).map(m => `<button data-act="wm" data-m="${m}" class="${W.m === m ? 'on' : ''}">${m}</button>`).join('')}</div><div class="seg">${[3, 5, 7].map(n => `<button data-act="wn" data-n="${n}" class="${W.n === n ? 'on' : ''}">${n} Tage</button>`).join('')}</div>
+  ${W.days.map((d, i) => { const x = W.l[i]; return `<div class="pick wk"><span><small class="muted">${dayTxt(at(d))}</small><b>${x ? `${esc(x.r.emoji)} ${esc(x.r.title)}` : 'Nichts Passendes gefunden'}</b>${x ? `<small class="muted">${minTxt(x.r.min)}${x.k.missing.length ? ` · fehlt: ${esc(x.k.missing.join(', '))}` : ' · alles da'}</small>` : ''}</span>${x ? `<button class="dice" data-act="wx" data-i="${i}" aria-label="Anderes Gericht">🎲</button>` : ''}</div>`; }).join('') || '<p>Diese Tage sind schon verplant.</p>'}${W.days.length && !W.l.some(Boolean) ? '<p class="note">Für euren Vorrat passt noch nichts. Trag ein, was ihr da habt, oder stell mehr Kochzeit ein.</p>' : ''}
+  <div class="foot"><button class="btn" data-act="wOk" ${W.l.some(Boolean) ? '' : 'disabled'}>Übernehmen</button></div>`, { keep: true }); $('#sheet .sheet-in').scrollTop = sc; };
+  Object.assign(ACT, {
+    wm: d => { W.m = d.m; fill({}); draw(); }, wn: d => { W.n = +d.n; fill({}); draw(); },
+    wx: d => { const i = +d.i; W.skip.add(W.l[i].r.key); const keep = Object.fromEntries(W.days.map((x, j) => [x, W.l[j]]).filter(([, x], j) => j !== i && x)); fill(keep); draw(); },
+    wOk: async () => {
+      const ps = people(), rows = W.days.map((d, i) => W.l[i] && { recipe: W.l[i].r, eat_at: at(d).toISOString(), meal: W.m, profile_ids: ps.map(p => p.id), thaw: iceOf(plate(W.l[i].r, ps, opt()).ings) }).filter(Boolean);
+      await add('plans', rows); await load('plans'); close(); planReminders(true); view = 'kochen'; render(); scrollTo(0, 0); toast(`${rows.length} Gericht${rows.length > 1 ? 'e' : ''} geplant`);
+    },
+  });
+  fill({}); draw();
+};
+
+// ---------- Kochfeld Plus ----------
+const PLUS = `<ul class="plus"><li><b>Neue Gerichte von der KI</b>, passend zu eurem Vorrat</li><li><b>Rezepte einlesen</b> per Foto, Link oder Text</li><li><b>Rezepte anpassen</b> lassen</li><li><b>Ganze Woche planen</b> mit einem Tipp</li><li>Gilt für <b>alle in eurer Küche</b></li></ul>`;
+const EULA = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
+async function plusSheet(why) {
+  const head = `<h2>Kochfeld Plus</h2>${why ? `<p>${why === 'ki' ? 'Die KI gehört zu Kochfeld Plus.' : 'Gratis ist ein geplantes Gericht gleichzeitig. Mit Plus sind es beliebig viele.'} Kochbuch, Vorrat und Kochmodus bleiben gratis.</p>` : ''}${PLUS}`;
+  if (!canBuy()) return sheet(`${head}<p class="note">Plus gibt es bald in der iPhone-App. Danach gilt es auch hier im Browser.</p><button class="btn" data-act="close">Alles klar</button>`);
+  sheet(`${head}<p class="center"><span class="spin"></span></p>`);
+  let o; try { o = await offers(); } catch (e) { return sheet(`${head}<div class="note err">${esc(message(e))}</div><button class="btn" data-act="plus">Nochmal versuchen</button>`); }
+  if (!isOpen()) return;
+  sheet(`${head}<button class="btn" data-act="buy" data-p="jahr">${esc(o.jahr.product.priceString)} pro Jahr</button><button class="btn sec" data-act="buy" data-p="monat">${esc(o.monat.product.priceString)} pro Monat</button>
+  <p class="muted small">Das Abo verlängert sich automatisch, bis du es mindestens 24 Stunden vor Ablauf in deinen Apple-Einstellungen kündigst. Bezahlt wird über deinen Apple-Account.</p>
+  <button class="link" data-act="restore">Käufe wiederherstellen</button><p class="small center"><a href="${EULA}" target="_blank" rel="noopener">Nutzungsbedingungen</a> · <a href="${WEB}/datenschutz" target="_blank" rel="noopener">Datenschutz</a></p>`);
+  const thanks = () => { close(); render(); toast('Willkommen bei Kochfeld Plus'); };
+  Object.assign(ACT, { buy: async d => { if (await buy(o[d.p])) thanks(); }, restore: async () => { if (await restore()) thanks(); else toast('Kein aktives Abo gefunden'); } });
+}
+ACT.plus = () => plusSheet();
+const plusHtml = () => !A.on || S.H.plan === 'betreiber' ? '' : `<h2>Kochfeld Plus</h2><div class="card">${A.plus ? `<p>✓ Eure Küche hat Plus.${A.own && new Date(A.own) > new Date() ? ` Aktuell bis ${date(A.own)}.` : ''}</p>${A.own ? '<p class="small"><a href="https://apps.apple.com/account/subscriptions" target="_blank" rel="noopener">Abo verwalten oder kündigen</a></p>' : ''}` : `${PLUS}<button class="btn" data-act="plus">Plus ansehen</button>`}</div>`;
 ACT.planOpen = d => {
   const p = D.plans.find(x => x.id === d.id); if (!p) return;
   sheet(`<h2>${esc(p.recipe.title)}</h2><p class="muted">${dayTxt(p.eat_at)}, ${esc(p.meal)}</p>${p.thaw.length ? `<h3>❄️ Auftauen</h3>${p.thaw.map((t, i) => `<div class="card tight"><p>${t.done ? `✓ <b>${esc(t.name)}</b> ist draußen` : thawTip(t, p.eat_at)}</p>${t.done ? '' : `<button class="btn small sec" data-act="thawDone" data-i="${i}">Liegt draußen</button>`}</div>`).join('')}` : ''}

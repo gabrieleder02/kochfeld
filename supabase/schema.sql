@@ -513,3 +513,67 @@ revoke execute on function guard_text(), block_guard() from authenticated;
 grant execute on function block_user(text), report_user(text,uuid,text), is_rude(text), secure_guest(text,text) to authenticated, service_role;
 grant select, insert, delete on consents to authenticated;
 revoke all on consents from anon;
+
+-- v9: Kochfeld Plus. Der Status kommt nur vom Server (Funktion kochfeld-abo), nie aus der App.
+create table if not exists app_settings (id boolean primary key default true check (id), abo_on boolean not null default false);
+insert into app_settings default values on conflict do nothing;
+alter table app_settings enable row level security;
+revoke all on app_settings from anon, authenticated;
+create table if not exists subscriptions (
+  user_id uuid primary key references auth.users on delete cascade,
+  plus_until timestamptz,
+  product text not null default '',
+  store text not null default '',
+  updated_at timestamptz not null default now()
+);
+alter table subscriptions enable row level security;
+create policy subscriptions_own on subscriptions for select using (user_id = auth.uid());
+revoke all on subscriptions from anon, authenticated;
+grant select on subscriptions to authenticated;
+
+-- Plus gilt für die ganze Küche: ein Abo reicht für alle, die zusammen kochen
+create or replace function has_plus(hid uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from households where id = hid and plan = 'betreiber')
+      or exists (select 1 from household_members m join subscriptions s using (user_id) where m.household_id = hid and s.plus_until > now());
+$$;
+-- on: Abo ist eingeschaltet, plus: Küche hat Plus, own: das Abo gehört mir
+create or replace function my_plus(hid uuid) returns table(abo_on boolean, plus boolean, own_until timestamptz)
+language sql stable security definer set search_path = public as $$
+  select a.abo_on, has_plus(hid), (select plus_until from subscriptions where user_id = auth.uid()) from app_settings a where is_member(hid);
+$$;
+create or replace function ai_limit(hid uuid) returns int
+language sql stable security definer set search_path = public as $$
+  select case when h.plan = 'betreiber' then 40 when a.abo_on then (case when has_plus(hid) then 10 else 0 end) else 5 end
+  from households h, app_settings a where h.id = hid and is_member(hid);
+$$;
+create or replace function bump_ai_usage(hid uuid, max_per_day int) returns int
+language plpgsql security definer set search_path = public as $$
+declare n int; own boolean; abo boolean; mon date := date_trunc('month', current_date);
+begin
+  if is_member(hid) is not true then raise exception 'kein Mitglied'; end if;
+  select plan = 'betreiber' into own from households where id = hid;
+  select abo_on into abo from app_settings;
+  if not own and abo then
+    if not has_plus(hid) then raise exception 'Das gehört zu Kochfeld Plus.'; end if;
+    -- Schutz: eine Küche darf nicht mehr kosten, als ihr Abo einbringt
+    if (select coalesce(sum(cost_usd), 0) from ai_usage where household_id = hid and day >= mon) >= 0.8
+      then raise exception 'Euer KI-Kontingent für diesen Monat ist aufgebraucht. Am Monatsersten geht es weiter.'; end if;
+  elsif not own and (select coalesce(sum(u.cost_usd), 0) from ai_usage u join households h on h.id = u.household_id where h.plan <> 'betreiber' and u.day >= mon) >= 3
+    then raise exception 'Das KI-Kontingent für diesen Monat ist aufgebraucht. Das Kochbuch geht weiter.'; end if;
+  insert into ai_usage(household_id, count) values (hid, 1)
+    on conflict (household_id, day) do update set count = ai_usage.count + 1 returning count into n;
+  if n > ai_limit(hid) then raise exception 'Tageslimit für die KI erreicht. Morgen geht es weiter, das Kochbuch ist unbegrenzt.'; end if;
+  return n;
+end $$;
+-- Gratis: ein geplantes Gericht gleichzeitig. Plus: beliebig viele.
+create or replace function plans_guard() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if (select abo_on from app_settings) and not has_plus(new.household_id)
+     and exists (select 1 from plans where household_id = new.household_id and eat_at > now() - interval '12 hours')
+    then raise exception 'Mehrere Gerichte planen gehört zu Kochfeld Plus.'; end if;
+  return new;
+end $$;
+create trigger plans_plus before insert on plans for each row execute function plans_guard();
+revoke execute on function has_plus(uuid), my_plus(uuid), plans_guard() from public, anon, authenticated;
+grant execute on function my_plus(uuid) to authenticated;

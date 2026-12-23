@@ -10,6 +10,7 @@ Stand: Dezember 2026
 - Profil: Name, Geschlecht, Geburtsjahr, Größe, Gewicht, Aktivität, Ziele, Vorlieben, Abneigungen, Unverträglichkeiten, Notizen.
 - Küche: Vorrat, Geräte, Rezepte, Planung, Kochverlauf und Bewertungen.
 - Freunde: Freundschaften, geteilte Rezepte, Meldungen und blockierte Nutzer.
+- Abo: ob und bis wann Kochfeld Plus läuft und welches Abo es ist. Zahlungsdaten sieht nur Apple.
 - Technik: IP-Adresse und Zugriffszeit in Server-Protokollen unserer Dienstleister sowie die Anzahl der KI-Anfragen.
 
 ## Wofür und auf welcher Grundlage
@@ -24,6 +25,7 @@ Wir zeigen keine Werbung, verkaufen keine Daten und verfolgen dich nicht über a
 
 - Supabase: Datenbank und Anmeldung, Speicherort Frankfurt (EU).
 - Cloudflare: Auslieferung der Web-App.
+- RevenueCat (USA): Abo-Verwaltung in der iPhone-App. Übertragen werden eine zufällige Kennung, Kaufdaten von Apple und technische Gerätedaten.
 - Anthropic (USA): nur wenn du der KI zugestimmt hast und sie nutzt. Übertragen werden Vorrat, Geräte, Wünsche, Ziele, Vorlieben, Abneigungen, Unverträglichkeiten, Notizen, gelernte Vorlieben, Titel zuletzt gekochter Gerichte sowie eingefügte Texte, Links und Fotos. Profilnamen, Nutzername, Gewicht und Alter werden nicht übertragen.
 
 Bei Übermittlungen in die USA stützen wir uns auf Standardvertragsklauseln oder einen Angemessenheitsbeschluss.

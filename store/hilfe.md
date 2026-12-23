@@ -8,6 +8,10 @@ Tippe bei der Anmeldung auf „Passwort vergessen“ und gib deinen Rückholcode
 
 Öffne das Rezept in deiner Post oder die Freundesliste und tippe auf „Melden“. Die Person wird sofort blockiert, wir prüfen die Meldung innerhalb von 24 Stunden.
 
+## Kochfeld Plus kündigen
+
+iPhone-Einstellungen → dein Name → Abonnements → Kochfeld. Das Löschen des Kontos beendet das Abo nicht. Neues iPhone? Tippe bei Kochfeld Plus auf „Käufe wiederherstellen“.
+
 ## Konto löschen
 
 Profile → ganz unten → Konto löschen.
