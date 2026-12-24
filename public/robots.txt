@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://kochfeld.gabrieleder.workers.dev/sitemap.xml

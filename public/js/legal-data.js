@@ -1,1 +1,1 @@
-export default {"ready":false};
+export default {"ready":true};

@@ -21,9 +21,12 @@ Der Befehl lädt alles nach `Kochfeld` in deinem Benutzerordner und öffnet Xcod
 Meldet Xcode, dass `de.kochfeld.app` vergeben ist: nichts selbst ändern, Bescheid geben.
 
 ## 4. Auf deinem iPhone testen
+Das geht auch **ohne** bezahltes Entwicklerkonto: Als Team dann „(Personal Team)“ wählen. Die App läuft so 7 Tage, danach neu starten.
+
 1. iPhone per Kabel anstecken, „Vertrauen“ tippen
 2. iPhone: Einstellungen → Datenschutz & Sicherheit → **Entwicklermodus** an
 3. In Xcode oben dein iPhone wählen, **▶** drücken
+4. Meldet das iPhone „Nicht vertrauenswürdiger Entwickler“: Einstellungen → Allgemein → VPN und Geräteverwaltung → deine Apple-ID → Vertrauen
 
 Prüfen:
 - [ ] Start ohne Konto, Profil anlegen, Vorrat eintragen
