@@ -3,7 +3,7 @@ const {chromium}=require('playwright');const fs=require('fs'),path=require('path
 (async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,colorScheme:process.argv[2]||'light',hasTouch:true});const p=await ctx.newPage();p.setDefaultTimeout(4000);
 const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>['error','warning'].includes(m.type())&&errs.push(m.text()));p.on('dialog',d=>d.accept());
 const MIME={js:'text/javascript',css:'text/css',html:'text/html',json:'application/json',svg:'image/svg+xml',woff2:'font/woff2',webmanifest:'application/json',png:'image/png'};
-await ctx.route('**/*',r=>{let f=new URL(r.request().url()).pathname;if(f==='/')f='/index.html';if(f.endsWith('supabase.js'))return r.fulfill({body:fs.readFileSync(__dirname+'/mock.js'),contentType:'text/javascript'});const fp=path.join(root,f);fs.existsSync(fp)?r.fulfill({body:fs.readFileSync(fp),contentType:MIME[f.split('.').pop()]}):r.fulfill({status:404})});
+await ctx.route('**/*',r=>{let f=new URL(r.request().url()).pathname;if(f==='/')f='/index.html';if(f.endsWith('supabase.js'))return r.fulfill({body:fs.readFileSync(__dirname+'/mock.js'),contentType:'text/javascript'});let fp=path.join(root,f);if(!path.extname(fp))fp+='.html';fs.existsSync(fp)?r.fulfill({body:fs.readFileSync(fp),contentType:MIME[fp.split('.').pop()]}):r.fulfill({status:404})});
 const w=ms=>p.waitForTimeout(ms),shot=n=>p.screenshot({path:`${SH}/${n}.png`}),db=()=>p.evaluate(()=>window.__db),ok=(c,m)=>{if(!c)process.exitCode=1;console.log(c?'ok  ':'FAIL',m)};const act=(a,x='')=>p.click(`[data-act=${a}]${x}`);
 try{
 await p.goto('http://app.test/');await w(400);
@@ -33,5 +33,9 @@ await p.click('nav [data-go=rezepte]');await act('rt','[data-k=log]');ok(await p
 await act('imp');await p.fill('#it','Rezepttext');await act('impGo');await w(600);await act('impSave');await w(250);ok((await db()).recipes.some(r=>r.source==='favorit'&&r.is_favorite),'Import');
 await p.click('nav [data-go=kochen]');await p.fill('#wish','halb getippt');await p.evaluate(()=>window.__rt.forEach(f=>f()));await w(900);ok(await p.inputValue('#wish')==='halb getippt','Live-Abgleich löscht keine Eingabe');
 const over=await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth);ok(!over,'kein seitliches Scrollen');
+// Besucher ohne Konto: Kostprobe, Rezeptseite, Link in die App
+await p.evaluate(()=>localStorage.__out='1');await p.goto('http://app.test/');await p.waitForSelector('#tr1 .dish');ok(await p.locator('#tr1 .dish').count()===3,'Kostprobe zeigt 3 Gerichte');await act('tt','[data-n=Lachs]');await w(100);await shot('besucher');ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Besucher: kein seitliches Scrollen');await act('topen',' >> nth=0');ok(/für eine Portion/.test(await p.textContent('.sheet-in')),'Kostprobe öffnet Rezept');await shot('kostprobe');
+await p.goto('http://app.test/rezepte/spaghetti-bolognese');ok(/Hackfleisch/.test(await p.textContent('.ing')),'Rezeptseite');await shot('seite');await p.click('a.btn');await p.waitForSelector('.sheet-in h2:has-text("Bolognese")');ok(1,'Rezeptseite führt in die App');
+await p.evaluate(()=>localStorage.removeItem('__out'));await p.reload();await p.waitForSelector('.sheet-in [data-act=cook]');ok(!await p.evaluate(()=>location.hash),'Link öffnet Rezept nach der Anmeldung');await act('send');await shot('teilen');ok(await p.locator('[data-act=sendUrl]').count()===1,'Link verschicken ohne Freunde');
 }catch(e){process.exitCode=1;console.log('ABBRUCH',e.message.split('\n').slice(0,4).join(' '));await shot('fehler')}
 console.log('ERR',errs,await p.evaluate(()=>window.__err||[]));await b.close()})();

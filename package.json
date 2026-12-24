@@ -2,7 +2,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node tools/build-foods.mjs && node tools/build-kochbuch.mjs && node tools/build-legal.mjs && npm run -s bundle",
+    "build": "node tools/build-foods.mjs && node tools/build-kochbuch.mjs && node tools/build-legal.mjs && node tools/build-seiten.mjs && npm run -s bundle",
     "test": "node --test tools/logic.test.mjs",
     "bundle": "esbuild public/js/app.js --bundle --format=esm --minify --charset=utf8 --outfile=public/js/bundle.js",
     "ios": "npm run -s build && cap sync ios",

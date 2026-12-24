@@ -1,5 +1,5 @@
 # Kochfeld in den App Store
-Stand 23.12.2026
+Stand 24.12.2026
 
 ## Fertig
 - iPhone-Projekt (`ios/`), Icon, Startbild, Berechtigungstexte, Datenschutz-Manifest
@@ -8,6 +8,7 @@ Stand 23.12.2026
 - Melden, blockieren, Wortfilter
 - Erinnerungen fürs Auftauen und für Timer (nur in der iPhone-App)
 - Entwürfe für Datenschutz, Impressum, Hilfe. Sie erscheinen, sobald `store/betreiber.json` ausgefüllt ist
+- Startseite mit Kostprobe ohne Konto, Rezeptseiten unter `/rezepte/` zum Teilen und für Google (öffnen sich für Google erst mit ausgefüllter `store/betreiber.json`)
 
 ## Fehlt noch
 1. Praxistest: 10 fremde Haushalte, 4 Wochen

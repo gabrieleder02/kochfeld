@@ -1,10 +1,10 @@
 import { $, esc, list, chip, toast, message, fail, sheet, close, isOpen, ACT, shrink } from './ui.js';
 import { sb, S, D, q, load, loadAll, add, upd, del, live, ai, P, loadSocial, agree } from './store.js';
 import { NATIVE, WEB, remind, forget, syncReminders, shareText } from './native.js';
-import { A, locked, canBuy, loadPlus, syncPlus, offers, buy, restore } from './abo.js';
+import { A, locked, canBuy, loadPlus, syncPlus, offers, buy, restore, seen } from './abo.js';
 import LEGAL from './legal-data.js';
-import { FOODS, canon, same, blocks, amount, label, stockIndex, thawHours, isFrozen, thawedName, stepIngs, doneHint } from './foods.js';
-import { MEALS, mealTarget, nextSatiety, allRecipes, rank, check, plate, normalize, toDb, fromDb, totals, boost, learned, weekNotes, cookedTags, moodHits, meetsGoal } from './logic.js';
+import { FOODS, canon, same, blocks, amount, label, stockIndex, thawHours, isFrozen, thawedName, stepIngs, doneHint, roundGrams } from './foods.js';
+import { BOOK, MEALS, mealTarget, nextSatiety, allRecipes, rank, check, plate, normalize, toDb, fromDb, totals, boost, learned, weekNotes, cookedTags, moodHits, meetsGoal } from './logic.js';
 
 // ---------- Zustand ----------
 const ls = { get: (k, d) => { try { return JSON.parse(localStorage.getItem('kf2.' + k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('kf2.' + k, JSON.stringify(v)); } catch { /* voll/gesperrt */ } } };
@@ -49,7 +49,7 @@ async function boot() {
   const { data } = await sb.auth.getSession();
   S.me = data.session?.user;
   sb.auth.onAuthStateChange((_e, s) => { if (s?.user?.id !== S.me?.id) location.reload(); });
-  if (!S.me) return loginView();
+  if (!S.me) { loginView(); return openLink(); }
   try {
     const m = await q(sb.from('household_members').select('household_id').eq('user_id', S.me.id).limit(1));
     if (!m.length) return householdView();
@@ -70,7 +70,13 @@ async function boot() {
   $('#nav').hidden = false;
   render(); planReminders();
   if (!mine()) { const free = D.profiles.filter(p => !p.user_id); free.length ? claimSheet(free) : editProfile(null, true); }
-  else if (ls.get('cook')) resumeNote();
+  else if (!openLink() && ls.get('cook')) resumeNote();
+}
+// Link von einer Rezeptseite: /#gericht=chili-con-carne. Bleibt in der Adresse, bis er sich öffnen lässt
+function openLink() {
+  const key = location.hash.match(/^#gericht=([a-z0-9-]+)$/)?.[1], r = key && (S.H ? ALL : BOOK).find(x => x.key === key); if (!r) return false;
+  if (S.H) { history.replaceState(null, '', location.pathname); recipeSheet(r); } else tasteSheet(r);
+  return true;
 }
 const bootSafe = () => boot().catch(e => { console.error(e); $('#main').innerHTML = `<div class="card center"><h2>Das hat nicht geklappt</h2><p>${esc(message(e))}</p><button class="btn" data-act="reboot">Nochmal versuchen</button></div>`; });
 ACT.reboot = bootSafe;
@@ -80,12 +86,19 @@ const legalLinks = () => LEGAL.ready ? `<p class="small center"><a href="${WEB}/
 const guest = () => P.name.startsWith('gast.');
 const NAME = /^[a-z0-9_.]{3,20}$/, mailOf = v => v.includes('@') ? v : `${v}@kochfeld.gabrieleder.workers.dev`;
 function loginView(neu = false) {
-  $('#main').innerHTML = `<div class="hello">${pic({ title: 'x', emoji: '🍳' }, true)}<h1>Kochfeld</h1><p>Sagt dir, was du aus dem kochen kannst, was da ist. Passend für jeden am Tisch.</p></div>
-  <form class="card" id="lf"><div class="seg">${[[0, 'Anmelden'], [1, 'Neu hier']].map(([k, l]) => `<button type="button" data-act="lm" data-k="${k}" class="${!!k === neu ? 'on' : ''}">${l}</button>`).join('')}</div>
+  $('#main').innerHTML = `<div class="top1"><b>🍳 Kochfeld</b><button class="link" data-act="toLogin">Anmelden</button></div>
+  <h1 class="big1">Was koche ich heute?</h1><p class="lead">Tippe an, was du da hast. Kochfeld sagt dir, was daraus wird.</p>
+  <div class="chips" id="tc">${TASTE.map(n => chip(n, TRY.has(n), 'tt', { n })).join('')}</div><div id="tr1" aria-live="polite"></div>
+  <ul class="usp"><li><i>⚖️</i><span><b>Ein Essen, zwei Ziele</b>Einer baut auf, der andere nimmt ab: Jeder bekommt seine Portion.</span></li><li><i>⏳</i><span><b>Was weg muss, kommt zuerst</b>Kochfeld schlägt vor, was sonst im Müll landet.</span></li><li><i>📖</i><span><b>${BOOK.length} Gerichte, gratis</b>Mit Kochmodus, Timern und Nährwerten.</span></li></ul>
+  <h2>${neu ? 'Konto anlegen' : 'Anmelden'}</h2><form class="card" id="lf"><div class="seg">${[[0, 'Anmelden'], [1, 'Neu hier']].map(([k, l]) => `<button type="button" data-act="lm" data-k="${k}" class="${!!k === neu ? 'on' : ''}">${l}</button>`).join('')}</div>
   <label for="em">${neu ? 'Nutzername' : 'Nutzername oder E-Mail'}</label><input id="em" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required ${neu ? 'placeholder="z. B. max.kocht" maxlength="20"' : ''}>
   <label for="pw">Passwort</label><input id="pw" type="password" autocomplete="${neu ? 'new' : 'current'}-password" ${neu ? 'minlength="8" placeholder="mindestens 8 Zeichen"' : ''} required>
   <button class="btn">${neu ? 'Konto anlegen' : 'Anmelden'}</button>${neu ? '<p class="muted small center">Keine E-Mail nötig. Freunde finden dich über deinen Nutzernamen, sonst sehen sie nichts.</p>' : '<button type="button" class="link" data-act="forgot">Passwort vergessen</button>'}</form>
-  <button class="btn sec" data-act="guest">Ohne Konto ausprobieren</button>${legalLinks()}`;
+  <button class="btn sec" data-act="guest">Ohne Konto starten</button>${legalLinks()}`;
+  taste();
+  ACT.toLogin = () => { $('#lf').scrollIntoView({ block: 'center' }); $('#em').focus({ preventScroll: true }); };
+  ACT.tt = (d, b) => { tog(TRY, d.n); ls.set('try', [...TRY]); b.classList.toggle('on'); b.setAttribute('aria-pressed', TRY.has(d.n)); taste(); };
+  ACT.topen = d => tasteSheet(BOOK.find(r => r.key === d.key));
   ACT.guest = async () => { const x = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join(''); const r = await sb.auth.signUp({ email: mailOf('gast.' + x(6)), password: x(24) }); if (r.error) throw r.error; };
   ACT.lm = d => { const v = $('#em').value; loginView(d.k === '1'); $('#em').value = v; };
   $('#lf').onsubmit = async e => {
@@ -97,6 +110,19 @@ function loginView(neu = false) {
   };
   ACT.forgot = () => { sheet(`<h2>Passwort vergessen</h2><p class="muted small">Du brauchst deinen Rückholcode. Er gilt einmal.</p><label for="ru">Nutzername</label><input id="ru" autocapitalize="none" value="${esc($('#em').value)}"><label for="rc">Rückholcode</label><input id="rc" autocapitalize="characters" autocomplete="off" placeholder="XXXXX-XXXXX-XXXXX-XXXXX"><label for="rp">Neues Passwort</label><input id="rp" type="password" autocomplete="new-password" placeholder="mindestens 8 Zeichen"><button class="btn" data-act="reset">Passwort setzen</button>`);
     ACT.reset = async () => { const u = $('#ru').value.trim().toLowerCase(), password = $('#rp').value; await q(sb.rpc('reset_password', { uname: u, code: $('#rc').value, newpw: password })); close(); $('#em').value = u; toast('Passwort geändert. Bitte neu anmelden.', 4000); }; };
+}
+// Kostprobe vor der Anmeldung: rechnet nur im Gerät, die Auswahl landet später im Startvorrat
+const TASTE = ['Nudeln', 'Reis', 'Kartoffeln', 'Eier', 'Hackfleisch', 'Hähnchenbrust', 'Lachs', 'Paprika', 'Tomaten', 'Zucchini', 'Karotten', 'Brokkoli', 'Champignons', 'Käse gerieben', 'Feta', 'Sahne', 'Kichererbsen', 'Passierte Tomaten'];
+const TBASE = ['Zwiebeln', 'Knoblauch', 'Mehl', 'Butter', 'Milch', 'Brühe', 'Senf', 'Tomatenmark', 'Paprikapulver', 'Oregano', 'Curry', 'Sojasoße', 'Honig'];
+const TRY = new Set(ls.get('try', ['Nudeln', 'Hackfleisch', 'Paprika', 'Karotten', 'Käse gerieben', 'Passierte Tomaten']));
+function taste() {
+  const el = $('#tr1'), me = { id: 'x', intolerances: [], dislikes: [], likes: [], protein_per_kg: 1.6, style: 'ausgewogen' };
+  const l = !TRY.size ? [] : rank({ people: [me], stock: [...TBASE, ...TRY], must: [...TRY].map(name => ({ name })), moods: [], goals: [], time: 60, meal: 'Abend', equipment: DEVICES, feedback: [], cooked: [], recipes: BOOK, seed: today }).filter(x => x.k.uses.length).sort((a, b) => a.k.missing.length - b.k.missing.length).slice(0, 3);
+  el.innerHTML = l.length ? `${l.map(({ r, k }) => `<button class="dish" data-act="topen" data-key="${r.key}">${pic(r)}<span class="d"><b class="ttl">${esc(r.title)}</b><span class="meta">${minTxt(r.min)} · ${Math.round(totals(r.ings).protein)} g Eiweiß</span><span class="bd">${k.missing.length ? `<span class="badge">es fehlt: ${esc(k.missing.join(', '))}</span>` : '<span class="badge ok">alles da</span>'}</span></span></button>`).join('')}<p class="muted small">Zwiebeln, Gewürze, Öl und Milch setzen wir hier voraus.</p><button class="btn" data-act="guest">Mit meinem Vorrat starten</button><p class="muted small center">Gratis, ohne E-Mail, in einer Minute.</p>` : '<p class="note">Tippe oben ein paar Zutaten an.</p>';
+}
+function tasteSheet(r) {
+  const t = totals(r.ings);
+  sheet(`<div class="top">${pic(r, true)}<h2>${esc(r.title)}</h2><p class="meta">${minTxt(r.min)} · ${Math.round(t.kcal)} kcal · ${Math.round(t.protein)} g Eiweiß</p></div><h3>Zutaten für eine Portion</h3><ul class="ing">${r.ings.map(i => `<li>${ingRow({ ...i, g: roundGrams(i.name, i.g) })}</li>`).join('')}</ul><h3>Zubereitung</h3><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol><p class="muted small">Mit Kochfeld passen sich die Mengen an jeden am Tisch an.</p><div class="foot"><button class="btn" data-act="guest">Gratis starten</button></div>`, { full: true });
 }
 function householdView() {
   const eq = new Set(['Herd', 'Backofen', 'Pfanne', 'Topf']);
@@ -505,7 +531,7 @@ async function importSheet() {
 const START = { 'Beilagen': ['Nudeln', 'Reis', 'Kartoffeln', 'Mehl', 'Haferflocken', 'Vollkornbrot', 'Toast', 'Wraps'], 'Gemüse & Obst': ['Zwiebeln', 'Knoblauch', 'Karotten', 'Paprika', 'Tomaten', 'Gurke', 'Zucchini', 'Champignons', 'TK-Spinat', 'TK-Gemüse', 'Äpfel', 'Bananen', 'Zitronen'], 'Kühlschrank': ['Eier', 'Milch', 'Butter', 'Käse gerieben', 'Sahne', 'Naturjoghurt', 'Magerquark', 'Frischkäse', 'Parmesan', 'Feta', 'Mozzarella', 'Schinken'], 'Fleisch, Fisch & Co.': ['Hackfleisch', 'Hähnchenbrust', 'Speck', 'Lachs', 'Tofu'], 'Dosen & Gläser': ['Passierte Tomaten', 'Dosentomaten', 'Tomatenmark', 'Mais', 'Kidneybohnen', 'Kichererbsen', 'Rote Linsen', 'Thunfisch Dose', 'Kokosmilch'], 'Würzen': ['Brühe', 'Senf', 'Sojasoße', 'Honig', 'Paprikapulver', 'Oregano', 'Curry', 'Kreuzkümmel', 'Petersilie'] };
 const START_ON = ['Nudeln', 'Reis', 'Kartoffeln', 'Mehl', 'Zwiebeln', 'Knoblauch', 'Eier', 'Milch', 'Butter', 'Käse gerieben', 'Passierte Tomaten', 'Tomatenmark', 'Brühe', 'Senf', 'Paprikapulver', 'Oregano'];
 ACT.starter = () => {
-  const has = n => D.staples.some(s => same(s.name, n)), on = new Set(START_ON.filter(n => !has(n)));
+  const has = n => D.staples.some(s => same(s.name, n)), on = new Set([...START_ON, ...ls.get('try', [])].filter(n => !has(n)));
   const btn = () => { const b = $('[data-act=stOk]'); b.textContent = on.size ? `${on.size} übernehmen` : 'Nichts ausgewählt'; b.disabled = !on.size; };
   sheet(`<h2>Was habt ihr immer da?</h2><p class="muted small">Das Übliche ist schon markiert. Später jederzeit änderbar.</p>${Object.entries(START).map(([g, l]) => { const r = l.filter(n => !has(n)); return r.length ? `<h3>${g}</h3><div class="chips">${r.map(n => chip(n, on.has(n), 'st', { n })).join('')}</div>` : ''; }).join('')}<div class="foot"><button class="btn sec" data-act="close">Später</button><button class="btn" data-act="stOk"></button></div>`); btn();
   ACT.st = (d, b) => { tog(on, d.n); b.classList.toggle('on'); b.setAttribute('aria-pressed', on.has(d.n)); btn(); };
@@ -688,19 +714,24 @@ ACT.week = () => {
 };
 
 // ---------- Kochfeld Plus ----------
-const PLUS = `<ul class="plus"><li><b>Neue Gerichte von der KI</b>, passend zu eurem Vorrat</li><li><b>Rezepte einlesen</b> per Foto, Link oder Text</li><li><b>Rezepte anpassen</b> lassen</li><li><b>Ganze Woche planen</b> mit einem Tipp</li><li>Gilt für <b>alle in eurer Küche</b></li></ul>`;
+const PLUS = `<ul class="usp"><li><i>📅</i><span><b>Die Woche steht in einem Tipp</b>Bis zu 7 Tage geplant, Auftauen inklusive</span></li><li><i>✨</i><span><b>Neue Ideen für euren Vorrat</b>Gerichte von der KI, bis zu 10 Anfragen am Tag</span></li><li><i>📷</i><span><b>Omas Rezept als Foto rein</b>Auch per Link oder Text, Mengen passen sich an</span></li><li><i>👫</i><span><b>Einer zahlt, alle nutzen es</b>Gilt für jeden in eurer Küche</span></li></ul>`;
 const EULA = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 async function plusSheet(why) {
-  const head = `<h2>Kochfeld Plus</h2>${why ? `<p>${why === 'ki' ? 'Die KI gehört zu Kochfeld Plus.' : 'Gratis ist ein geplantes Gericht gleichzeitig. Mit Plus sind es beliebig viele.'} Kochbuch, Vorrat und Kochmodus bleiben gratis.</p>` : ''}${PLUS}`;
+  const head = `<h2>Nie wieder überlegen, was es gibt</h2><p class="muted">Kochfeld Plus</p>${why ? `<p>${why === 'ki' ? 'Die KI gehört zu Kochfeld Plus.' : 'Gratis ist ein geplantes Gericht gleichzeitig. Mit Plus sind es beliebig viele.'} Kochbuch, Vorrat und Kochmodus bleiben gratis.</p>` : ''}${PLUS}`;
   if (!canBuy()) return sheet(`${head}<p class="note">Plus gibt es bald in der iPhone-App. Danach gilt es auch hier im Browser.</p><button class="btn" data-act="close">Alles klar</button>`);
   sheet(`${head}<p class="center"><span class="spin"></span></p>`);
   let o; try { o = await offers(); } catch (e) { return sheet(`${head}<div class="note err">${esc(message(e))}</div><button class="btn" data-act="plus">Nochmal versuchen</button>`); }
   if (!isOpen()) return;
-  sheet(`${head}<button class="btn" data-act="buy" data-p="jahr">${esc(o.jahr.product.priceString)} pro Jahr</button><button class="btn sec" data-act="buy" data-p="monat">${esc(o.monat.product.priceString)} pro Monat</button>
+  let pick = 'jahr';
+  const save = Math.floor(100 - o.jahr.product.price / (o.monat.product.price * 12) * 100);
+  const card = (k, t, b) => `<button class="offer ${pick === k ? 'on' : ''}" role="radio" aria-checked="${pick === k}" data-act="offer" data-p="${k}"><b>${t}</b>${b ? `<span class="badge ok">${b}</span>` : ''}<span>${esc(o[k].product.priceString)}<small> pro ${k === 'jahr' ? 'Jahr' : 'Monat'}</small></span></button>`;
+  sheet(`${head}<div class="offers" role="radiogroup" aria-label="Laufzeit">${card('jahr', 'Jährlich', save > 0 ? `Spart ${save} %` : '')}${card('monat', 'Monatlich', '')}</div>
+  <button class="btn" data-act="buy"></button><p class="small center">Jederzeit kündbar in deinen Apple-Einstellungen.</p>
   <p class="muted small">Das Abo verlängert sich automatisch, bis du es mindestens 24 Stunden vor Ablauf in deinen Apple-Einstellungen kündigst. Bezahlt wird über deinen Apple-Account.</p>
   <button class="link" data-act="restore">Käufe wiederherstellen</button><p class="small center"><a href="${EULA}" target="_blank" rel="noopener">Nutzungsbedingungen</a> · <a href="${WEB}/datenschutz" target="_blank" rel="noopener">Datenschutz</a></p>`);
+  const label1 = () => { $('.sheet-in [data-act=buy]').textContent = pick === 'jahr' ? `Plus für ${o.jahr.product.priceString} im Jahr` : `Plus für ${o.monat.product.priceString} im Monat`; }; label1(); seen();
   const thanks = () => { close(); render(); toast('Willkommen bei Kochfeld Plus'); };
-  Object.assign(ACT, { buy: async d => { if (await buy(o[d.p])) thanks(); }, restore: async () => { if (await restore()) thanks(); else toast('Kein aktives Abo gefunden'); } });
+  Object.assign(ACT, { offer: d => { pick = d.p; document.querySelectorAll('.offer').forEach(x => { const y = x.dataset.p === pick; x.classList.toggle('on', y); x.setAttribute('aria-checked', y); }); label1(); }, buy: async () => { const r = await buy(o[pick]); if (r === 'wartet') { close(); toast('Kauf hat geklappt. Die Freischaltung dauert noch einen Moment.', 6000); } else if (r) thanks(); }, restore: async () => { if (await restore()) thanks(); else toast('Kein aktives Abo gefunden'); } });
 }
 ACT.plus = () => plusSheet();
 const plusHtml = () => !A.on || S.H.plan === 'betreiber' ? '' : `<h2>Kochfeld Plus</h2><div class="card">${A.plus ? `<p>✓ Eure Küche hat Plus.${A.own && new Date(A.own) > new Date() ? ` Aktuell bis ${date(A.own)}.` : ''}</p>${A.own ? '<p class="small"><a href="https://apps.apple.com/account/subscriptions" target="_blank" rel="noopener">Abo verwalten oder kündigen</a></p>' : ''}` : `${PLUS}<button class="btn" data-act="plus">Plus ansehen</button>`}</div>`;
@@ -752,8 +783,10 @@ Object.assign(ACT, {
   frInv: async () => { if (!await shareText(`Ich koche mit Kochfeld: ${WEB} Leg dir ein Konto an und füge mich hinzu: ${P.name}`)) toast('Kopiert'); },
   send: () => {
     const r = R.r, fr = P.friends.filter(f => f.accepted);
-    if (!fr.length) return sheet(`<h2>Rezept teilen</h2><p>Du hast noch keine Freunde in Kochfeld.</p><button class="btn" data-act="go" data-go="profil">Freunde hinzufügen</button>`);
-    sheet(`<h2>${esc(r.title)} teilen</h2><label for="sn">Nachricht (optional)</label><input id="sn" maxlength="200" placeholder="z. B. Musst du probieren!"><h3>An wen?</h3>${fr.map(f => `<button class="btn sec" data-act="sendTo" data-id="${f.id}">@${esc(f.username)}</button>`).join('')}<p class="muted small">Mengen und Eiweiß passen sich beim Empfänger an.</p>`);
+    const link = r.src === 'buch' ? '<p class="muted">Der Link öffnet sich bei jedem, auch ohne Kochfeld.</p><button class="btn" data-act="sendUrl">Link verschicken</button>' : '';
+    ACT.sendUrl = async () => { if (!await shareText(`${r.title}: ${WEB}/rezepte/${r.key}`)) toast('Link kopiert'); };
+    if (!fr.length) return sheet(`<h2>${esc(r.title)} teilen</h2>${link || '<p>Eigene Rezepte kannst du an Freunde in Kochfeld schicken. Du hast noch keine hinzugefügt.</p>'}<button class="btn sec" data-act="go" data-go="profil">Freunde hinzufügen</button>`);
+    sheet(`<h2>${esc(r.title)} teilen</h2>${link}<h3>In Kochfeld schicken</h3><label for="sn">Nachricht (optional)</label><input id="sn" maxlength="200" placeholder="z. B. Musst du probieren!">${fr.map(f => `<button class="btn sec" data-act="sendTo" data-id="${f.id}">@${esc(f.username)}</button>`).join('')}<p class="muted small">Mengen und Eiweiß passen sich beim Empfänger an.</p>`);
     ACT.sendTo = async d => { await q(sb.rpc('share_recipe', { fid: d.id, rec: toDb(r), msg: $('#sn').value.trim() })); close(); toast('Verschickt'); };
   },
   inbox: () => {

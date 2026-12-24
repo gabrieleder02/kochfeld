@@ -24,10 +24,13 @@ export async function offers() {
   if (!o?.annual || !o?.monthly) throw new Error('Die Abos sind gerade nicht verfügbar.');
   return { jahr: o.annual, monat: o.monthly };
 }
-// true: gekauft, false: abgebrochen
+// Zählt in RevenueCat, wie oft die Bezahlseite gesehen wurde
+export const seen = () => Purchases.trackCustomPaywallImpression({ paywallId: 'kochfeld_plus' }).catch(() => {});
+// true: gekauft, false: abgebrochen, 'wartet': bezahlt, aber der Server weiß es noch nicht
 export async function buy(pack) {
   try { await Purchases.purchasePackage({ aPackage: pack }); }
   catch (e) { if (e.code === PURCHASES_ERROR_CODE.PURCHASE_CANCELLED_ERROR || e.userCancelled) return false; throw e; }
-  await syncPlus(); return true;
+  for (const ms of [0, 2000, 5000]) { await new Promise(r => setTimeout(r, ms)); await syncPlus().catch(e => console.warn(e)); if (A.plus) return true; }
+  return 'wartet'; // der Webhook holt es nach
 }
 export async function restore() { await setup(); await Purchases.restorePurchases(); await syncPlus(); return !!A.own && new Date(A.own) > new Date(); }
