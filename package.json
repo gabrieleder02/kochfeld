@@ -5,7 +5,8 @@
     "build": "node tools/build-foods.mjs && node tools/build-kochbuch.mjs && node tools/build-legal.mjs && npm run -s bundle",
     "test": "node --test tools/logic.test.mjs",
     "bundle": "esbuild public/js/app.js --bundle --format=esm --minify --charset=utf8 --outfile=public/js/bundle.js",
-    "ios": "npm run -s build && cap sync ios"
+    "ios": "npm run -s build && cap sync ios",
+    "test:ui": "node tests/ui.cjs"
   },
   "name": "kochfeld",
   "version": "1.0.0",

@@ -3,14 +3,14 @@ import { sb, S, D, q, load, loadAll, add, upd, del, live, ai, P, loadSocial, agr
 import { NATIVE, WEB, remind, forget, syncReminders, shareText } from './native.js';
 import { A, locked, canBuy, loadPlus, syncPlus, offers, buy, restore } from './abo.js';
 import LEGAL from './legal-data.js';
-import { FOODS, canon, same, blocks, amount, label, inStep, stockIndex, thawHours, isFrozen, thawedName } from './foods.js';
-import { MEALS, mealTarget, nextSatiety, allRecipes, rank, check, plate, normalize, toDb, fromDb, totals, boost, learned, weekNotes, cookedTags } from './logic.js';
+import { FOODS, canon, same, blocks, amount, label, stockIndex, thawHours, isFrozen, thawedName, stepIngs, doneHint } from './foods.js';
+import { MEALS, mealTarget, nextSatiety, allRecipes, rank, check, plate, normalize, toDb, fromDb, totals, boost, learned, weekNotes, cookedTags, moodHits, meetsGoal } from './logic.js';
 
 // ---------- Zustand ----------
 const ls = { get: (k, d) => { try { return JSON.parse(localStorage.getItem('kf2.' + k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('kf2.' + k, JSON.stringify(v)); } catch { /* voll/gesperrt */ } } };
 const hr = new Date().getHours(), today = new Date().toISOString().slice(0, 10);
 const F = { who: new Set(ls.get('who', [])), meal: hr < 10 ? 'Frühstück' : hr < 15 ? 'Mittag' : 'Abend', time: ls.get('time', 45), moods: new Set(), goals: new Set(ls.get('goals', [])), prep: {}, wish: '', seed: today, show: 6, more: false, ai: ls.get('ai', []), aiBusy: false, aiErr: '', missing: new Set(), when: 0 };
-let view = 'kochen', ALL = [], CUR = new Map(), RQ = '', RT = 'alle', VT = 'immer', stale = false;
+let view = 'kochen', ALL = [], CUR = new Map(), RQ = '', RF = '', RN = 30, RT = 'alle', VT = 'immer', stale = false;
 
 const GOALS = { kalorienarm: '🔥 Kalorienarm', high_protein: '💪 High Protein', low_carb: '🥩 Low Carb', ballaststoffreich: '🌾 Ballaststoffreich', vegetarisch: '🥕 Vegetarisch', vegan: '🌱 Vegan', leicht_verdaulich: '🍵 Leicht verdaulich', vor_dem_training: '⚡ Vor dem Training', nach_dem_training: '🏋️ Nach dem Training', guenstig: '💶 Günstig', wenig_abwasch: '🧽 Wenig Abwasch', comfort_food: '🛋️ Comfort Food' };
 const MOODS = {
@@ -129,35 +129,35 @@ document.addEventListener('focusout', () => setTimeout(() => stale && refresh(),
 
 // ---------- Kochen ----------
 function results() {
+  const plan = new Set(openPlans().map(p => p.recipe.key)); // schon eingeplant: nicht nochmal vorschlagen
   const ice = iced().filter(x => !ready(x));
-  return rank({ people: people(), stock: stock(), must: must(), moods: [...F.moods], goals: [...F.goals], time: F.time >= 180 ? 999 : F.time, meal: F.meal, equipment: S.H.equipment, feedback: D.feedback, cooked: D.cooked.map(c => ({ ...c, main: (c.tags || []).find(t => t.startsWith('m:'))?.slice(2) })), recipes: ALL, seed: F.seed, prep: activePrep(), missing: [...F.missing] }).filter(x => !x.k.missing.some(m => ice.some(i => like(i.name, m)))); // Hauptzutat noch gefroren: nicht vorschlagen
+  return rank({ people: people(), stock: stock(), must: must(), moods: [...F.moods], goals: [...F.goals], time: F.time >= 180 ? 999 : F.time, meal: F.meal, equipment: S.H.equipment, feedback: D.feedback, cooked: D.cooked.map(c => ({ ...c, main: (c.tags || []).find(t => t.startsWith('m:'))?.slice(2) })), recipes: ALL.filter(r => !plan.has(r.key)), seed: F.seed, prep: activePrep(), missing: [...F.missing] }).filter(x => !x.k.missing.some(m => ice.some(i => like(i.name, m)))); // Hauptzutat noch gefroren: nicht vorschlagen
 }
 const activePrep = () => Object.fromEntries(people().map(p => [p.id, F.prep[p.id] || 0]));
 function kochenView() {
   const pend = pending(), me = mine();
-  $('#main').innerHTML = `<h1>${me ? `Hallo ${esc(me.name)}, ` : ''}was gibt’s heute?</h1>
+  $('#main').innerHTML = `<div class="hello2"><h1>Was gibt’s heute?</h1>${D.profiles.length > 1 ? `<div class="who" role="group" aria-label="Wer isst mit?">${D.profiles.map(p => `<button data-act="who" data-id="${p.id}" aria-pressed="${F.who.has(p.id)}" aria-label="${esc(p.name)}" class="av ${F.who.has(p.id) ? '' : 'off'}">${esc(p.name.charAt(0).toUpperCase())}</button>`).join('')}</div>` : ''}</div>
   <div id="notes">${probeHtml()}${ls.get('cook') ? `<button class="note" data-act="resume">👩‍🍳 <b>${esc(ls.get('cook').r.title)}</b>: weiterkochen</button>` : ''}
   ${pend.length ? `<button class="note" data-act="pend">⭐ Wie war <b>${esc(pend[0].c.title)}</b>?${pend.length > 1 ? ` (+${pend.length - 1})` : ''}</button>` : ''}
-  ${plansHtml()}${P.inbox.length ? `<button class="note" data-act="inbox">📬 <b>${esc(P.inbox[0].username)}</b> hat dir „${esc(P.inbox[0].recipe?.title)}“ geschickt${P.inbox.length > 1 ? ` (+${P.inbox.length - 1})` : ''}</button>` : ''}${P.friends.some(f => f.incoming && !f.accepted) ? '<button class="note" data-act="go" data-go="profil">👋 Du hast eine Freundschaftsanfrage.</button>' : ''}${guest() && D.cooked.length ? '<button class="note" data-act="secure">🔐 Sichere dein Konto, damit bei einem Handywechsel nichts verloren geht.</button>' : ''}${P.name && !guest() && !P.code ? '<button class="note" data-act="code">🔑 Sichere deinen Rückholcode, falls du dein Passwort vergisst.</button>' : ''}
-  ${D.staples.length < 10 ? '<button class="note" data-act="go" data-go="vorrat">🧺 Trag kurz deinen Grundvorrat ein, dann passen die Vorschläge richtig gut.</button>' : ''}</div>
-  <div class="card tight">
-  ${D.profiles.length > 1 ? `<div class="chips">${D.profiles.map(p => chip(p.name, F.who.has(p.id), 'who', { id: p.id })).join('')}</div>` : ''}
+  ${thawNotes()}${P.inbox.length ? `<button class="note" data-act="inbox">📬 <b>${esc(P.inbox[0].username)}</b> hat dir „${esc(P.inbox[0].recipe?.title)}“ geschickt${P.inbox.length > 1 ? ` (+${P.inbox.length - 1})` : ''}</button>` : ''}${P.friends.some(f => f.incoming && !f.accepted) ? '<button class="note" data-act="go" data-go="profil">👋 Du hast eine Freundschaftsanfrage.</button>' : ''}${guest() && D.cooked.length ? '<button class="note" data-act="secure">🔐 Sichere dein Konto, damit bei einem Handywechsel nichts verloren geht.</button>' : ''}${P.name && !guest() && !P.code ? '<button class="note" data-act="code">🔑 Sichere deinen Rückholcode, falls du dein Passwort vergisst.</button>' : ''}
+  ${D.staples.length < 10 ? '<button class="note" data-act="starter">🧺 <b>Was habt ihr meistens da?</b> Einmal antippen, dann passen die Vorschläge.</button>' : ''}</div>
   <div class="seg">${Object.keys(MEALS).map(m => `<button data-act="meal" data-m="${m}" class="${F.meal === m ? 'on' : ''}">${m}</button>`).join('')}</div>
-  <div class="seg">${[[0, 'Jetzt'], [4, 'In ein paar Std'], [20, 'Morgen']].map(([h, l]) => `<button data-act="when" data-h="${h}" class="${F.when === h ? 'on' : ''}">${l}</button>`).join('')}</div>${F.when && iced().length ? '<p class="muted small">❄️ Gefrorenes zählt mit, wenn die Zeit zum Auftauen reicht.</p>' : ''}
-  <label class="time" for="tr"><span>Kochzeit</span><b id="tv"></b></label><input type="range" id="tr" min="5" max="180" step="5" value="${F.time}"></div>
   <div class="hs" id="moods"></div>
-  <div id="flt"></div>
-  <div class="must"><b>Muss weg</b>${must().map(p => `<span class="chip warn">${esc(p.name)}${p.expires ? ` <small>${date(p.expires)}</small>` : ''}<button data-act="unmust" data-id="${p.id}" aria-label="${esc(p.name)} entfernen">✕</button></span>`).join('')}${chip('+ Eintragen', undefined, 'mustAdd', {}, 'ghost')}</div>
-  <button class="btn sec" data-act="week">📅 Woche planen</button>
-  <div id="res"></div>`;
+  <div class="card tight tune" id="tune" ${F.tune ? '' : 'hidden'}><div class="seg">${WHEN.map(([h, l]) => `<button data-act="when" data-h="${h}" class="${F.when === h ? 'on' : ''}">${l}</button>`).join('')}</div>${F.when && iced().length ? '<p class="muted small">❄️ Gefrorenes zählt mit, wenn die Zeit zum Auftauen reicht.</p>' : ''}
+  <label class="time" for="tr"><span>Kochzeit</span><b id="tv"></b></label><input type="range" id="tr" min="5" max="180" step="5" value="${F.time}"></div>
+  <div class="hs must"><b>Muss weg</b>${chip(must().length ? '+' : '+ Eintragen', undefined, 'mustAdd', {}, 'ghost')}${must().map(p => `<span class="chip warn">${esc(p.name)}${p.expires ? ` <small>${date(p.expires)}</small>` : ''}<button data-act="unmust" data-id="${p.id}" aria-label="${esc(p.name)} entfernen">✕</button></span>`).join('')}</div>
+  ${planStrip()}<div id="res"></div>`;
   drawMoods(); drawTime(); drawList();
   $('#tr').oninput = e => { F.time = +e.target.value; ls.set('time', F.time); drawTime(); clearTimeout(drawTime.t); drawTime.t = setTimeout(drawList, 120); };
 }
-const drawTime = () => $('#tv').textContent = F.time >= 180 ? 'egal' : `bis ${minTxt(F.time)}`;
+const WHEN = [[0, 'Jetzt'], [4, 'In ein paar Std'], [20, 'Morgen']];
+const timeTxt = () => F.time >= 180 ? 'egal' : `bis ${minTxt(F.time)}`;
+const drawTime = () => { $('#tv').textContent = timeTxt(); const c = $('[data-act=tune]'); if (c) c.textContent = tuneTxt(); };
+const tuneTxt = () => `⏱ ${WHEN.find(w => w[0] === F.when)[1]}, ${F.time >= 180 ? 'Zeit egal' : timeTxt()}`;
 function drawMoods() {
   const extra = [...F.goals].length + [...MOODS.Küche, ...MOODS.Hauptzutat].filter(m => F.moods.has(word(m))).length + Object.values(activePrep()).filter(Boolean).length;
   const x = $('#moods').scrollLeft;
-  $('#moods').innerHTML = `${chip(`⚙︎ Filter${extra ? ` · ${extra}` : ''}`, extra > 0, 'filter')}${[...MOODS.Lust, ...MOODS.Art].map(m => chip(m, F.moods.has(word(m)), 'mood', { m: word(m) })).join('')}`;
+  $('#moods').innerHTML = `${chip(tuneTxt(), F.tune || undefined, 'tune')}${chip(`⚙︎ Filter${extra ? ` · ${extra}` : ''}`, extra > 0, 'filter')}${[...MOODS.Lust, ...MOODS.Art].map(m => chip(m, F.moods.has(word(m)), 'mood', { m: word(m) })).join('')}`;
   $('#moods').scrollLeft = x;
 }
 const kcalTxt = c => !c.per.length ? '' : c.per.length > 1 ? c.per.map(p => `${esc(p.name)} ${p.kcal}`).join(' · ') + ' kcal' : `${c.per[0].kcal} kcal · ${c.per[0].protein} g Eiweiß`;
@@ -175,6 +175,12 @@ function dish(r, k, c = plate(r, people(), { ...opt(), prep: activePrep() })) {
   CUR.set(r.key, r);
   return `<button class="dish" data-act="open" data-key="${esc(r.key)}">${pic(r)}<span class="d"><b class="ttl">${esc(r.title)}</b><span class="meta">${minTxt(r.min)} · ${kcalTxt(c)}</span><span class="bd">${badges(r, k)}</span></span></button>`;
 }
+// Der beste Treffer groß, mit einem Satz, warum
+function hero(x) {
+  const { r, k } = x, c = plate(r, people(), { ...opt(), prep: activePrep() }); CUR.set(r.key, r);
+  const why = [k.uses.length ? `Verbraucht ${k.uses.join(' und ')}` : '', r.fav ? 'einer eurer Favoriten' : '', !k.missing.length ? 'alles ist da' : ''].filter(Boolean).join(', ');
+  return `<button class="dish hero" data-act="open" data-key="${esc(r.key)}" style="--h:${hue(r.title)}"><span class="stage"><i>${esc(r.emoji)}</i></span><span class="d"><b class="ttl">${esc(r.title)}</b><span class="meta">${minTxt(r.min)} · ${kcalTxt(c)}</span>${why ? `<span class="why">${esc(why.charAt(0).toUpperCase() + why.slice(1))}</span>` : ''}<span class="bd">${badges(r, { ...k, uses: [] }).replace('<span class="badge ok">alles da</span>', '')}</span></span></button>`;
+}
 function drawList() {
   const el = $('#res'); if (!el) return;
   const l = results(), ps = people();
@@ -182,9 +188,9 @@ function drawList() {
   const n = l.filter(x => !x.k.missing.length).length;
   const wk = weekNotes(D.cooked)[0];
   el.innerHTML = `${aiL.length ? `<div class="hd"><h2>Neue Ideen</h2><button class="link" data-act="aiClear">Ausblenden</button></div>${aiL.map(x => dish(x.r, x.k)).join('')}` : ''}
-  <div class="hd"><h2>${l.length ? (F.when === 20 ? 'Passt morgen' : 'Passt heute') : 'Nichts gefunden'}</h2>${l.length > 3 ? '<button class="link" data-act="shuffle">🎲 Mischen</button>' : ''}</div>
+  <div class="hd"><h2>${l.length ? (F.when === 20 ? 'Für morgen' : people().length > 1 ? 'Für euch' : 'Für dich') : 'Nichts gefunden'}</h2><span class="acts">${openPlans().length ? '' : '<button class="link" data-act="week">📅 Woche planen</button>'}${l.length > 3 ? '<button class="link" data-act="shuffle" aria-label="Vorschläge mischen">🎲</button>' : ''}</span></div>
   ${l.length ? `<p class="muted small lead">${n ? `${n} Gericht${n > 1 ? 'e' : ''}, für die alles da ist.` : 'Für diese Auswahl fehlt überall eine Kleinigkeit.'}${wk ? ' ' + esc(wk) : ''}</p>` : `<div class="card"><p>Mit dieser Auswahl passt kein Gericht aus dem Kochbuch. Nimm einen Filter weg, gib mehr Zeit oder frag die KI.</p><button class="btn sec" data-act="clear">Filter zurücksetzen</button></div>`}
-  ${l.slice(0, F.show).map(x => dish(x.r, x.k)).join('')}
+  ${l.slice(0, F.show).map((x, i) => i ? dish(x.r, x.k) : hero(x)).join('')}
   ${l.length > F.show ? `<button class="btn sec" data-act="moreRes">Mehr zeigen (${l.length - F.show})</button>` : ''}
   <div class="card ai"><h2>✨ Lust auf was Neues?</h2><p class="muted small">Die KI erfindet zwei Gerichte passend zu Vorrat und Auswahl oben. Dauert etwa 30 Sekunden.</p>
   <input id="wish" placeholder="Wunsch, z. B. was mit Kartoffeln und Hack" value="${esc(F.wish)}" ${F.aiBusy ? 'disabled' : ''}>
@@ -201,6 +207,7 @@ Object.assign(ACT, {
   goal: d => { tog(F.goals, d.k); ls.set('goals', [...F.goals]); again(); filterSheet(); },
   prep: d => { F.prep[d.id] = +d.d; again(); filterSheet(); },
   filter: () => filterSheet(),
+  tune: () => { F.tune = !F.tune; $('#tune').hidden = !F.tune; drawMoods(); },
   clear: () => { F.moods.clear(); F.goals.clear(); F.prep = {}; F.missing.clear(); F.time = Math.max(F.time, 45); F.when = 0; ls.set('goals', []); close(); render(); },
   moreRes: () => { F.show += 10; drawList(); },
   shuffle: () => { F.seed = Math.random().toString(36); F.show = 6; drawList(); },
@@ -289,10 +296,10 @@ function recipeSheet(r, keep) {
   sheet(`<div class="top">${pic(r, true)}<h2>${esc(r.title)}</h2><p class="meta">${minTxt(r.min)}${r.keep ? ` · hält ${r.keep} Tag${r.keep > 1 ? 'e' : ''}` : ''}${r.last ? ` · zuletzt ${date(r.last)}` : ''}</p><div class="bd">${badges(r, k)}</div>${r.why ? `<p class="muted">${esc(r.why)}</p>` : ''}
   <div class="rate">${[['up', '👍', 'Mag ich'], ['down', '👎', 'Nicht so meins'], ['star', '⭐', 'Favorit']].map(([x, e, t]) => `<button data-act="rate" data-v="${x}" class="${v === x ? 'on' : ''}" aria-label="${t}">${e}<small>${t}</small></button>`).join('')}</div></div>
   <div class="card tight">${c.per.map(p => `<div class="per"><div><b>${esc(p.name)}</b><span>${c.per.length > 1 || p.days > 1 ? `${Math.round(p.share * 100)} % · ` : ''}ca. ${p.grams} g${p.days > 1 ? ` × ${p.days} Portionen` : ''}</span></div>${bar('kcal', p.kcal, p.target.kcal, '')}${bar('Eiweiß', p.protein, p.target.protein, ' g')}<div class="muted small">Fett ${p.fat} g · KH ${p.carbs} g · Ballaststoffe ${p.fiber} g</div></div>`).join('')}${tips.map(t => `<p class="tip">${t}</p>`).join('')}</div>
-  <h3>Zutaten</h3>${hints.length ? `<p class="small muted">${hints.join(' · ')}</p>` : ''}
+  <h3>Zutaten${c.per.length > 1 ? ` für ${esc(c.per.map(p => p.name).join(' und '))} zusammen` : ''}</h3>${hints.length ? `<p class="small muted">${hints.join(' · ')}</p>` : ''}
   <ul class="ing" id="ings">${c.ings.map(i => `<li><button data-act="gone" data-n="${esc(i.name)}" class="${i.miss ? 'miss' : ''}">${ingRow(i)}<em>${i.miss ? 'fehlt' : 'nicht da?'}</em></button></li>`).join('')}<li class="muted small">dazu Salz und Pfeffer</li></ul>
   <div id="gonebox"></div>
-  <h3>Zubereitung</h3><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
+  <h3>Zubereitung</h3><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>${doneHint(r.ings.map(i => i.name)) ? `<p class="note">🌡️ ${doneHint(r.ings.map(i => i.name))}</p>` : ''}
   <p class="muted small">Nährwerte berechnet aus Rohmengen (BLS und Standardwerte), ohne Gewähr.${allergy(ps) ? ' Bei Allergien bitte immer die Packungen prüfen.' : ''}</p>
   <div class="row two"><button class="btn sec" data-act="plan">📅 Einplanen</button><button class="btn sec" data-act="send">📤 Teilen</button></div>
   <button class="btn sec" data-act="tweak">✨ Rezept anpassen lassen</button>${r.src === 'eigen' ? '<button class="btn sec" data-act="rmRec">Rezept löschen</button>' : ''}
@@ -332,15 +339,17 @@ const wake = async () => { try { lock = await navigator.wakeLock?.request('scree
 document.addEventListener('visibilitychange', () => { if (!document.hidden && tick) wake(); });
 function cookMode() {
   const C = ls.get('cook'); if (!C) return render();
+  const SI = stepIngs(C.r.steps, C.ings.map(i => i.name)), hot = C.r.steps.reduce((a, s, i) => /brat|back|gar|köchel|zieh|schmor|grill/i.test(s) ? i : a, C.r.steps.length - 1);
   const n = C.r.steps.length, save = () => ls.set('cook', C);
   const timers = () => C.timers.map((t, x) => { const s = Math.max(0, Math.round((t.end - Date.now()) / 1000)); return `<button class="note timer ${s ? '' : 'ring'}" data-act="tOff" data-x="${x}">⏲ ${esc(t.l)} <b>${s ? fmt(s) : 'fertig!'}</b><small>${s ? 'abbrechen' : 'OK'}</small></button>`; }).join('');
   const draw = () => {
-    const step = C.r.steps[C.i], used = inStep(step, C.ings.map(i => i.name));
+    const step = C.r.steps[C.i], used = SI[C.i], done = C.i === hot ? doneHint(C.ings.map(i => i.name)) : '';
     const mins = [...new Set([...step.matchAll(/(\d+)(?:\s*(?:[–-]|bis)\s*(\d+))?\s*Min/gi)].map(m => +(m[2] || m[1])))];
     sheet(`<div class="cook"><div class="dots">${C.r.steps.map((_, x) => `<i class="${x <= C.i ? 'on' : ''}"></i>`).join('')}</div><p class="muted small">${esc(C.r.title)} · Schritt ${C.i + 1} von ${n}</p>
     <p class="step">${esc(step)}</p>
-    ${used.length ? `<ul class="ing mini">${C.ings.filter(i => used.includes(i.name)).map(i => `<li>${ingRow(i)}</li>`).join('')}</ul>` : ''}
+    ${used.length ? `<ul class="ing mini">${C.ings.filter(i => used.includes(i.name)).map(i => `<li>${ingRow(i)}</li>`).join('')}</ul>` : ''}${done ? `<p class="note">🌡️ ${done}</p>` : ''}
     <div class="chips">${mins.map(m => chip(`⏲ ${m} Min starten`, undefined, 'tOn', { m })).join('')}</div><div id="tm">${timers()}</div>
+    ${C.i < n - 1 ? `<p class="next"><b>Danach:</b> ${esc(C.r.steps[C.i + 1])}</p>` : ''}
     <details><summary>Alle Zutaten</summary><ul class="ing mini">${C.ings.map(i => `<li>${ingRow(i)}</li>`).join('')}</ul></details>
     <div class="foot"><button class="btn sec" data-act="sPrev" ${C.i ? '' : 'disabled'}>Zurück</button><button class="btn" data-act="sNext">${C.i < n - 1 ? 'Weiter' : 'Fertig gekocht ✓'}</button></div></div>`, { full: true, onClose: stop });
   };
@@ -363,7 +372,7 @@ async function cookedIt(r, per) {
   const k = check(r, stockIndex(stock()), people(), must()), ings = (k.ings.length ? k.ings : r.ings);
   const [row] = await add('cooked', { recipe_id: id, title: r.title, profile_ids: per.map(p => p.id), portions: Object.fromEntries(per.map(p => [p.id, { kcal: p.kcal, protein: p.protein, days: p.days }])), tags: cookedTags(r) });
   ls.set('cook', null); F.missing.clear(); F.ai = F.ai.filter(x => x.key !== r.key); ls.set('ai', F.ai);
-  for (const p of D.plans.filter(p => p.recipe.key === r.key)) await del('plans', p.id);
+  const pl = openPlans().find(p => p.recipe.key === r.key); if (pl) await del('plans', pl.id);
   await load('recipes', 'cooked', 'plans');
   const used = D.pantry.filter(p => ings.some(i => same(i.name, p.name)));
   const nd = new Set(), up = new Set();
@@ -453,21 +462,25 @@ ACT.probe = async d => { if (d.v) { const p = D.profiles.find(x => x.id === d.pi
 // ---------- Rezepte ----------
 function rezepteView() {
   $('#main').innerHTML = `<h1>Rezepte</h1><div class="row"><input id="fs" type="search" placeholder="Gericht oder Zutat suchen" value="${esc(RQ)}"><button class="btn small" data-act="imp">+ Eigenes</button></div>
-  <div class="seg" style="margin-top:12px">${[['alle', 'Alle'], ['fav', 'Favoriten'], ['eigen', 'Eigene'], ['log', 'Verlauf']].map(([k, l]) => `<button data-act="rt" data-k="${k}" class="${RT === k ? 'on' : ''}">${l}</button>`).join('')}</div><div id="rl"></div>`;
-  $('#fs').oninput = e => { RQ = e.target.value; if (RT === 'log') RT = 'alle'; drawRecipes(); };
+  <div class="seg" style="margin-top:12px">${[['alle', 'Alle'], ['fav', 'Favoriten'], ['eigen', 'Eigene'], ['log', 'Verlauf']].map(([k, l]) => `<button data-act="rt" data-k="${k}" class="${RT === k ? 'on' : ''}">${l}</button>`).join('')}</div><div class="hs" id="rf"></div><div id="rl"></div>`;
+  $('#fs').oninput = e => { RQ = e.target.value; RN = 30; if (RT === 'log') RT = 'alle'; drawRecipes(); };
   drawRecipes();
 }
 function drawRecipes() {
-  const el = $('#rl');
+  const el = $('#rl'), sx = $('#rf').scrollLeft;
+  $('#rf').hidden = RT !== 'alle'; $('#rf').innerHTML = [...Object.keys(RCAT), ...[...MOODS.Art, ...MOODS.Küche]].map(c => chip(c, RF === c, 'rf', { c })).join(''); $('#rf').scrollLeft = sx;
   if (RT === 'log') { el.innerHTML = D.cooked.slice(0, 40).map(c => `<div class="item"><button class="link" data-act="openId" data-id="${c.recipe_id || ''}">${esc(c.title)}</button><span class="muted small">${date(c.cooked_at)}</span><button class="x" data-act="rmCook" data-id="${c.id}" aria-label="Eintrag löschen">✕</button></div>`).join('') || empty('Noch nichts gekocht.', 'Nach dem Kochen erscheint hier euer Verlauf.'); return; }
   const w = RQ.toLowerCase().trim().split(/\s+/).filter(Boolean), st = stockIndex(stock()), ps = people();
-  const l = ALL.filter(r => (RT === 'fav' ? r.fav : RT === 'eigen' ? r.src !== 'buch' : true) && w.every(x => (r.title + ' ' + r.ings.map(i => i.name).join(' ') + ' ' + r.tags.join(' ')).toLowerCase().includes(x)));
-  el.innerHTML = (RT === 'alle' ? `<p class="muted small lead">${l.length} Gerichte</p>` : '') + (l.sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || a.title.localeCompare(b.title, 'de')).map(r => { const k = check(r, st, ps, must()); return dish(r, k.bad ? { ...k, missing: [], uses: [] } : k).replace('<span class="badge ok">alles da</span>', k.bad ? `<span class="badge miss">enthält ${esc(k.bad)}</span>` : '<span class="badge ok">alles da</span>'); }).join('')
+  const cat = RT !== 'alle' || !RF ? () => true : RCAT[RF] || (r => moodHits(r, [word(RF)]) > 0);
+  const l = ALL.filter(r => cat(r) && (RT === 'fav' ? r.fav : RT === 'eigen' ? r.src !== 'buch' : true) && w.every(x => (r.title + ' ' + r.ings.map(i => i.name).join(' ') + ' ' + r.tags.join(' ')).toLowerCase().includes(x)));
+  el.innerHTML = (RT === 'alle' && !RF ? `<p class="muted small lead">${l.length} Gerichte. Zuerst, was ihr mit eurem Vorrat kochen könnt.</p>` : '') + (l.map(r => ({ r, k: check(r, st, ps, must()) })).filter(x => RF !== '✓ Alles da' || RT !== 'alle' || (!x.k.bad && !x.k.missing.length)).sort((a, b) => (b.r.fav ? 1 : 0) - (a.r.fav ? 1 : 0) || (a.k.bad ? 1 : 0) - (b.k.bad ? 1 : 0) || a.k.missing.length - b.k.missing.length || a.r.title.localeCompare(b.r.title, 'de')).map((x, i, all) => { if (i > RN) return ''; if (i === RN) return `<button class="btn sec" data-act="rMore">Mehr zeigen (${all.length - RN})</button>`; const { r, k } = x; return dish(r, k.bad ? { ...k, missing: [], uses: [] } : k).replace('<span class="badge ok">alles da</span>', k.bad ? `<span class="badge miss">enthält ${esc(k.bad)}</span>` : '<span class="badge ok">alles da</span>'); }).join('')
     || (RT === 'fav' ? empty('Noch keine Favoriten.', 'Tippe bei einem Gericht auf ⭐. Favoriten kommen öfter, wenn alles da ist.') : RT === 'eigen' ? empty('Noch keine eigenen Rezepte.', 'Füge euer Lieblingsrezept als Text, Link oder Foto hinzu.') : empty('Nichts gefunden.', 'Versuch es mit einem anderen Wort.')));
 }
+const RCAT = { '✓ Alles da': () => true, '⏱ bis 20 Min': r => r.min <= 20, '🥕 Vegetarisch': r => meetsGoal(r, 'vegetarisch'), '💪 High Protein': r => meetsGoal(r, 'high_protein'), '🥩 Low Carb': r => meetsGoal(r, 'low_carb') };
 const empty = (a, b) => `<div class="card center"><p><b>${a}</b></p><p class="muted">${b}</p></div>`;
 Object.assign(ACT, {
-  rt: d => { RT = d.k; if (RT === 'log') RQ = ''; render(); }, imp: () => importSheet(),
+  rf: d => { RF = RF === d.c ? '' : d.c; RN = 30; drawRecipes(); }, rMore: () => { RN += 40; drawRecipes(); },
+  rt: d => { RT = d.k; RN = 30; if (RT === 'log') RQ = ''; render(); }, imp: () => importSheet(),
   openId: d => { const row = D.recipes.find(x => x.id === d.id), r = ALL.find(x => x.id === d.id) || (row && fromDb(row)); r ? recipeSheet(r) : toast('Dieses Rezept gibt es nicht mehr.'); },
   rmCook: async d => { if (!confirm('Eintrag aus dem Verlauf löschen?')) return; const c = D.cooked.find(x => x.id === d.id); await del('cooked', d.id); const rest = D.cooked.find(x => x.recipe_id === c.recipe_id && x.id !== c.id); if (c.recipe_id) await upd('recipes', c.recipe_id, { last_cooked_at: rest?.cooked_at || null }); await load('cooked', 'recipes', 'feedback'); render(); },
 });
@@ -487,6 +500,17 @@ async function importSheet() {
     } finally { if (b.isConnected) { b.disabled = false; b.textContent = 'Nochmal einlesen'; } }
   };
 }
+
+// ---------- Startvorrat: einmal antippen statt alles eintragen ----------
+const START = { 'Beilagen': ['Nudeln', 'Reis', 'Kartoffeln', 'Mehl', 'Haferflocken', 'Vollkornbrot', 'Toast', 'Wraps'], 'Gemüse & Obst': ['Zwiebeln', 'Knoblauch', 'Karotten', 'Paprika', 'Tomaten', 'Gurke', 'Zucchini', 'Champignons', 'TK-Spinat', 'TK-Gemüse', 'Äpfel', 'Bananen', 'Zitronen'], 'Kühlschrank': ['Eier', 'Milch', 'Butter', 'Käse gerieben', 'Sahne', 'Naturjoghurt', 'Magerquark', 'Frischkäse', 'Parmesan', 'Feta', 'Mozzarella', 'Schinken'], 'Fleisch, Fisch & Co.': ['Hackfleisch', 'Hähnchenbrust', 'Speck', 'Lachs', 'Tofu'], 'Dosen & Gläser': ['Passierte Tomaten', 'Dosentomaten', 'Tomatenmark', 'Mais', 'Kidneybohnen', 'Kichererbsen', 'Rote Linsen', 'Thunfisch Dose', 'Kokosmilch'], 'Würzen': ['Brühe', 'Senf', 'Sojasoße', 'Honig', 'Paprikapulver', 'Oregano', 'Curry', 'Kreuzkümmel', 'Petersilie'] };
+const START_ON = ['Nudeln', 'Reis', 'Kartoffeln', 'Mehl', 'Zwiebeln', 'Knoblauch', 'Eier', 'Milch', 'Butter', 'Käse gerieben', 'Passierte Tomaten', 'Tomatenmark', 'Brühe', 'Senf', 'Paprikapulver', 'Oregano'];
+ACT.starter = () => {
+  const has = n => D.staples.some(s => same(s.name, n)), on = new Set(START_ON.filter(n => !has(n)));
+  const btn = () => { const b = $('[data-act=stOk]'); b.textContent = on.size ? `${on.size} übernehmen` : 'Nichts ausgewählt'; b.disabled = !on.size; };
+  sheet(`<h2>Was habt ihr immer da?</h2><p class="muted small">Das Übliche ist schon markiert. Später jederzeit änderbar.</p>${Object.entries(START).map(([g, l]) => { const r = l.filter(n => !has(n)); return r.length ? `<h3>${g}</h3><div class="chips">${r.map(n => chip(n, on.has(n), 'st', { n })).join('')}</div>` : ''; }).join('')}<div class="foot"><button class="btn sec" data-act="close">Später</button><button class="btn" data-act="stOk"></button></div>`); btn();
+  ACT.st = (d, b) => { tog(on, d.n); b.classList.toggle('on'); b.setAttribute('aria-pressed', on.has(d.n)); btn(); };
+  ACT.stOk = async () => { const n = on.size; await addStaples([...on], 'immer'); close(); render(); toast(`${n} Sachen im Vorrat`); };
+};
 
 // ---------- Vorrat ----------
 const VTARGET = { immer: 'Immer da', meistens: 'Meistens da', da: 'Gerade da', weg: 'Muss weg', eis: '❄️ Gefroren' };
@@ -543,7 +567,7 @@ function profilView() {
   <h3>Mitbewohner einladen</h3><p class="muted small">Nur für Leute, mit denen du zusammen wohnst oder kochst: Sie sehen und ändern Vorrat und Profile dieser Küche. Freunde fügst du unten hinzu.</p><div class="row"><input readonly value="${esc(S.H.invite_code)}" aria-label="Einladungscode"><button class="btn small sec" data-act="copy">Teilen</button></div></div>
   <h2>Freunde</h2><div class="card" id="fr"></div>
   ${plusHtml()}<h2>KI</h2><div class="card"><p class="muted small">Das Kochbuch ist immer kostenlos. Die KI läuft nur bei neuen Ideen, Anpassungen und beim Einlesen.</p>${S.H.plan !== 'betreiber' ? `<p class="small">${!A.on ? '5 KI-Anfragen pro Tag sind frei.' : A.plus ? 'Bis zu 10 KI-Anfragen pro Tag.' : 'Die KI gehört zu Kochfeld Plus.'}</p>` : `<div class="chips">${Object.entries(AIM).map(([k, v]) => chip(v[0], S.H.ai_model === k, 'aim', { k })).join('')}</div><p class="small muted">${esc(AIM[S.H.ai_model]?.[1] || '')}</p>`}<p id="aic" class="small"></p></div>
-  <h2>Konto</h2><div class="card"><p class="small muted">${guest() ? 'Ohne Konto' : P.name ? `@${esc(P.name)}` : ''}${/@kochfeld\.gabrieleder/.test(S.me.email) ? '' : ` ${esc(S.me.email || '')}`}</p>${guest() ? '<button class="btn sec" data-act="secure">Konto sichern</button>' : P.name ? '<button class="btn sec" data-act="code">Neuer Rückholcode</button>' : ''}${guest() ? '' : '<button class="btn sec" data-act="pw">Passwort ändern</button>'}<button class="btn sec" data-act="out">Abmelden</button><button class="link" data-act="delAcc">Konto löschen</button></div>
+  <h2>Konto</h2><div class="card"><p class="small muted">${guest() ? 'Ohne Konto' : P.name ? `@${esc(P.name)}` : ''}${/@kochfeld\.gabrieleder/.test(S.me.email) ? '' : ` ${esc(S.me.email || '')}`}</p>${guest() ? '<button class="li" data-act="secure">Konto sichern</button>' : P.name ? '<button class="li" data-act="code">Neuer Rückholcode</button>' : ''}${guest() ? '' : '<button class="li" data-act="pw">Passwort ändern</button>'}<button class="li" data-act="out">Abmelden</button><button class="li red" data-act="delAcc">Konto löschen</button></div>
   <p class="muted small center">Nährwerte: Bundeslebensmittelschlüssel (BLS) 4.0, Max Rubner-Institut, CC BY 4.0, ergänzt um übliche Standardwerte. Keine medizinische Beratung.</p>${legalLinks()}`;
   drawFriends(); loadSocial().then(() => { if (!typing()) drawFriends(); }).catch(() => {});
   $('#hn').onchange = async e => { try { const name = e.target.value.trim() || 'Unsere Küche'; await upd('households', S.H.id, { name }); S.H.name = name; toast('Gespeichert'); } catch (x) { fail(x); } };
@@ -578,7 +602,7 @@ function editProfile(p, first = false) {
   $('#pf').onsubmit = async e => {
     e.preventDefault(); const btn = e.submitter; if (btn) btn.disabled = true;
     const sat = +$('#f_sat').value, row = { name: $('#f_name').value.trim(), sex: $('#f_sex').value, birth_year: +$('#f_by').value, height_cm: +$('#f_h').value, weight_kg: +$('#f_w').value, activity: +$('#f_act').value, goal: $('#f_goal').value, style: $('#f_style').value, protein_per_kg: +$('#f_pk').value, meal_share: +$('#f_ms').value, satiety: p && near(p.satiety, [0.85, 1, 1.15, 1.3]) === sat ? p.satiety : sat, intolerances: list($('#f_int').value), dislikes: list($('#f_dis').value), likes: list($('#f_lik').value), notes: $('#f_nt').value.trim() };
-    try { if ($('#f_ok')) await agree('gesundheit'); if (p) await upd('profiles', p.id, row); else { const [r] = await add('profiles', { ...row, user_id: first ? S.me.id : null }); F.who.add(r.id); ls.set('who', [...F.who]); } await load('profiles'); close(); render(); } catch (x) { fail(x); if (btn) btn.disabled = false; }
+    try { if ($('#f_ok')) await agree('gesundheit'); if (p) await upd('profiles', p.id, row); else { const [r] = await add('profiles', { ...row, user_id: first ? S.me.id : null }); F.who.add(r.id); ls.set('who', [...F.who]); } await load('profiles'); close(); render(); if (first && D.staples.length < 10) ACT.starter(); } catch (x) { fail(x); if (btn) btn.disabled = false; }
   };
   ACT.delP = async () => { if (!confirm(`${p.name} wirklich löschen? Bewertungen gehen verloren.`)) return; await del('profiles', p.id); F.who.delete(p.id); await load('profiles', 'feedback'); close(); render(); };
 }
@@ -599,9 +623,10 @@ function thawTip(t, at) {
 const thawAt = (t, at) => new Date(new Date(at) - ((new Date(at) - Date.now()) / 36e5 >= 14 ? 20 : t.h) * 36e5);
 const planReminders = ask => syncReminders('plan', openPlans().flatMap(p => p.thaw.filter(t => !t.done && (new Date(p.eat_at) - Date.now()) / 36e5 >= t.h).map(t => ({ key: `plan${p.id}${t.name}`, title: `❄️ ${t.name} auftauen`, body: `Für ${p.recipe.title}, ${dayTxt(p.eat_at)} ${p.meal}`, at: thawAt(t, p.eat_at) }))), ask);
 const openPlans = () => D.plans.filter(p => Date.now() - new Date(p.eat_at) < 12 * 36e5).sort((a, b) => new Date(a.eat_at) - new Date(b.eat_at));
-const plansHtml = () => { const l = openPlans(); return l.slice(0, 2).map(planRow).join('') + (l.length > 2 ? `<button class="note" data-act="planAll">🗓️ ${l.length - 2} weitere${l.length === 3 ? 's Gericht' : ' Gerichte'} geplant</button>` : ''); };
-ACT.planAll = () => sheet(`<h2>Euer Plan</h2>${openPlans().map(planRow).join('')}`);
-const planRow = p => { const t = p.thaw.filter(x => !x.done); return `<button class="note" data-act="planOpen" data-id="${p.id}">📅 <b>${dayTxt(p.eat_at)}, ${esc(p.meal)}:</b> ${esc(p.recipe.title)}${t.length ? `<br>❄️ Auftauen: ${esc(t.map(x => x.name).join(', '))}` : ''}</button>`; };
+const plansHead = p => `${dayTxt(p.eat_at)}${p.meal === 'Abend' ? '' : `, ${esc(p.meal)}`}`;
+const planStrip = () => { const l = openPlans(); return l.length ? `<div class="hd"><h2>Geplant</h2><button class="link" data-act="week">📅 Woche planen</button></div><div class="hs plans">${l.map(p => `<button class="plan" data-act="planOpen" data-id="${p.id}"><i>${esc(p.recipe.emoji)}</i><span><small>${plansHead(p)}${p.thaw.some(t => !t.done) ? ' ❄️' : ''}</small><b>${esc(p.recipe.title)}</b></span></button>`).join('')}</div>` : ''; };
+// Hinweis erst, wenn es in den nächsten 12 Stunden raus muss
+const thawNotes = () => openPlans().flatMap(p => p.thaw.filter(t => !t.done && thawAt(t, p.eat_at) - Date.now() < 12 * 36e5).map(t => `<button class="note ice" data-act="planOpen" data-id="${p.id}">❄️ <b>${esc(t.name)} auftauen</b> für ${esc(p.recipe.title)} (${plansHead(p)})</button>`)).join('');
 // Aufgetaut: kommt zu „Muss weg“. „Immer da“ bleibt gefroren stehen, dort liegt ja meist noch mehr.
 async function thawOut(name) {
   const p = D.pantry.find(x => x.frozen && same(x.name, name)), row = { name: thawedName(name), frozen: false, must_go: true, expires: new Date(Date.now() + 864e5).toISOString().slice(0, 10) };

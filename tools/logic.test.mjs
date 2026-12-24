@@ -63,3 +63,17 @@ test('Bewertungen und Verlauf wirken', () => {
 test('Speichern und Laden ist verlustfrei', () => { const r = BOOK[3], b = fromDb({ ...toDb(r), id: '1' }); assert.ok(Math.abs(totals(b.ings).kcal - totals(r.ings).kcal) < 2); });
 test('Import wird auf eine Portion umgerechnet', () => { const r = normalize({ title: 'X', servings: 4, steps: ['a'], ingredients: [{ name: 'Hackfleisch gemischt', grams: 500 }, { name: 'Fantasiewurzel', grams: 100, n100: '50/1/0/10' }] }, null, 'eigen'); assert.equal(r.ings[0].g, 125); assert.equal(r.ings[1].n[0], 50); });
 test('Eiweiß-Tipp und Sättigung', () => { assert.ok(boost({ target: { protein: 80 }, protein: 50 }, ['Magerquark'], G)); assert.equal(boost({ target: { protein: 60 }, protein: 55 }, ['Magerquark'], G), null); assert.equal(nextSatiety(1.3, -1), 1.39); });
+
+test('Kochmodus: jede Zutat taucht in genau einem passenden Schritt oder dort auf, wo sie genannt wird', async () => {
+  const { stepIngs } = await import('../public/js/foods.js'), { BOOK } = await import('../public/js/logic.js');
+  for (const r of BOOK) { const n = r.ings.map(i => i.name), s = stepIngs(r.steps, n).flat(); for (const x of n) assert.ok(s.includes(x), `${r.title}: ${x}`); }
+});
+test('Garhinweis bei Geflügel und Hack, sonst nicht', async () => {
+  const { doneHint } = await import('../public/js/foods.js');
+  assert.match(doneHint(['Hähnchenbrust', 'Reis']), /Geflügel/); assert.match(doneHint(['Rinderhack']), /Hackfleisch/); assert.equal(doneHint(['Lachs', 'Nudeln']), '');
+});
+test('Kochbuch deckt auch die kleinen Wünsche ab', async () => {
+  const { BOOK, meetsGoal } = await import('../public/js/logic.js'), M = BOOK.filter(r => !r.tags.includes('fr') && !r.tags.includes('sn'));
+  for (const [g, n] of [['low_carb', 25], ['vegan', 22], ['leicht_verdaulich', 10]]) assert.ok(M.filter(r => meetsGoal(r, g)).length >= n, g);
+  assert.ok(M.filter(r => r.min <= 15).length >= 22, 'schnelle Gerichte');
+});

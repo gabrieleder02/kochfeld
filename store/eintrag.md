@@ -8,7 +8,7 @@
 Was koche ich heute? Kochfeld kennt deinen Vorrat und sagt es dir.
 
 - Gerichte aus dem, was da ist, was weg muss, kommt zuerst dran
-- 250 Gerichte, auch ohne KI
+- 286 Gerichte, auch ohne KI
 - Portionen für jede Person: einer will Muskeln aufbauen, der andere abnehmen, beide essen dasselbe
 - Lernt mit, wie satt ihr wirklich werdet
 - Zeit, Lust und Ziel einstellen, fertig

@@ -129,3 +129,15 @@ const stemRe = w => new RegExp('(^|[^a-zäöüß])' + w.replace(/[.*+?^${}()|[\]
 export function inStep(step, names) {
   return names.filter(n => { const f = canon(n); return [n.replace(/^TK-/, ''), ...(KURZ[n] || []), ...(f ? f.alias.filter(a => a.length > 3) : [])].some(w => stemRe(w).test(step)); });
 }
+// Zutaten je Schritt für den Kochmodus. Was kein Schritt beim Namen nennt („Gemüse grob schneiden“), kommt zum ersten passenden Schritt.
+export function stepIngs(steps, names) {
+  const out = steps.map(s => inStep(s, names)), all = new Set(out.flat());
+  for (const n of names) if (!all.has(n)) {
+    const c = canon(n)?.cat, re = c === 'gemuese' || c === 'obst' ? /gemüse|salat|zutaten|beleg|füllen|alles/i : /gewürz|würzen|zutaten|soße|beleg|alles|abschmecken/i;
+    const i = steps.findIndex(s => re.test(s)); out[i < 0 ? 0 : i].push(n);
+  }
+  return out;
+}
+// Woran man erkennt, dass Geflügel oder Hack durch ist
+const RAW = [[/hähnchen|huhn|pute/i, 'Geflügel', 'das Fleisch innen nicht mehr rosa ist und klarer Saft austritt'], [/hack/i, 'Hackfleisch', 'es innen nirgends mehr rosa ist']];
+export const doneHint = names => RAW.filter(([re]) => names.some(n => re.test(n))).map(([, n, t]) => `${n} ist durch, wenn ${t} (mindestens 70 °C im Kern).`).join(' ');

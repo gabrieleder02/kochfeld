@@ -5,23 +5,25 @@ export const list = s => s.split(/[,\n]/).map(x => x.trim()).filter(Boolean);
 export const chip = (label, on, act, data = {}, cls = '') => `<button type="button" class="chip ${on ? 'on' : ''} ${cls}" ${on === undefined ? '' : `aria-pressed="${!!on}"`} data-act="${act}" ${Object.entries(data).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')}>${esc(label)}</button>`;
 
 export const toast = (t, ms = 2800) => { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, ms); };
-const ERR = [[/invalid login/i, 'Nutzername oder Passwort stimmt nicht.'], [/already registered|database error saving/i, 'Dieser Nutzername ist schon vergeben.'], [/password should be/i, 'Das Passwort braucht mindestens 6 Zeichen.'], [/validate email|invalid.*email/i, 'Bitte eine gültige E-Mail eingeben.'], [/signups? not allowed|disabled/i, 'Neue Registrierungen sind gerade gesperrt.'], [/failed to fetch|network|load failed|failed to send/i, 'Keine Verbindung. Bitte Internet prüfen.'], [/jwt|not authenticated/i, 'Sitzung abgelaufen. Bitte neu anmelden.'], [/overloaded|rate limit|529|429/i, 'Die KI ist gerade überlastet. Bitte gleich nochmal versuchen.']];
+const ERR = [[/invalid login/i, 'Nutzername oder Passwort stimmt nicht.'], [/already registered|database error saving/i, 'Dieser Nutzername ist vergeben oder nicht erlaubt.'], [/password should be/i, 'Das Passwort braucht mindestens 8 Zeichen.'], [/validate email|invalid.*email/i, 'Bitte eine gültige E-Mail eingeben.'], [/signups? not allowed|disabled/i, 'Neue Registrierungen sind gerade gesperrt.'], [/failed to fetch|network|load failed|failed to send/i, 'Keine Verbindung. Bitte Internet prüfen.'], [/jwt|not authenticated/i, 'Sitzung abgelaufen. Bitte neu anmelden.'], [/overloaded|rate limit|529|429/i, 'Die KI ist gerade überlastet. Bitte gleich nochmal versuchen.']];
 export const message = e => { const m = e?.message || String(e); return ERR.find(([r]) => r.test(m))?.[1] || m; };
 export const fail = e => { console.warn(e); toast(message(e), 4000); };
 
-let onClose = null;
+let onClose = null, back = null;
 export const isOpen = () => !$('#sheet').hidden;
 export function sheet(html, opt = {}) {
   const box = $('#sheet .sheet-in');
   box.innerHTML = `${opt.lock ? '' : '<button type="button" class="sheet-x" data-act="close" aria-label="Schließen">✕</button>'}${html}`;
   if (!isOpen() && !history.state?.sheet) history.pushState({ sheet: 1 }, '');
-  $('#sheet').hidden = false; $('#sheet').classList.toggle('full', !!opt.full); document.body.classList.add('lock');
+  if (!isOpen()) back = document.activeElement;
+  $('#sheet').hidden = false; $('#main').inert = $('#nav').inert = true; $('#sheet').classList.toggle('full', !!opt.full); document.body.classList.add('lock');
   if (!opt.keep) box.scrollTop = 0;
   onClose = opt.onClose || null;
+  if (!box.contains(document.activeElement)) box.focus({ preventScroll: true }); // Bildschirmleser und Tastatur ins Fenster holen
 }
 export function close() {
   if (!isOpen()) return;
-  $('#sheet').hidden = true; document.body.classList.remove('lock');
+  $('#sheet').hidden = true; $('#main').inert = $('#nav').inert = false; if (back?.isConnected) back.focus({ preventScroll: true }); document.body.classList.remove('lock');
   const f = onClose; onClose = null; f?.(); document.dispatchEvent(new Event('sheet-closed'));
 }
 addEventListener('popstate', close);
