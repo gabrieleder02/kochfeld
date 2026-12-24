@@ -1,5 +1,5 @@
 // Offline-Hülle: erst Netz, sonst Cache. Nach Änderungen an der Dateiliste V erhöhen.
-const V = 'kochfeld-v18';
+const V = 'kochfeld-v19';
 const FILES = ['./', 'css/app.css', 'js/bundle.js', 'vendor/supabase.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'fonts/fraunces-700.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
