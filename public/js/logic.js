@@ -13,7 +13,9 @@ export function mealTarget(p, o = {}) {
   const bmr = 10 * p.weight_kg + 6.25 * p.height_cm - 5 * (YEAR - p.birth_year) + (p.sex === 'w' ? -161 : 5);
   const s = p.satiety || 1, share = MEALS[o.meal] ?? p.meal_share, genuss = p.style === 'genuss';
   const kf = o.lowcal ? (genuss ? 0.9 : 0.75) : 1, pf = o.hp ? (genuss ? 1.05 : 1.2) : 1;
-  const day = bmr * p.activity * (GOAL[p.goal] || 1);
+  // Kein Abnehmziel für Minderjährige und Untergewichtige
+  const mager = YEAR - p.birth_year <= 18 || p.weight_kg / (p.height_cm / 100) ** 2 < 18.5;
+  const day = bmr * p.activity * (p.goal === 'abnehmen' && mager ? 1 : GOAL[p.goal] || 1);
   return {
     kcal: Math.round(Math.min(MAX[o.meal] || 1100, Math.max(o.meal === 'Snack' ? 150 : 350, day * share * (1 + (s - 1) * 0.4))) * kf),
     protein: Math.round(Math.min(p.weight_kg * (o.meal === 'Snack' ? 0.4 : 1), p.weight_kg * p.protein_per_kg * share * s * pf)),

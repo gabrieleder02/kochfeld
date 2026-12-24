@@ -8,9 +8,13 @@ Tippe bei der Anmeldung auf „Passwort vergessen“ und gib deinen Rückholcode
 
 Öffne das Rezept in deiner Post oder die Freundesliste und tippe auf „Melden“. Die Person wird sofort blockiert, wir prüfen die Meldung innerhalb von 24 Stunden.
 
-## Kochfeld Plus kündigen
+## Was kostet Kochfeld?
 
-iPhone-Einstellungen → dein Name → Abonnements → Kochfeld. Das Löschen des Kontos beendet das Abo nicht. Neues iPhone? Tippe bei Kochfeld Plus auf „Käufe wiederherstellen“.
+Nichts. Es gibt keine Käufe und keine Werbung.
+
+## Wie wird gerechnet?
+
+Kalorienbedarf nach Mifflin-St Jeor (Am J Clin Nutr 1990), Eiweiß nach der Empfehlung der International Society of Sports Nutrition (2017), Nährwerte aus dem Bundeslebensmittelschlüssel 4.0. Die Werte sind Schätzungen für gesunde Erwachsene. Bei Krankheit, Schwangerschaft oder für Kinder frag bitte Arzt oder Ernährungsberatung.
 
 ## Konto löschen
 

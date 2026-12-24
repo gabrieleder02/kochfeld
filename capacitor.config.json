@@ -4,7 +4,11 @@
   "webDir": "public",
   "backgroundColor": "#fbf6ee",
   "ios": {
-    "contentInset": "never"
+    "contentInset": "never",
+    "includePlugins": [
+      "@capacitor/local-notifications",
+      "@capacitor/share"
+    ]
   },
   "plugins": {
     "SplashScreen": {

@@ -77,3 +77,11 @@ test('Kochbuch deckt auch die kleinen Wünsche ab', async () => {
   for (const [g, n] of [['low_carb', 25], ['vegan', 22], ['leicht_verdaulich', 10]]) assert.ok(M.filter(r => meetsGoal(r, g)).length >= n, g);
   assert.ok(M.filter(r => r.min <= 15).length >= 22, 'schnelle Gerichte');
 });
+
+test('kein Abnehmziel für Minderjährige und Untergewichtige (mager)', async () => {
+  const { mealTarget } = await import('../public/js/logic.js'), y = new Date().getFullYear();
+  const p = { sex: 'w', birth_year: y - 30, height_cm: 170, weight_kg: 65, activity: 1.4, meal_share: 0.4, protein_per_kg: 1.6, satiety: 1 };
+  const k = (o, goal) => mealTarget({ ...p, ...o, goal }).kcal;
+  assert.ok(k({}, 'abnehmen') < k({}, 'halten'));
+  for (const o of [{ birth_year: y - 15 }, { weight_kg: 50 }]) assert.equal(k(o, 'abnehmen'), k(o, 'halten'));
+});

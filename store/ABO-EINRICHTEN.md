@@ -6,6 +6,7 @@ Die Technik ist fertig und ausgeschaltet. Bis dahin ist alles für alle wie bish
    - `kochfeld_plus_jahr`: 1 Jahr, 19,99 €
    - `kochfeld_plus_monat`: 1 Monat, 2,99 €
 3. RevenueCat: Konto, iOS-App verbinden, Berechtigung mit der Kennung `plus`, beide Abos zuordnen, Standard-Angebot mit den Paketen „Annual“ und „Monthly“.
+   Vorher in `capacitor.config.json` bei `includePlugins` `@revenuecat/purchases-capacitor` ergänzen (zum kostenlosen Start bewusst nicht in der iPhone-App). Außerdem wieder aufnehmen: `NSPrivacyCollectedDataTypePurchaseHistory` in `PrivacyInfo.xcprivacy`, Käufe in den Datenschutzangaben bei Apple, Abo und RevenueCat in `datenschutz.md`, Kündigung in `hilfe.md`.
 4. Öffentlichen Schlüssel (`appl_…`) in `public/js/config.js` bei `RC_KEY` eintragen.
 5. Supabase → Edge Functions → Secrets, vom Betreiber selbst einzutragen, nie im Chat:
    - `REVENUECAT_SECRET_KEY`: geheimer Schlüssel aus RevenueCat
