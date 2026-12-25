@@ -68,6 +68,10 @@ export function plate(r, people, o = {}) {
   return { ings, total: t, base, servings: sum, per: people.map((p, k) => { const s = factor[k] / sum; return { id: p.id, name: p.name, days: days[k], share: s * days[k], kcal: Math.round(t.kcal * s), protein: Math.round(t.protein * s), fat: Math.round(t.fat * s), carbs: Math.round(t.carbs * s), fiber: Math.round(t.fiber * s), grams: Math.round(t.grams * s / 10) * 10, target: tg[k] }; }) };
 }
 
+// Beispiel für Besucher: dasselbe Gericht für zwei Leute mit verschiedenen Zielen, echt gerechnet
+const ZWEI = [{ id: 'a', name: 'Muskelaufbau', c: 'var(--f0)', sex: 'm', birth_year: 1998, height_cm: 183, weight_kg: 80, activity: 1.55, goal: 'aufbau', protein_per_kg: 1.8 }, { id: 'b', name: 'Abnehmen', c: 'var(--f1)', sex: 'w', birth_year: 1999, height_cm: 168, weight_kg: 65, activity: 1.4, goal: 'abnehmen', protein_per_kg: 1.4 }].map(p => ({ ...p, meal_share: .4, satiety: 1, style: 'ausgewogen', intolerances: [], dislikes: [], likes: [] }));
+export const beispiel = r => { const c = plate(r, ZWEI, { meal: 'Abend' }); return { ...c, per: c.per.map((p, i) => ({ ...p, c: ZWEI[i].c })) }; };
+
 // ---------- Prüfung gegen Vorrat und Abneigungen ----------
 const HARD = new Set(['Sojasoße', 'Currypaste', 'Curry', 'Döner-Gewürz', 'Brühe']);
 // → { bad, missing, soft, drop, subs, uses, ings }: ings = tatsächliche Zutaten (ersetzt/weggelassen)

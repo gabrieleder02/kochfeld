@@ -2,7 +2,7 @@
   "appId": "de.kochfeld.app",
   "appName": "Kochfeld",
   "webDir": "public",
-  "backgroundColor": "#fbf6ee",
+  "backgroundColor": "#eef2ec",
   "ios": {
     "contentInset": "never",
     "includePlugins": [

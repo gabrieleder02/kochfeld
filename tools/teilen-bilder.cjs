@@ -3,14 +3,14 @@ const { chromium } = require('playwright'), fs = require('fs'), R = require('pat
 (async () => {
   const { BOOK } = await import(R + '/public/js/logic.js'), { art } = await import(R + '/public/js/art.js'), O = R + '/public/teilen';
   fs.rmSync(O, { recursive: true, force: true }); fs.mkdirSync(O);
-  const font = fs.readFileSync(R + '/public/fonts/fraunces-700.woff2').toString('base64'), b = await chromium.launch();
+  const font = fs.readFileSync(R + '/public/fonts/sofia-sans-condensed.woff2').toString('base64'), b = await chromium.launch();
   await Promise.all([0, 1, 2, 3].map(async w => {
     const p = await b.newPage({ viewport: { width: 1000, height: 525 } });
-    await p.setContent(`<style>@font-face{font-family:F;src:url(data:font/woff2;base64,${font})}body{margin:0;width:1000px;height:525px;background:#fbf6ee;display:grid;grid-template-columns:440px 1fr;align-items:center;gap:36px;font-family:Inter,system-ui,sans-serif;color:#2b211a;overflow:hidden}#a{background:#f0dcc0;height:525px;display:grid;place-items:center}#a svg{width:380px;height:380px}h1{font:700 54px/1.08 F;margin:0 40px 18px 0;overflow-wrap:break-word;hyphens:auto}p{font-size:27px;color:#76675a;margin:0}b{position:absolute;right:36px;bottom:28px;font:700 27px F;color:#c9431c}</style><body lang="de"><div id="a"></div><div><h1></h1><p></p></div><b>Kochfeld</b>`);
-    await p.evaluate(() => document.fonts.load('700 54px F'));
+    await p.setContent(`<style>@font-face{font-family:F;src:url(data:font/woff2;base64,${font});font-weight:100 900}body{margin:0;width:1000px;height:525px;background-color:#dfe7de;background-image:repeating-linear-gradient(90deg,#16352c0d 0 2px,transparent 2px 6px),repeating-linear-gradient(0deg,#16352c10 0 2px,transparent 2px 6px);font-family:F;color:#16352c;overflow:hidden}#a{position:absolute;right:-70px;top:-10px}#a svg{width:560px;height:560px;filter:drop-shadow(0 16px 16px #10211c33)}h1{font:780 72px/.98 F;letter-spacing:-.012em;margin:0;position:absolute;left:44px;top:42px;width:470px;overflow-wrap:break-word;hyphens:auto}p{font:780 40px F;margin:0;position:absolute;left:44px;bottom:62px}i{position:absolute;left:0;bottom:0;width:100%;height:20px;background:linear-gradient(90deg,#f2a154 0 58%,#dfe7de 58% 58.4%,#7fafc4 58.4%)}b{position:absolute;left:230px;bottom:64px;font:650 34px F;color:#4f665c}</style><body lang="de"><div id="a"></div><div><h1></h1><p></p></div><b>Kochfeld</b><i></i>`);
+    await p.evaluate(() => document.fonts.load('780 72px F'));
     for (let i = w; i < BOOK.length; i += 4) {
       const r = BOOK[i];
-      await p.evaluate(([s, t, m]) => { document.querySelector('#a').innerHTML = s; const h = document.querySelector('h1'); h.textContent = t; h.style.fontSize = t.length > 38 ? '44px' : '54px'; document.querySelector('p').textContent = m; }, [art(r), r.title, `${r.min} Minuten`]);
+      await p.evaluate(([s, t, m]) => { document.querySelector('#a').innerHTML = s; const h = document.querySelector('h1'); h.textContent = t; h.style.fontSize = t.length > 38 ? '58px' : '72px'; document.querySelector('p').textContent = m; }, [art(r), r.title, `${r.min} Min`]);
       await p.screenshot({ path: `${O}/${r.key}.jpg`, type: 'jpeg', quality: 76 });
     }
   }));

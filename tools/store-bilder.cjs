@@ -29,12 +29,13 @@ const M = { js: 'text/javascript', css: 'text/css', html: 'text/html', json: 'ap
   await act('tOn', ' >> nth=0'); await shot('Schritt für Schritt', 'Mit Mengen und Timer');
   await p.evaluate(() => { for (const k in localStorage) if (k.startsWith('kf2')) localStorage.removeItem(k); }); await p.goto('http://app.test/'); await p.waitForSelector('nav');
   if (await p.locator('#sheet:not([hidden]) [data-act=close]').count()) await p.click('#sheet [data-act=close] >> nth=0');
+  if (await p.getAttribute('[data-act=who][data-id=p2]', 'aria-pressed') !== 'true') await act('who', '[data-id=p2]');
   await tab('vorrat'); await shot('Einmal eintragen', 'Kochfeld merkt sich deinen Vorrat');
   await tab('rezepte'); await shot('286 Gerichte', 'Gratis und ohne Werbung');
-  const q = await b.newPage({ viewport: { width: 1320, height: 2868 } }), font = fs.readFileSync(P + '/fonts/fraunces-700.woff2').toString('base64');
+  const q = await b.newPage({ viewport: { width: 1320, height: 2868 } }), font = fs.readFileSync(P + '/fonts/sofia-sans-condensed.woff2').toString('base64');
   for (const [i, [h, s, img]] of pics.entries()) {
-    const rot = i % 2, bg = rot ? '#fbf6ee' : '#c9431c', fg = rot ? '#2b211a' : '#fff', c = rot ? '#6b5c50' : '#fff';
-    await q.setContent(`<style>@font-face{font-family:F;src:url(data:font/woff2;base64,${font})}body{margin:0;width:1320px;height:2868px;background:${bg};overflow:hidden;text-align:center;font-family:Inter,system-ui,sans-serif}h1{font:700 112px/1.05 F;letter-spacing:-.02em;color:${fg};margin:0;padding-top:170px}p{font-size:58px;color:${c};margin:28px 0 0}img{position:absolute;left:120px;top:560px;width:1080px;border-radius:92px;border:20px solid #2b211a;box-sizing:border-box;padding-top:44px;background:#fbf6ee;box-shadow:0 60px 110px -30px #0007}</style><h1>${h}</h1><p>${s}</p><img src="data:image/png;base64,${img}">`);
+    const gruen = i % 2, fg = gruen ? '#eef2ec' : '#16352c', bg = gruen ? 'background:#16352c' : 'background-color:#dfe7de;background-image:repeating-linear-gradient(90deg,#16352c0d 0 2px,transparent 2px 6px),repeating-linear-gradient(0deg,#16352c10 0 2px,transparent 2px 6px)';
+    await q.setContent(`<style>@font-face{font-family:F;src:url(data:font/woff2;base64,${font});font-weight:100 900}body{margin:0;width:1320px;height:2868px;${bg};overflow:hidden;color:${fg}}h1{font:780 156px/.96 F;letter-spacing:-.012em;margin:0;padding:130px 0 0 100px}p{font:500 66px F;margin:26px 0 0 100px}s{position:absolute;left:0;top:0;width:100%;height:44px;background:linear-gradient(90deg,#f2a154 0 58%,transparent 58% 58.4%,#7fafc4 58.4%)}img{position:absolute;left:120px;top:560px;width:1080px;border-radius:92px;border:20px solid #10211c;box-sizing:border-box;padding-top:44px;background:#eef2ec}</style><s></s><h1>${h}</h1><p>${s}</p><img src="data:image/png;base64,${img}">`);
     await q.evaluate(() => Promise.all([document.fonts.ready, document.querySelector('img').decode()]));
     await q.evaluate(() => { const i = document.querySelector('img'), c = document.createElement('canvas').getContext('2d'); c.drawImage(i, 600, 2, 1, 1, 0, 0, 1, 1); i.style.background = `rgb(${[...c.getImageData(0, 0, 1, 1).data].slice(0, 3)})`; });
     await q.screenshot({ path: `${OUT}/${i + 1}.png` });
