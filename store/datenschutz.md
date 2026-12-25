@@ -2,7 +2,7 @@ Stand: Dezember 2026
 
 ## Verantwortlich
 
-{{WER}}
+Verantwortlich ist der Betreiber von Kochfeld. Name, Anschrift und E-Mail stehen im [Impressum](/impressum#kontakt).
 
 ## Welche Daten wir speichern
 
@@ -39,7 +39,7 @@ Wir speichern deine Daten, solange dein Konto besteht. Unter Profile → Konto l
 
 ## Einwilligung widerrufen
 
-Du kannst Einwilligungen jederzeit für die Zukunft widerrufen: über Konto löschen oder per E-Mail an {{MAIL}}.
+Du kannst Einwilligungen jederzeit für die Zukunft widerrufen: über Konto löschen oder per E-Mail an die [Kontaktadresse](/impressum#kontakt).
 
 ## Deine Rechte
 

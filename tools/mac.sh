@@ -32,6 +32,7 @@ main() {
   cd "$z"
   npm ci --no-fund --no-audit --loglevel=error
   npx cap sync ios
+  rm -rf ios/App/App/public/{rezepte,teilen} # nur für die Webseite nötig
   # Apple nimmt jede Baunummer nur einmal
   sed -i '' -E "s/CURRENT_PROJECT_VERSION = [0-9.]+;/CURRENT_PROJECT_VERSION = $(date +%Y%m%d%H%M);/" ios/App/App.xcodeproj/project.pbxproj
   open ios/App/App.xcodeproj

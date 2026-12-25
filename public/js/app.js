@@ -87,15 +87,17 @@ const legalLinks = () => LEGAL.ready ? `<p class="small center"><a href="${WEB}/
 const guest = () => P.name.startsWith('gast.');
 const NAME = /^[a-z0-9_.]{3,20}$/, mailOf = v => v.includes('@') ? v : `${v}@kochfeld.gabrieleder.workers.dev`;
 function loginView(neu = false) {
-  $('#main').innerHTML = `<div class="top1"><b>🍳 Kochfeld</b><button class="link" data-act="toLogin">Anmelden</button></div>
-  <h1 class="big1">Was koche ich heute?</h1><p class="lead">Tippe an, was du da hast. Kochfeld sagt dir, was daraus wird.</p>
-  <div class="chips" id="tc">${TASTE.map(n => chip(n, TRY.has(n), 'tt', { n })).join('')}</div><div id="tr1" aria-live="polite"></div>
+  const stoeb = STOEBERN.map(k => BOOK.find(r => r.key === k)).filter(Boolean);
+  $('#main').innerHTML = `<div class="top1"><b>🍳 Kochfeld</b><span class="acts">${NATIVE ? '' : '<a class="link" href="/rezepte/">Rezepte</a>'}<button class="link" data-act="toLogin">Anmelden</button></span></div>
+  <div class="land"><section><h1 class="big1">Was koche ich heute?</h1><p class="lead">Tippe an, was du da hast. Kochfeld sagt dir, was daraus wird.</p>
+  <div class="chips" id="tc">${TASTE.map(n => chip(n, TRY.has(n), 'tt', { n })).join('')}</div></section><section id="tr1" aria-live="polite"></section></div>
   <ul class="usp"><li><i>⚖️</i><span><b>Ein Essen, zwei Ziele</b>Einer baut auf, der andere nimmt ab: Jeder bekommt seine Portion.</span></li><li><i>⏳</i><span><b>Was weg muss, kommt zuerst</b>Kochfeld schlägt vor, was sonst im Müll landet.</span></li><li><i>📖</i><span><b>${BOOK.length} Gerichte, gratis</b>Mit Kochmodus, Timern und Nährwerten.</span></li></ul>
-  <h2>${neu ? 'Konto anlegen' : 'Anmelden'}</h2><form class="card" id="lf"><div class="seg">${[[0, 'Anmelden'], [1, 'Neu hier']].map(([k, l]) => `<button type="button" data-act="lm" data-k="${k}" class="${!!k === neu ? 'on' : ''}" aria-pressed="${!!(!!k === neu)}">${l}</button>`).join('')}</div>
+  <h2>Lust auf was Bestimmtes?</h2><div class="stoeb">${stoeb.map(r => `<button data-act="topen" data-key="${r.key}">${artImg(r)}<b>${esc(r.title)}</b><small>${minTxt(r.min)}</small></button>`).join('')}</div>${NATIVE ? '' : `<p class="center"><a class="btn sec alle" href="/rezepte/">Alle ${BOOK.length} Rezepte ansehen</a></p>`}
+  <div class="konto"><h2>${neu ? 'Konto anlegen' : 'Anmelden'}</h2><form class="card" id="lf"><div class="seg">${[[0, 'Anmelden'], [1, 'Neu hier']].map(([k, l]) => `<button type="button" data-act="lm" data-k="${k}" class="${!!k === neu ? 'on' : ''}" aria-pressed="${!!(!!k === neu)}">${l}</button>`).join('')}</div>
   <label for="em">${neu ? 'Nutzername' : 'Nutzername oder E-Mail'}</label><input id="em" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required ${neu ? 'placeholder="z. B. max.kocht" maxlength="20"' : ''}>
   <label for="pw">Passwort</label><input id="pw" type="password" autocomplete="${neu ? 'new' : 'current'}-password" ${neu ? 'minlength="8" placeholder="mindestens 8 Zeichen"' : ''} required>
   <button class="btn">${neu ? 'Konto anlegen' : 'Anmelden'}</button>${neu ? '<p class="muted small center">Keine E-Mail nötig. Freunde finden dich über deinen Nutzernamen, sonst sehen sie nichts.</p>' : '<button type="button" class="link" data-act="forgot">Passwort vergessen</button>'}</form>
-  <button class="btn sec" data-act="guest">Ohne Konto starten</button>${legalLinks()}`;
+  <button class="btn sec" data-act="guest">Ohne Konto starten</button></div>${legalLinks()}`;
   taste();
   ACT.toLogin = () => { $('#lf').scrollIntoView({ block: 'center' }); $('#em').focus({ preventScroll: true }); };
   ACT.tt = (d, b) => { tog(TRY, d.n); ls.set('try', [...TRY]); b.classList.toggle('on'); b.setAttribute('aria-pressed', TRY.has(d.n)); taste(); };
@@ -114,6 +116,7 @@ function loginView(neu = false) {
 }
 // Kostprobe vor der Anmeldung: rechnet nur im Gerät, die Auswahl landet später im Startvorrat
 const TASTE = ['Nudeln', 'Reis', 'Kartoffeln', 'Eier', 'Hackfleisch', 'Hähnchenbrust', 'Lachs', 'Paprika', 'Tomaten', 'Zucchini', 'Karotten', 'Brokkoli', 'Champignons', 'Käse gerieben', 'Feta', 'Sahne', 'Kichererbsen', 'Passierte Tomaten'];
+const STOEBERN = ['lasagne', 'shakshuka', 'cheeseburger-mit-ofenpommes', 'haehnchen-curry-mit-kokosmilch', 'spaghetti-carbonara', 'lachs-bowl-mit-reis-und-edamame'];
 const TBASE = ['Zwiebeln', 'Knoblauch', 'Mehl', 'Butter', 'Milch', 'Brühe', 'Senf', 'Tomatenmark', 'Paprikapulver', 'Oregano', 'Curry', 'Sojasoße', 'Honig'];
 const TRY = new Set(ls.get('try', ['Nudeln', 'Hackfleisch', 'Paprika', 'Karotten', 'Käse gerieben', 'Passierte Tomaten']));
 function taste() {

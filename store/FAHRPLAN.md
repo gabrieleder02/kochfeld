@@ -10,7 +10,7 @@ Stand 24.12.2026. Start **kostenlos**, Abo später (`ABO-EINRICHTEN.md`).
 - KI-Kosten für alle fremden Küchen zusammen: höchstens 3 $ im Monat
 
 ## Fehlt noch
-1. Betreiberdaten sind eingetragen (`betreiber.json`). Beim Umzug Ende Februar 2027 ändern
+1. Betreiberdaten sind eingetragen (verschlüsselt in `betreiber.json`). Beim Umzug ändern mit `tools/betreiber.mjs`
 2. Apple-Entwicklerkonto, dann `ANLEITUNG-MAC.md`
 3. Test auf echtem iPhone, TestFlight mit Freunden
 4. Nebentätigkeit und Gewerbe klären, Rechtstexte prüfen lassen

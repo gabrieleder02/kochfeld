@@ -1,4 +1,4 @@
-Fragen, Fehler oder Wünsche? Schreib an {{MAIL}}. Wir antworten in der Regel innerhalb von zwei Tagen.
+Fragen, Fehler oder Wünsche? Schreib uns eine E-Mail an die [Kontaktadresse](/impressum#kontakt). Wir antworten in der Regel innerhalb von zwei Tagen.
 
 ## Passwort vergessen
 
