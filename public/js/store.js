@@ -1,5 +1,7 @@
 // Daten: Supabase-Zugriff, gemeinsamer Zustand, Live-Abgleich
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+// Kommt jemand über den Link aus der Mail? Vor dem Anmelden merken, denn danach räumt Supabase die Adresse auf
+export const LINK = { neu: /type=recovery/.test(location.hash), alt: /error_code=/.test(location.hash) };
 export const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 export const S = { me: null, H: null };
 export const D = { profiles: [], staples: [], pantry: [], recipes: [], cooked: [], feedback: [], plans: [] };

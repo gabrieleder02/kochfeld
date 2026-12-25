@@ -1,5 +1,5 @@
 import { $, esc, list, chip, toast, message, fail, sheet, close, isOpen, ACT, shrink } from './ui.js';
-import { sb, S, D, q, load, loadAll, add, upd, del, live, ai, P, loadSocial, agree } from './store.js';
+import { LINK, sb, S, D, q, load, loadAll, add, upd, del, live, ai, P, loadSocial, agree } from './store.js';
 import { NATIVE, WEB, remind, forget, syncReminders, shareText } from './native.js';
 import { A, locked, canBuy, loadPlus, syncPlus, offers, buy, restore, seen } from './abo.js';
 import { artImg } from './art.js';
@@ -55,7 +55,7 @@ async function boot() {
   const { data } = await sb.auth.getSession();
   S.me = data.session?.user;
   sb.auth.onAuthStateChange((_e, s) => { if (s?.user?.id !== S.me?.id) location.reload(); });
-  if (!S.me) { loginView(); return openLink(); }
+  if (!S.me) { loginView(); if (LINK.alt) toast('Der Link ist abgelaufen oder schon benutzt. Bitte neu anfordern.', 6000); return openLink(); }
   try {
     const m = await q(sb.from('household_members').select('household_id').eq('user_id', S.me.id).limit(1));
     if (!m.length) return householdView();
@@ -75,6 +75,7 @@ async function boot() {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) loadSocial().then(refresh).catch(() => {}); });
   $('#nav').hidden = false;
   render(); planReminders();
+  if (LINK.neu) { LINK.neu = false; return ACT.pw(); }
   if (!mine()) { const free = D.profiles.filter(p => !p.user_id); free.length ? claimSheet(free) : editProfile(null, true); }
   else if (!openLink() && ls.get('cook')) resumeNote();
 }
@@ -118,7 +119,10 @@ function loginView(neu = false) {
       const r = await sb.auth[neu ? 'signUp' : 'signInWithPassword']({ email: mailOf(n), password }); if (r.error) throw r.error;
     } catch (x) { fail(x); } finally { if (b) b.disabled = false; }
   };
-  ACT.forgot = () => { sheet(`<h2>Passwort vergessen</h2><p class="muted small">Du brauchst deinen Rückholcode. Er gilt einmal.</p><label for="ru">Nutzername</label><input id="ru" autocapitalize="none" value="${esc($('#em').value)}"><label for="rc">Rückholcode</label><input id="rc" autocapitalize="characters" autocomplete="off" placeholder="XXXXX-XXXXX-XXXXX-XXXXX"><label for="rp">Neues Passwort</label><input id="rp" type="password" autocomplete="new-password" placeholder="mindestens 8 Zeichen"><button class="btn" data-act="reset">Passwort setzen</button>`);
+  ACT.forgot = () => { const v = $('#em').value.trim();
+    sheet(`<h2>Passwort vergessen</h2><p>Du meldest dich mit deiner E-Mail an? Dann schicken wir dir einen Link für ein neues Passwort.</p><label for="rm">E-Mail</label><input id="rm" type="email" autocomplete="email" value="${esc(v.includes('@') ? v : '')}"><button class="btn" data-act="mail">Link schicken</button>
+    <details><summary>Ich habe nur einen Nutzernamen</summary><p class="muted small">Dann brauchst du deinen Rückholcode. Er gilt einmal.</p><label for="ru">Nutzername</label><input id="ru" autocapitalize="none" value="${esc(v.includes('@') ? '' : v)}"><label for="rc">Rückholcode</label><input id="rc" autocapitalize="characters" autocomplete="off" placeholder="XXXXX-XXXXX-XXXXX-XXXXX"><label for="rp">Neues Passwort</label><input id="rp" type="password" autocomplete="new-password" placeholder="mindestens 8 Zeichen"><button class="btn sec" data-act="reset">Passwort setzen</button></details>`);
+    ACT.mail = async () => { const m = $('#rm').value.trim(); if (!/^\S+@\S+\.\S+$/.test(m)) return toast('Bitte eine gültige E-Mail eingeben.'); const { error } = await sb.auth.resetPasswordForEmail(m, { redirectTo: WEB + '/' }); if (error) throw error; sheet('<h2>Schau in dein Postfach</h2><p>Gibt es zu dieser Adresse ein Konto, kommt gleich eine Mail. Der Link gilt eine Stunde. Sieh auch im Spam nach.</p><button class="btn" data-act="close">Alles klar</button>'); };
     ACT.reset = async () => { const u = $('#ru').value.trim().toLowerCase(), password = $('#rp').value; await q(sb.rpc('reset_password', { uname: u, code: $('#rc').value, newpw: password })); close(); $('#em').value = u; toast('Passwort geändert. Bitte neu anmelden.', 4000); }; };
 }
 // Kostprobe vor der Anmeldung: rechnet nur im Gerät, die Auswahl landet später im Startvorrat
