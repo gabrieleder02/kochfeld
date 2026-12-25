@@ -166,71 +166,81 @@ function results() {
 const activePrep = () => Object.fromEntries(people().map(p => [p.id, F.prep[p.id] || 0]));
 function kochenView() {
   const pend = pending(), me = mine();
-  $('#main').innerHTML = `<div class="hello2"><h1>Was gibt’s heute?</h1>${D.profiles.length > 1 ? `<div class="who" role="group" aria-label="Wer isst mit?">${D.profiles.map(p => `<button data-act="who" data-id="${p.id}" aria-pressed="${F.who.has(p.id)}" aria-label="${esc(p.name)}" class="av ${F.who.has(p.id) ? '' : 'off'}">${esc(p.name.charAt(0).toUpperCase())}</button>`).join('')}</div>` : ''}</div>
-  <div id="notes">${probeHtml()}${ls.get('cook') ? `<button class="note" data-act="resume">👩‍🍳 <b>${esc(ls.get('cook').r.title)}</b>: weiterkochen</button>` : ''}
-  ${pend.length ? `<button class="note" data-act="pend">⭐ Wie war <b>${esc(pend[0].c.title)}</b>?${pend.length > 1 ? ` (+${pend.length - 1})` : ''}</button>` : ''}
-  ${thawNotes()}${P.inbox.length ? `<button class="note" data-act="inbox">📬 <b>${esc(P.inbox[0].username)}</b> hat dir „${esc(P.inbox[0].recipe?.title)}“ geschickt${P.inbox.length > 1 ? ` (+${P.inbox.length - 1})` : ''}</button>` : ''}${P.friends.some(f => f.incoming && !f.accepted) ? '<button class="note" data-act="go" data-go="profil">👋 Du hast eine Freundschaftsanfrage.</button>' : ''}${guest() && D.cooked.length ? '<button class="note" data-act="secure">🔐 Sichere dein Konto, damit bei einem Handywechsel nichts verloren geht.</button>' : ''}${P.name && !guest() && !P.code ? '<button class="note" data-act="code">🔑 Sichere deinen Rückholcode, falls du dein Passwort vergisst.</button>' : ''}
-  ${D.staples.length < 10 ? '<button class="note" data-act="starter">🧺 <b>Was habt ihr meistens da?</b> Einmal antippen, dann passen die Vorschläge.</button>' : ''}</div>
-  <div class="seg">${Object.keys(MEALS).map(m => `<button data-act="meal" data-m="${m}" class="${F.meal === m ? 'on' : ''}" aria-pressed="${!!(F.meal === m)}">${m}</button>`).join('')}</div>
-  <div class="hs" id="moods"></div>
-  <div class="card tight tune" id="tune" ${F.tune ? '' : 'hidden'}><div class="seg">${WHEN.map(([h, l]) => `<button data-act="when" data-h="${h}" class="${F.when === h ? 'on' : ''}" aria-pressed="${!!(F.when === h)}">${l}</button>`).join('')}</div>${F.when && iced().length ? '<p class="muted small">❄️ Gefrorenes zählt mit, wenn die Zeit zum Auftauen reicht.</p>' : ''}
+  const mi = Object.keys(MEALS).indexOf(F.meal);
+  $('#main').innerHTML = `<div class="kh"><h1>Was gibt’s heute?</h1>${D.profiles.length > 1 ? `<div class="esser" role="group" aria-label="Wer isst mit?">${D.profiles.map(p => `<button data-act="who" data-id="${p.id}" aria-pressed="${F.who.has(p.id)}" style="--c:${faden(p.id)}"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.5 3.5L13 4.5"/></svg></i>${esc(p.name)}</button>`).join('')}</div>` : ''}</div>
+  <div id="notes">${probeHtml()}${ls.get('cook') ? `<button class="note" data-act="resume"><b>${esc(ls.get('cook').r.title)}</b>: weiterkochen</button>` : ''}
+  ${pend.length ? `<button class="note" data-act="pend">Wie war <b>${esc(pend[0].c.title)}</b>?${pend.length > 1 ? ` (+${pend.length - 1})` : ''}</button>` : ''}
+  ${thawNotes()}${P.inbox.length ? `<button class="note" data-act="inbox"><b>${esc(P.inbox[0].username)}</b> hat dir „${esc(P.inbox[0].recipe?.title)}“ geschickt${P.inbox.length > 1 ? ` (+${P.inbox.length - 1})` : ''}</button>` : ''}${P.friends.some(f => f.incoming && !f.accepted) ? '<button class="note" data-act="go" data-go="profil">Du hast eine Freundschaftsanfrage.</button>' : ''}${guest() && D.cooked.length ? '<button class="note" data-act="secure">Sichere dein Konto, damit bei einem Handywechsel nichts verloren geht.</button>' : ''}${P.name && !guest() && !P.code ? '<button class="note" data-act="code">Sichere deinen Rückholcode, falls du dein Passwort vergisst.</button>' : ''}
+  ${D.staples.length < 10 ? '<button class="note" data-act="starter"><b>Was habt ihr meistens da?</b> Einmal antippen, dann passen die Vorschläge.</button>' : ''}</div>
+  <div class="leiste"><div class="mahl" role="group" aria-label="Mahlzeit" style="--i:${mi}">${Object.keys(MEALS).map(m => `<button data-act="meal" data-m="${m}" class="${F.meal === m ? 'on' : ''}" aria-pressed="${F.meal === m}">${m}</button>`).join('')}<i></i></div>
+  <div class="stell" id="moods"></div></div>
+  <div class="card tight tune" id="tune" ${F.tune ? '' : 'hidden'}><div class="seg">${WHEN.map(([h, l]) => `<button data-act="when" data-h="${h}" class="${F.when === h ? 'on' : ''}" aria-pressed="${!!(F.when === h)}">${l}</button>`).join('')}</div>${F.when && iced().length ? '<p class="muted small">Gefrorenes zählt mit, wenn die Zeit zum Auftauen reicht.</p>' : ''}
   <label class="time" for="tr"><span>Kochzeit</span><b id="tv"></b></label><input type="range" id="tr" min="5" max="180" step="5" value="${F.time}"></div>
-  <div class="hs must"><b>Muss weg</b>${chip(must().length ? '+' : '+ Eintragen', undefined, 'mustAdd', {}, 'ghost')}${must().map(p => `<span class="chip warn">${esc(p.name)}${p.expires ? ` <small>${date(p.expires)}</small>` : ''}<button data-act="unmust" data-id="${p.id}" aria-label="${esc(p.name)} entfernen">✕</button></span>`).join('')}</div>
   ${planStrip()}<div id="res"></div>`;
+  if (kochenView.mi !== undefined && kochenView.mi !== mi) gleite($('.mahl>i'), [{ transform: `translateX(${(kochenView.mi - mi) * 100}%)` }, { transform: 'none' }]);
+  kochenView.mi = mi;
   drawMoods(); drawTime(); drawList();
   $('#tr').oninput = e => { F.time = +e.target.value; ls.set('time', F.time); drawTime(); clearTimeout(drawTime.t); drawTime.t = setTimeout(drawList, 120); };
 }
 const WHEN = [[0, 'Jetzt'], [4, 'In ein paar Std'], [20, 'Morgen']];
 const timeTxt = () => F.time >= 180 ? 'egal' : `bis ${minTxt(F.time)}`;
 const drawTime = () => { $('#tv').textContent = timeTxt(); const c = $('[data-act=tune]'); if (c) c.textContent = tuneTxt(); };
-const tuneTxt = () => `⏱ ${WHEN.find(w => w[0] === F.when)[1]}, ${F.time >= 180 ? 'Zeit egal' : timeTxt()}`;
+const tuneTxt = () => `${WHEN.find(w => w[0] === F.when)[1]}, ${F.time >= 180 ? 'Zeit egal' : timeTxt()}`;
 function drawMoods() {
-  const extra = [...F.goals].length + [...MOODS.Küche, ...MOODS.Hauptzutat].filter(m => F.moods.has(word(m))).length + Object.values(activePrep()).filter(Boolean).length;
-  const x = $('#moods').scrollLeft;
-  $('#moods').innerHTML = `${chip(tuneTxt(), F.tune || undefined, 'tune')}${chip(`⚙︎ Filter${extra ? ` · ${extra}` : ''}`, extra > 0, 'filter')}${[...MOODS.Lust, ...MOODS.Art].map(m => chip(m, F.moods.has(word(m)), 'mood', { m: word(m) })).join('')}`;
-  $('#moods').scrollLeft = x;
+  const n = F.goals.size + F.moods.size + Object.values(activePrep()).filter(Boolean).length;
+  $('#moods').innerHTML = `${chip(tuneTxt(), F.tune || undefined, 'tune')}${chip(n ? `Lust und Filter (${n})` : 'Lust und Filter', n > 0, 'filter')}`;
 }
+// Webstreifen (DESIGN.md): Jede Person hat ihre Fadenfarbe, die Breite ist ihr Anteil am Essen
+const faden = id => `var(--f${Math.max(0, D.profiles.findIndex(p => p.id === id)) % 4})`;
+const web = (c, gross) => `<span class="web ${gross ? 'gross' : 'schmal'}"${gross ? '' : ' aria-hidden="true"'}>${c.per.map(p => `<span data-p="${p.id}" style="--a:${p.share.toFixed(3)};--c:${faden(p.id)}">${gross ? `<b>${esc(p.name)}${c.per.length > 1 ? ` ${Math.round(p.share * 100)} %` : ''}</b><small>${p.kcal} kcal, ${p.protein} g Eiweiß</small>` : ''}</span>`).join('')}</span>`;
+const ruhig = matchMedia('(prefers-reduced-motion: reduce)');
+const gleite = (el, bilder) => { if (el && !ruhig.matches) el.animate(bilder, { duration: 220, easing: 'cubic-bezier(.2,.7,.2,1)' }); };
 const kcalTxt = c => !c.per.length ? '' : c.per.length > 1 ? c.per.map(p => `${esc(p.name)} ${p.kcal}`).join(' · ') + ' kcal' : `${c.per[0].kcal} kcal · ${c.per[0].protein} g Eiweiß`;
 function badges(r, k) {
   const b = [];
   if (k.missing.length) b.push(`<span class="badge miss">fehlt: ${esc(k.missing.join(', '))}</span>`); else b.push('<span class="badge ok">alles da</span>');
   if (k.uses.length) b.push(`<span class="badge use">verbraucht ${esc(k.uses.join(', '))}</span>`);
   const ice = iceOf(r.ings.filter(i => !k.missing.includes(i.name)).map(i => ({ ...i, name: k.subs.find(s => s[0] === i.name)?.[1] || i.name })));
-  if (ice.length) b.push(`<span class="badge ice">❄️ auftauen: ${esc(ice.map(x => x.name).join(', '))}</span>`);
-  if (r.fav) b.push('<span class="badge fav">★ Favorit</span>');
-  if (r.src === 'ki') b.push('<span class="badge">✨ KI</span>'); if (r.src === 'eigen') b.push('<span class="badge">euer Rezept</span>');
+  if (ice.length) b.push(`<span class="badge ice">auftauen: ${esc(ice.map(x => x.name).join(', '))}</span>`);
+  if (r.fav) b.push('<span class="badge fav">Favorit</span>');
+  if (r.src === 'ki') b.push('<span class="badge">von der KI</span>'); if (r.src === 'eigen') b.push('<span class="badge">euer Rezept</span>');
   return b.join('');
 }
 function dish(r, k, c = plate(r, people(), { ...opt(), prep: activePrep() })) {
   CUR.set(r.key, r);
-  return `<button class="dish" data-act="open" data-key="${esc(r.key)}">${pic(r)}<span class="d"><b class="ttl">${esc(r.title)}</b><span class="meta">${minTxt(r.min)} · ${kcalTxt(c)}</span><span class="bd">${badges(r, k)}</span></span></button>`;
+  return `<button class="dish" data-act="open" data-key="${esc(r.key)}">${pic(r)}<span class="d"><b class="ttl">${esc(r.title)}</b><span class="meta">${minTxt(r.min)} · ${kcalTxt(c)}</span><span class="bd">${badges(r, k)}</span></span>${web(c)}</button>`;
 }
 // Der beste Treffer groß, mit einem Satz, warum
 function hero(x) {
   const { r, k } = x, c = plate(r, people(), { ...opt(), prep: activePrep() }); CUR.set(r.key, r);
-  const why = [k.uses.length ? `Verbraucht ${k.uses.join(' und ')}` : '', r.fav ? 'einer eurer Favoriten' : '', !k.missing.length ? 'alles ist da' : ''].filter(Boolean).join(', ');
-  return `<button class="dish hero" data-act="open" data-key="${esc(r.key)}" style="--h:${hue(r.title)}"><span class="stage">${artImg(r)}</span><span class="d"><b class="ttl">${esc(r.title)}</b><span class="meta">${minTxt(r.min)} · ${kcalTxt(c)}</span>${why ? `<span class="why">${esc(why.charAt(0).toUpperCase() + why.slice(1))}</span>` : ''}<span class="bd">${badges(r, { ...k, uses: [] }).replace('<span class="badge ok">alles da</span>', '')}</span></span></button>`;
+  const liste = k.uses.join(' und '), weg = k.uses.length > 1 ? 'kommen' : 'kommt';
+  const why = k.uses.length ? `${liste} ${weg} weg${k.missing.length ? '.' : ', alles andere ist da.'}` : k.missing.length ? '' : 'Alles dafür ist da.';
+  return `<button class="dish gross-g" data-act="open" data-key="${esc(r.key)}"><span class="in"><b class="ttl">${esc(r.title)}</b><span class="links-t"><b>${minTxt(r.min)}</b>${esc(why)}<span class="bd">${badges(r, { ...k, uses: [] }).replace('<span class="badge ok">alles da</span>', '')}</span></span>${artImg(r)}</span>${web(c, true)}</button>`;
 }
+const wegHtml = () => `<section class="weg"><h2>Muss weg</h2><ul>${must().map(p => `<li>${esc(p.name)}${p.expires ? `<small>bis ${date(p.expires)}</small>` : ''}<button data-act="unmust" data-id="${p.id}" aria-label="${esc(p.name)} entfernen">✕</button></li>`).join('')}<li class="neu" style="padding:0"><button data-act="mustAdd" style="padding:0 14px">Eintragen</button></li></ul></section>`;
 function drawList() {
   const el = $('#res'); if (!el) return;
   const l = results(), ps = people();
   const aiL = F.ai.map(r => ({ r, k: check(r, stockIndex(stock()), ps, must()) })).filter(x => !x.k.bad);
   const n = l.filter(x => !x.k.missing.length).length;
   const wk = weekNotes(D.cooked)[0];
-  el.innerHTML = `${aiL.length ? `<div class="hd"><h2>Neue Ideen</h2><button class="link" data-act="aiClear">Ausblenden</button></div>${aiL.map(x => dish(x.r, x.k)).join('')}` : ''}
-  <div class="hd"><h2>${l.length ? (F.when === 20 ? 'Für morgen' : people().length > 1 ? 'Für euch' : 'Für dich') : 'Nichts gefunden'}</h2><span class="acts">${openPlans().length ? '' : '<button class="link" data-act="week">📅 Woche planen</button>'}${l.length > 3 ? '<button class="link" data-act="shuffle" aria-label="Vorschläge mischen">🎲</button>' : ''}</span></div>
-  ${l.length ? `<p class="muted small lead">${n ? `${n} Gericht${n > 1 ? 'e' : ''}, für die alles da ist.` : 'Für diese Auswahl fehlt überall eine Kleinigkeit.'}${wk ? ' ' + esc(wk) : ''}</p>` : `<div class="card"><p>Mit dieser Auswahl passt kein Gericht aus dem Kochbuch. Nimm einen Filter weg, gib mehr Zeit oder frag die KI.</p><button class="btn sec" data-act="clear">Filter zurücksetzen</button></div>`}
-  ${l.slice(0, F.show).map((x, i) => i ? dish(x.r, x.k) : hero(x)).join('')}
+  const vor = Object.fromEntries([...el.querySelectorAll('.web.gross>span')].map(x => [x.dataset.p, x.style.getPropertyValue('--a')]));
+  el.innerHTML = `<div class="hd"><h2>${l.length ? (F.when === 20 ? 'Für morgen' : people().length > 1 ? 'Für euch' : 'Für dich') : 'Nichts gefunden'}</h2><span class="acts">${l.length > 3 ? '<button class="link" data-act="shuffle">Andere zeigen</button>' : ''}${openPlans().length ? '' : '<button class="link" data-act="week">Woche planen</button>'}</span></div>
+  <div class="tisch"><div class="haupt">${l.length ? hero(l[0]) : `<p>Mit dieser Auswahl passt kein Gericht aus dem Kochbuch. Nimm einen Filter weg, gib mehr Zeit oder frag die KI.</p><button class="btn sec" data-act="clear">Filter zurücksetzen</button>`}${wegHtml()}</div>
+  <div class="rest">${aiL.length ? `<div class="hd"><h2>Neue Ideen</h2><button class="link" data-act="aiClear">Ausblenden</button></div>${aiL.map(x => dish(x.r, x.k)).join('')}<div class="hd"><h2>Aus dem Kochbuch</h2></div>` : ''}
+  ${l.length ? `<p class="muted lead">${n ? `${n} Gericht${n > 1 ? 'e' : ''}, für die alles da ist.` : 'Für diese Auswahl fehlt überall eine Kleinigkeit.'}${wk ? ' ' + esc(wk) : ''}</p>` : ''}
+  ${l.slice(1, F.show).map(x => dish(x.r, x.k)).join('')}
   ${l.length > F.show ? `<button class="btn sec" data-act="moreRes">Mehr zeigen (${l.length - F.show})</button>` : ''}
-  <div class="card ai"><h2>✨ Lust auf was Neues?</h2><p class="muted small">Die KI erfindet zwei Gerichte passend zu Vorrat und Auswahl oben. Dauert etwa 30 Sekunden.</p>
-  <input id="wish" placeholder="Wunsch, z. B. was mit Kartoffeln und Hack" value="${esc(F.wish)}" ${F.aiBusy ? 'disabled' : ''}>
-  ${F.aiErr ? `<div class="note err">${esc(F.aiErr)}</div>` : ''}<button class="btn" data-act="aiGo" ${F.aiBusy ? 'disabled' : ''}>${F.aiBusy ? '<span class="spin"></span> Die KI kocht nach …' : 'Neue Ideen holen'}</button></div>`;
+  <section class="idee"><h2>Nichts dabei?</h2><p class="muted">Die KI erfindet zwei Gerichte, passend zu Vorrat und Auswahl. Dauert etwa 30 Sekunden.</p>
+  <input id="wish" aria-label="Wunsch an die KI" placeholder="Wunsch, z. B. was mit Kartoffeln und Hack" value="${esc(F.wish)}" ${F.aiBusy ? 'disabled' : ''}>
+  ${F.aiErr ? `<div class="note err">${esc(F.aiErr)}</div>` : ''}<button class="btn" data-act="aiGo" ${F.aiBusy ? 'disabled' : ''}>${F.aiBusy ? '<span class="spin"></span> Die KI kocht nach …' : 'Zwei neue Ideen holen'}</button></section></div></div>`;
+  for (const x of el.querySelectorAll('.web.gross>span')) { const n = x.style.getPropertyValue('--a'), v = vor[x.dataset.p] ?? (Object.keys(vor).length ? 0 : n); if (v !== n) gleite(x, [{ flexGrow: v }, { flexGrow: n }]); }
   $('#wish').oninput = e => F.wish = e.target.value;
 }
 const tog = (set, v) => set.has(v) ? set.delete(v) : set.add(v);
 const again = () => { F.show = 6; drawMoods(); drawList(); };
 Object.assign(ACT, {
-  who: d => { if (F.who.has(d.id) && F.who.size === 1) return toast('Mindestens eine Person isst mit.'); tog(F.who, d.id); ls.set('who', [...F.who]); render(); },
+  who: (d, b) => { if (F.who.has(d.id) && F.who.size === 1) return toast('Mindestens eine Person isst mit.'); tog(F.who, d.id); ls.set('who', [...F.who]); b.setAttribute('aria-pressed', F.who.has(d.id)); again(); },
   meal: d => { F.meal = d.m; F.show = 6; render(); },
   when: d => { F.when = +d.h; F.show = 6; render(); },
   mood: d => { tog(F.moods, d.m); again(); if (isOpen()) filterSheet(); },
@@ -249,9 +259,9 @@ Object.assign(ACT, {
   resume: () => cookMode(),
 });
 function filterSheet() {
-  const grp = g => `<h3>${g}</h3><div class="chips">${MOODS[g].map(m => chip(m, F.moods.has(word(m)), 'mood', { m: word(m) })).join('')}</div>`;
+  const grp = g => `<h3>${g}</h3><div class="chips">${MOODS[g].map(m => chip(word(m), F.moods.has(word(m)), 'mood', { m: word(m) })).join('')}</div>`;
   const sc = isOpen() ? $('#sheet .sheet-in').scrollTop : 0;
-  sheet(`<h2>Filter</h2><h3>Ziele</h3><div class="chips">${Object.entries(GOALS).map(([k, v]) => chip(v, F.goals.has(k), 'goal', { k })).join('')}</div>${grp('Küche')}${grp('Hauptzutat')}
+  sheet(`<h2>Worauf habt ihr Lust?</h2>${grp('Lust')}${grp('Art')}<h3>Ziele</h3><div class="chips">${Object.entries(GOALS).map(([k, v]) => chip(word(v), F.goals.has(k), 'goal', { k })).join('')}</div>${grp('Küche')}${grp('Hauptzutat')}
   <h3>Meal Prep</h3><p class="muted small">Für wie viele zusätzliche Tage soll es reichen?</p>${people().map(p => `<div class="pick"><b>${esc(p.name)}</b><div class="seg">${[0, 1, 2, 3, 4].map(d => `<button data-act="prep" data-id="${p.id}" data-d="${d}" class="${(F.prep[p.id] || 0) === d ? 'on' : ''}" aria-pressed="${!!((F.prep[p.id] || 0) === d)}">${d ? '+' + d : 'nur heute'}</button>`).join('')}</div></div>`).join('')}
   <div class="foot"><button class="btn sec" data-act="clear">Zurücksetzen</button><button class="btn" data-act="close">${results().length} Gerichte zeigen</button></div>`, { keep: true });
   $('#sheet .sheet-in').scrollTop = sc;
@@ -655,7 +665,7 @@ const thawAt = (t, at) => new Date(new Date(at) - ((new Date(at) - Date.now()) /
 const planReminders = ask => syncReminders('plan', openPlans().flatMap(p => p.thaw.filter(t => !t.done && (new Date(p.eat_at) - Date.now()) / 36e5 >= t.h).map(t => ({ key: `plan${p.id}${t.name}`, title: `❄️ ${t.name} auftauen`, body: `Für ${p.recipe.title}, ${dayTxt(p.eat_at)} ${p.meal}`, at: thawAt(t, p.eat_at) }))), ask);
 const openPlans = () => D.plans.filter(p => Date.now() - new Date(p.eat_at) < 12 * 36e5).sort((a, b) => new Date(a.eat_at) - new Date(b.eat_at));
 const plansHead = p => `${dayTxt(p.eat_at)}${p.meal === 'Abend' ? '' : `, ${esc(p.meal)}`}`;
-const planStrip = () => { const l = openPlans(); return l.length ? `<div class="hd"><h2>Geplant</h2><button class="link" data-act="week">📅 Woche planen</button></div><div class="hs plans">${l.map(p => `<button class="plan" data-act="planOpen" data-id="${p.id}">${artImg(fromDb({ ...p.recipe, catalog_key: p.recipe.key }))}<span><small>${plansHead(p)}${p.thaw.some(t => !t.done) ? ' ❄️' : ''}</small><b>${esc(p.recipe.title)}</b></span></button>`).join('')}</div>` : ''; };
+const planStrip = () => { const l = openPlans(); return l.length ? `<div class="hd"><h2>Geplant</h2><button class="link" data-act="week">Woche planen</button></div><div class="hs plans">${l.map(p => `<button class="plan" data-act="planOpen" data-id="${p.id}">${artImg(fromDb({ ...p.recipe, catalog_key: p.recipe.key }))}<span><small>${plansHead(p)}${p.thaw.some(t => !t.done) ? ' ❄️' : ''}</small><b>${esc(p.recipe.title)}</b></span></button>`).join('')}</div>` : ''; };
 // Hinweis erst, wenn es in den nächsten 12 Stunden raus muss
 const thawNotes = () => openPlans().flatMap(p => p.thaw.filter(t => !t.done && thawAt(t, p.eat_at) - Date.now() < 12 * 36e5).map(t => `<button class="note ice" data-act="planOpen" data-id="${p.id}">❄️ <b>${esc(t.name)} auftauen</b> für ${esc(p.recipe.title)} (${plansHead(p)})</button>`)).join('');
 // Aufgetaut: kommt zu „Muss weg“. „Immer da“ bleibt gefroren stehen, dort liegt ja meist noch mehr.
