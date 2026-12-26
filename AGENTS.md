@@ -4,6 +4,12 @@ Koch-App (PWA): reines HTML/JS, Supabase, Capacitor für iOS. Aufbau: `README.md
 
 **Achtung: Dieses Repo ist öffentlich, auch `PLAN.md`. Jeder Push auf `main` geht automatisch online.**
 
+## Struktur
+- `public/`: ausgelieferte App, `public/js`: Quellcode
+- `tools/`: Bauskripte, Kochbuch, Zutaten, Logik-Tests
+- `tests/`: Oberflächentest, `supabase/`: Datenbank und KI-Funktion
+- `ios/`, `store/`: iPhone-App und Store
+
 ## Befehle
 - Einrichten: `npm ci`
 - Bauen: `npm run build` (nach jeder Änderung in `public/js` oder `tools/`, Ergebnis mit committen)
