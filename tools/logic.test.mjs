@@ -110,3 +110,9 @@ test('Schritte nennen kein Allergen, das nicht in der Zutatenliste steht', async
   for (const r of BOOK) { const have = new Set(r.ings.flatMap(i => canon(i.name).groups)); r.steps.forEach(s => w.forEach(([re, f]) => { if (re.test(s.toLowerCase()) && !f.groups.every(g => have.has(g) || !EU.includes(g))) out.push(`${r.title}: ${f.name}`); })); }
   assert.deepEqual([...new Set(out)], []);
 });
+test('Haltbarkeit: Fisch 1, Reis 2, sonst höchstens 3 Tage, auch bei KI-Rezepten', async () => {
+  const { haltbar, normalize } = await import('../public/js/logic.js');
+  for (const r of BOOK) { const n = r.ings.map(i => i.name).join(); assert.ok(r.keep <= (/lachs|fisch|garnele|forelle/i.test(n) ? 1 : /(^|,)reis(,|$)/i.test(n) ? 2 : 3), r.title); }
+  assert.equal(haltbar(4, [{ name: 'Basmatireis' }]), 2); assert.equal(haltbar(4, [{ name: 'Reisessig' }]), 3); assert.equal(haltbar(null, []), 0);
+  assert.equal(normalize({ title: 'x', servings: 2, keep_days: 4, steps: [], ingredients: [{ name: 'Garnelen', grams: 300, role: 'p' }] }, null, 'ki').keep, 1);
+});

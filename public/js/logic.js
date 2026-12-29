@@ -29,7 +29,9 @@ export function nextSatiety(s, fb) {
 // ---------- Rezeptform ----------
 // Einheitlich: { key, id, title, emoji, min, tags, keep, ings: [{name, g, role, opt, n}], steps, src } – Mengen für EINE Portion.
 const fix = n => n.map(v => +v || 0);
-export const fromBook = ([key, title, emoji, min, tags, keep, ings, steps]) => ({ key, title, emoji, min, tags, keep, src: 'buch', steps, ings: ings.map(([name, g, role, opt]) => ({ name, g, role, opt: !!opt, n: canon(name).n })) });
+// So lange hält ein Rest gekühlt höchstens: Fisch 1 Tag, Reis 2 (Bacillus cereus), alles andere 3. Gilt für Kochbuch, KI und eigene Rezepte.
+export const haltbar = (keep, ings) => Math.min(+keep || 0, ings.some(i => canon(i.name)?.groups.some(g => g === 'fisch' || g === 'meeresfruechte') || /fisch|lachs|garnel|muschel/i.test(i.name)) ? 1 : ings.some(i => /reis/i.test(i.name) && !/reis(essig|nudel|papier|wein)/i.test(i.name)) ? 2 : 3);
+export const fromBook = ([key, title, emoji, min, tags, keep, ings, steps]) => ({ key, title, emoji, min, tags, keep: haltbar(keep, ings.map(i => ({ name: i[0] }))), src: 'buch', steps, ings: ings.map(([name, g, role, opt]) => ({ name, g, role, opt: !!opt, n: canon(name).n })) });
 export const BOOK = BUCH.map(fromBook);
 const guessRole = (name, n) => { const f = canon(name); const c = f?.cat;
   if (c === 'wuerz' || c === 'basis' && !/öl/i.test(name) || c === 'kraeuter') return 's';
@@ -40,7 +42,7 @@ const guessRole = (name, n) => { const f = canon(name); const c = f?.cat;
 export function fromDb(r) {
   const ings = (r.ingredients || []).map(i => { const n = canon(i.name)?.n || fix([i.kcal100, i.protein100, i.fat100, i.carbs100, i.fiber100]); return { name: i.name, g: +i.grams || 0, role: i.role || guessRole(i.name, n), opt: !!i.opt, n }; });
   const t = totals(ings), k = r.base_kcal ? 1 : 650 / (t.kcal || 650); // alte Einträge: Gesamtmenge → eine Portion
-  return { key: r.catalog_key || r.id, id: r.id, title: r.title, emoji: r.emoji || '🍽️', min: r.time_min || 30, tags: r.tags || [], keep: r.keep_days || 0, src: r.source === 'favorit' ? 'eigen' : r.source, fav: r.is_favorite, last: r.last_cooked_at, steps: r.steps || [], ings: ings.map(i => ({ ...i, g: i.g * k })) };
+  return { key: r.catalog_key || r.id, id: r.id, title: r.title, emoji: r.emoji || '🍽️', min: r.time_min || 30, tags: r.tags || [], keep: haltbar(r.keep_days, ings), src: r.source === 'favorit' ? 'eigen' : r.source, fav: r.is_favorite, last: r.last_cooked_at, steps: r.steps || [], ings: ings.map(i => ({ ...i, g: i.g * k })) };
 }
 export const toDb = r => ({ title: r.title, emoji: r.emoji || '', source: r.src === 'eigen' ? 'favorit' : r.src, catalog_key: r.src === 'buch' ? r.key : null, time_min: r.min, tags: r.tags, keep_days: r.keep || 0, base_kcal: Math.round(totals(r.ings).kcal), steps: r.steps,
   ingredients: r.ings.map(i => ({ name: i.name, grams: Math.round(i.g * 10) / 10, role: i.role, opt: i.opt, kcal100: i.n[0], protein100: i.n[1], fat100: i.n[2], carbs100: i.n[3], fiber100: i.n[4] || 0 })) });
@@ -258,5 +260,5 @@ export function normalize(d, db, src) {
     if (!n) { const e = db && blsFind(i.name, db), r = e && est[0] > 20 ? e[1] / est[0] : 1; n = e && r < 2 && r > 0.5 ? e.slice(1) : est; }
     return { name: canon(i.name)?.name || i.name, g: i.grams / div, role: i.role || guessRole(i.name, n), opt: !!i.optional, n };
   });
-  return { key: 'neu-' + Math.random().toString(36).slice(2), title: d.title, emoji: d.emoji || '🍽️', min: d.time_min || 30, tags: d.tags || [], keep: d.keep_days || 0, src, why: d.why || '', steps: d.steps, ings };
+  return { key: 'neu-' + Math.random().toString(36).slice(2), title: d.title, emoji: d.emoji || '🍽️', min: d.time_min || 30, tags: d.tags || [], keep: haltbar(d.keep_days, ings), src, why: d.why || '', steps: d.steps, ings };
 }

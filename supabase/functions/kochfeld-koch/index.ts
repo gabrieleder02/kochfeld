@@ -46,7 +46,7 @@ const RECIPE = {
       },
     },
     steps: { type: "array", items: { type: "string" } },
-    keep_days: { type: "integer", description: "So viele Tage hält es im Kühlschrank und schmeckt aufgewärmt noch gut (0 bis 4)" },
+    keep_days: { type: "integer", description: "So viele Tage hält es im Kühlschrank und schmeckt aufgewärmt noch gut (0 bis 3, mit Reis höchstens 2, mit Fisch höchstens 1)" },
   },
 };
 const SUGGEST_SCHEMA = { type: "object", additionalProperties: false, required: ["recipes"], properties: { recipes: { type: "array", items: RECIPE } } };

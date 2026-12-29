@@ -69,15 +69,4 @@ Erfasst du Daten? **Ja.** Für jede Zeile gilt: Zweck „App-Funktionalität“,
 - Freigabe: **manuell veröffentlichen**, dann bestimmst du den Tag
 
 # Marketing
-**Kernsatz:** Ein Essen, zwei Ziele. Aus dem, was da ist.
-**Zielgruppe zuerst:** sportliche Paare, die zusammen essen, aber verschiedene Ziele haben.
-
-1. Freunde und Bekannte: 10 Haushalte testen vier Wochen, daraus Verbesserungen und erste Bewertungen
-2. Kurzvideos ohne Gesicht (TikTok, Reels, Shorts), 3 pro Woche:
-   - „Das war im Kühlschrank, das wurde daraus“
-   - „Sie nimmt ab, er baut auf, ein Topf“
-   - „Muss heute weg: 3 Zutaten, 20 Minuten“
-3. Google: Rezeptseiten aus dem eigenen Kochbuch
-4. Erst wenn Nutzer nach 4 Wochen noch kochen: bezahlte Werbung mit kleinem Budget testen
-
-**Messen:** Wie viele kochen in Woche 4 noch? Unter 15 % zuerst die App verbessern, nicht werben.
+Videos: `REELS.md` und `clips/`. Erst 10 Haushalte vier Wochen testen lassen, dann Google-Rezeptseiten, zuletzt bezahlte Werbung. Messen: `ZAHLEN.md`.
