@@ -18,7 +18,19 @@ Kalorienbedarf nach Mifflin-St Jeor (Am J Clin Nutr 1990), Eiweiß nach der Empf
 
 ## Konto löschen
 
-Profile → ganz unten → Konto löschen.
+Profile → Konto → Konto löschen. Deine Daten herunterladen oder Zustimmungen widerrufen kannst du direkt darunter.
+
+## Jemand soll nicht mehr in unsere Küche
+
+Wer geht, tippt unter Profile auf „Küche verlassen“ und nimmt sein Profil mit. Mit „Neuer Einladungscode“ wird ein alter Code ungültig. Reagiert jemand nicht, schreib uns.
+
+## Sicherheitslücke gefunden?
+
+Schreib uns bitte an die [Kontaktadresse](/impressum#kontakt), bevor du sie veröffentlichst. Wir kümmern uns vorrangig darum.
+
+## Fremde Bausteine
+
+Schrift, Nährwertdaten und Programmteile anderer stehen in der [Lizenzliste](/lizenzen.txt).
 
 ## Allergien
 

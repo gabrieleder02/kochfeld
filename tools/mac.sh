@@ -1,5 +1,5 @@
 #!/bin/bash
-# Macht Kochfeld auf dem Mac startklar und öffnet Xcode. Beliebig oft wiederholbar, holt jedes Mal den neuesten Stand.
+# Macht die App auf dem Mac startklar und öffnet Xcode. Beliebig oft wiederholbar, holt jedes Mal den neuesten Stand.
 set -euo pipefail
 halt() { printf '\n❌ %s\n' "$1"; exit 1; }
 main() {
@@ -36,6 +36,6 @@ main() {
   # Apple nimmt jede Baunummer nur einmal
   sed -i '' -E "s/CURRENT_PROJECT_VERSION = [0-9.]+;/CURRENT_PROJECT_VERSION = $(date +%Y%m%d%H%M);/" ios/App/App.xcodeproj/project.pbxproj
   open ios/App/App.xcodeproj
-  printf '\n✅ Fertig. Xcode öffnet sich gleich mit Kochfeld. Beim ersten Mal lädt es ein paar Minuten Pakete.\n'
+  printf '\n✅ Fertig. Xcode öffnet sich gleich mit der App. Beim ersten Mal lädt es ein paar Minuten Pakete.\n'
 }
 main

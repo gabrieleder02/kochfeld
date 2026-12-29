@@ -625,3 +625,72 @@ do $$ declare t text; begin
     execute format('create trigger %1$s_menge before insert on %1$s for each row execute function row_guard()', t);
   end loop;
 end $$;
+
+-- v11: Sicherheit und Datenschutz
+-- Einladungscodes mit 64 Bit, alte kurze werden ersetzt
+alter table households alter column invite_code set default upper(encode(extensions.gen_random_bytes(8), 'hex'));
+update households set invite_code = upper(encode(extensions.gen_random_bytes(8), 'hex')) where length(invite_code) < 16;
+create or replace function new_invite_code() returns text
+language plpgsql security definer set search_path = public as $$
+declare c text := upper(encode(extensions.gen_random_bytes(8), 'hex'));
+begin
+  update households h set invite_code = c where exists (select 1 from household_members m where m.household_id = h.id and m.user_id = auth.uid());
+  if not found then raise exception 'Du hast noch keine Küche.'; end if;
+  return c;
+end $$;
+-- Küche verlassen: neue eigene Küche, das eigene Profil kommt mit. Der Einladungscode der alten ändert sich, damit niemand zurückkann.
+create or replace function leave_household() returns void
+language plpgsql security definer set search_path = public as $$
+declare alt uuid; neu uuid;
+begin
+  select household_id into alt from household_members where user_id = auth.uid() for update;
+  if alt is null then raise exception 'Du hast noch keine Küche.'; end if;
+  if not exists (select 1 from household_members where household_id = alt and user_id <> auth.uid()) then raise exception 'Du bist allein in dieser Küche.'; end if;
+  delete from feedback f using profiles p where f.profile_id = p.id and p.user_id = auth.uid() and p.household_id = alt;
+  delete from household_members where household_id = alt and user_id = auth.uid();
+  insert into households(name, equipment) select 'Meine Küche', equipment from households where id = alt returning id into neu;
+  insert into household_members values (neu, auth.uid());
+  update profiles set household_id = neu where user_id = auth.uid() and household_id = alt;
+  update households set invite_code = upper(encode(extensions.gen_random_bytes(8), 'hex')) where id = alt;
+end $$;
+-- Widerruf der Einwilligung in Gesundheitsdaten: eigene Angaben auf neutrale Standardwerte
+create or replace function forget_body() returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'not authenticated'; end if;
+  update profiles set sex = 'm', birth_year = 1990, height_cm = 172, weight_kg = 72, activity = 1.45, goal = 'halten', style = 'ausgewogen', protein_per_kg = 1.2, meal_share = 0.4, satiety = 1, intolerances = '{}', dislikes = '{}', likes = '{}', notes = '' where user_id = auth.uid();
+  delete from consents where user_id = auth.uid() and kind = 'gesundheit';
+end $$;
+-- Nur die internen Adressen dürfen sich anmelden: Niemand legt Konten mit fremden E-Mails an
+create or replace function on_signup() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.email is null or new.email not like '%@kochfeld.gabrieleder.workers.dev' then raise exception 'Bitte einen Nutzernamen wählen.'; end if;
+  insert into accounts(user_id, username) values (new.id, split_part(new.email, '@', 1));
+  return new;
+end $$;
+revoke execute on function new_invite_code(), leave_household(), forget_body(), on_signup() from public, anon, authenticated;
+grant execute on function new_invite_code(), leave_household(), forget_body() to authenticated;
+drop policy consents_own on consents;
+create policy consents_own on consents for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+drop policy subscriptions_own on subscriptions;
+create policy subscriptions_own on subscriptions for select to authenticated using (user_id = (select auth.uid()));
+-- Speicherbegrenzung: verlassene Gastkonten nach 12 Monaten, alte Meldungen, Post und Verbrauchszahlen
+create or replace function aufraeumen() returns void
+language plpgsql security definer set search_path = public as $$
+declare weg uuid[];
+begin
+  select coalesce(array_agg(u.id), '{}') into weg from auth.users u join accounts a on a.user_id = u.id
+    where a.username like 'gast.%' and u.created_at < now() - interval '12 months' and coalesce(u.last_sign_in_at, u.created_at) < now() - interval '12 months'
+      and not exists (select 1 from auth.sessions s where s.user_id = u.id and greatest(s.updated_at, s.refreshed_at) > now() - interval '12 months')
+      and not exists (select 1 from subscriptions s where s.user_id = u.id and s.plus_until > now());
+  delete from households h where exists (select 1 from household_members m where m.household_id = h.id and m.user_id = any(weg))
+    and not exists (select 1 from household_members m where m.household_id = h.id and m.user_id <> all(weg));
+  delete from profiles where user_id = any(weg);
+  delete from auth.users where id = any(weg);
+  delete from shares where created_at < now() - interval '12 months';
+  delete from reports where created_at < now() - interval '12 months';
+  delete from ai_usage where day < current_date - 400;
+end $$;
+revoke execute on function aufraeumen() from public, anon, authenticated;
+create extension if not exists pg_cron;
+select cron.schedule('aufraeumen', '23 3 * * 0', 'select public.aufraeumen()');

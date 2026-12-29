@@ -9,6 +9,9 @@ const MODELS: Record<string, [number, number]> = { // $ pro 1 Mio. Tokens (Einga
 };
 const MAX_PER_DAY = Number(Deno.env.get("KOCHFELD_MAX_PER_DAY") ?? "40");
 const anthropic = new Anthropic();
+// Neue Projektschlüssel, die alten lassen sich so abschalten
+const schluessel = (neu: string, alt: string) => { try { return JSON.parse(Deno.env.get(neu) ?? "").default ?? Deno.env.get(alt)!; } catch { return Deno.env.get(alt)!; } };
+const PUBLIC_KEY = schluessel("SUPABASE_PUBLISHABLE_KEYS", "SUPABASE_ANON_KEY"), SECRET_KEY = schluessel("SUPABASE_SECRET_KEYS", "SUPABASE_SERVICE_ROLE_KEY");
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -120,7 +123,9 @@ async function pageText(url: string) {
     u = new URL(to, u);
   }
   if (!r.ok) throw new Hinweis("Die Seite lässt sich nicht öffnen. Kopiere stattdessen den Rezepttext hier hinein.");
-  const html = (await r.text()).slice(0, 2_000_000);
+  // Nach 2 MB abbrechen, statt beliebig viel zu laden
+  let html = ""; const dec = new TextDecoder();
+  if (r.body) for await (const teil of r.body as any) { html += dec.decode(teil, { stream: true }); if (html.length > 2_000_000) break; }
   // JSON-LD-Rezept bevorzugen (haben fast alle Rezeptseiten)
   const ld = [...html.matchAll(/<script[^>]+ld\+json[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]).find((s) => /Recipe/.test(s));
   if (ld) return ld.slice(0, 30000);
@@ -130,9 +135,13 @@ async function pageText(url: string) {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
-    const body = await req.json();
-    if (!["suggest", "modify", "import"].includes(body.action)) return json({ error: "Bitte die App neu laden." }, 400);
-    const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    if (req.method !== "POST") return json({ error: "POST" }, 405);
+    const roh = await req.text();
+    if (roh.length > 9_000_000) return json({ error: "Das Foto ist zu groß." }, 413);
+    let body: any; try { body = JSON.parse(roh); } catch { return json({ error: "Bitte die App neu laden." }, 400); }
+    if (body?.image && !(["image/jpeg", "image/png", "image/webp"].includes(body.image.media_type) && typeof body.image.data === "string")) return json({ error: "Dieses Bildformat geht nicht." }, 400);
+    if (!["suggest", "modify", "import"].includes(body?.action)) return json({ error: "Bitte die App neu laden." }, 400);
+    const sb = createClient(Deno.env.get("SUPABASE_URL")!, PUBLIC_KEY, {
       global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
     });
     // Ohne Zustimmung geht nichts an Anthropic, auch wenn jemand die App umgeht
@@ -143,11 +152,11 @@ Deno.serve(async (req) => {
     const { data: hh } = await sb.from("households").select("ai_model, plan").eq("id", body.household_id).single();
     const model = hh?.plan === "betreiber" && MODELS[hh.ai_model] ? hh!.ai_model : "claude-haiku-5-5";
 
-    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, SECRET_KEY);
     const log = async (u: Usage) => { await admin.rpc("log_ai_cost", { hid: body.household_id, tin: u.tin, tout: u.tout, cost: u.cost, n: 0 }); };
     let r;
     if (body.action === "suggest") {
-      const n = Math.min(3, Math.max(1, body.count ?? 2));
+      const n = Math.min(3, Math.max(1, Math.trunc(+body.count) || 2));
       r = await ask(model, SYSTEM_SUGGEST, `Genau ${n} Vorschläge.\n\n${JSON.stringify(body.input).slice(0, 20000)}`, "medium", log);
     } else if (body.action === "modify") {
       r = await ask(model, SYSTEM_MODIFY, JSON.stringify(body.input).slice(0, 20000), "medium", log);

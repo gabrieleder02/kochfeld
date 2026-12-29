@@ -1,0 +1,53 @@
+Stand: Dezember 2026
+
+## Worum es geht
+
+Kochfeld schlägt dir Gerichte aus deinem Vorrat vor und schätzt Portionen und Nährwerte. Anbieter ist der im [Impressum](/impressum#kontakt) genannte Betreiber. Mit der Nutzung gelten diese Bedingungen.
+
+## Wer Kochfeld nutzen darf
+
+Du musst mindestens 16 Jahre alt sein. Trägst du andere Personen ein, brauchst du deren Einverständnis, bei Kindern das der Sorgeberechtigten.
+
+## Keine medizinische Beratung
+
+Alle Werte sind Schätzungen für gesunde Erwachsene. Bei Krankheit, Schwangerschaft, Essstörung oder besonderer Ernährung frag bitte zuerst Arzt oder Ernährungsberatung.
+
+## Allergien
+
+Der Allergiefilter ist eine Hilfe und keine Garantie. Er kennt weder Spuren noch die Rezeptur einzelner Marken. Prüfe bei Allergien und Unverträglichkeiten immer selbst die Packung.
+
+## Sicher kochen
+
+Prüfe selbst, ob Lebensmittel noch gut sind, und gare Fleisch, Geflügel, Fisch und Eier durch. Zeiten und Haltbarkeiten sind Richtwerte.
+
+## KI-Funktionen
+
+Rezepte mit dem Hinweis „von der KI“ hat eine künstliche Intelligenz erstellt oder angepasst. Sie können Fehler enthalten. Lies sie vor dem Kochen durch. Die Zahl der Anfragen ist begrenzt.
+
+## Deine Inhalte
+
+Deine Rezepte gehören dir. Du erlaubst uns nur, sie zu speichern und denen zu zeigen, mit denen du sie teilst. Lies nur Rezepte ein und teile nur Inhalte, für die du das darfst.
+
+## Was nicht erlaubt ist
+
+Beleidigungen, Hass, rechtswidrige oder jugendgefährdende Inhalte, Spam, automatisierte Massenabfragen und Versuche, die Technik zu umgehen oder fremde Daten zu sehen. Unpassendes kannst du in der App melden. Wir prüfen Meldungen selbst, ein Wortfilter hilft dabei. Bei Verstößen können wir Inhalte entfernen und Konten sperren. Du kannst uns dazu jederzeit schreiben und eine erneute Prüfung verlangen.
+
+## Kosten
+
+Kochfeld ist derzeit kostenlos.
+
+## Haftung
+
+Wir haften unbeschränkt bei Vorsatz und grober Fahrlässigkeit, bei Verletzung von Leben, Körper oder Gesundheit und nach dem Produkthaftungsgesetz. Bei leichter Fahrlässigkeit haften wir nur, wenn eine wesentliche Vertragspflicht verletzt ist, und nur für den typischen, vorhersehbaren Schaden. Wesentlich sind Pflichten, auf deren Einhaltung du vertrauen darfst. Deine gesetzlichen Rechte bei Mängeln bleiben bestehen.
+
+## Verfügbarkeit und Ende
+
+Wir bemühen uns um einen durchgehenden Betrieb, können ihn aber nicht zusagen. Du kannst dein Konto jederzeit unter Profile löschen. Wir können den Dienst mit einer Frist von vier Wochen einstellen. Gastkonten, die 12 Monate nicht genutzt werden, löschen wir.
+
+## Änderungen
+
+Wesentliche Änderungen kündigen wir vorher in der App an. Bist du nicht einverstanden, kannst du dein Konto löschen.
+
+## Recht und Streit
+
+Es gilt deutsches Recht. Zwingende Verbraucherrechte deines Wohnsitzlandes bleiben unberührt. Wir nehmen nicht an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teil und sind dazu nicht verpflichtet.

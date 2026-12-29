@@ -3,7 +3,8 @@
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: geolocation=(), microphone=()
-  Strict-Transport-Security: max-age=31536000
+  Strict-Transport-Security: max-age=63072000; includeSubDomains
+  Cross-Origin-Opener-Policy: same-origin
   Content-Security-Policy: upgrade-insecure-requests; default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://epmdydkjmxpyollbzpjz.supabase.co wss://epmdydkjmxpyollbzpjz.supabase.co; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
@@ -14,6 +15,8 @@
 /impressum*
   X-Robots-Tag: noindex, noarchive, nosnippet
 /datenschutz*
+  X-Robots-Tag: noindex, noarchive, nosnippet
+/nutzung*
   X-Robots-Tag: noindex, noarchive, nosnippet
 /hilfe*
   X-Robots-Tag: noindex, noarchive, nosnippet
