@@ -2,11 +2,13 @@
 name: iPhone-App bauen
 on:
   workflow_dispatch:
+    inputs:
+      mac: { description: Mac-Sorte, default: macos-26 }
 permissions:
   contents: read
 jobs:
   bauen:
-    runs-on: macos-26
+    runs-on: ${{ inputs.mac }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
