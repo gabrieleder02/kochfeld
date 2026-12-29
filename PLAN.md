@@ -11,5 +11,5 @@ Umgesetzt von Claude im direkten Auftrag des Besitzers.
 - [x] Übersicht, Morgen-Anleitung, Reels-Gerüst, App-Clips, Umbenenn-Werkzeug
 - [x] Name Tellerpaar, App-Kennung `de.tellerpaar.app`
 - [x] Datenexport, Widerruf einzeln, Küche verlassen, Nutzungsbedingungen, Angriffstests, `tools/abo.mjs`
-- [ ] Bei Freigabe: Abschnitte v10 und v11 aus `supabase/schema.sql` und die umbenannten Meldungen (`bump_ai_usage`, `plans_guard`) ausführen, beide Funktionen neu ausliefern, dann erst `main`. Danach alte Projektschlüssel abschalten
+- [x] Erledigt am 29.12.2026: Bei Freigabe: Abschnitte v10 und v11 aus `supabase/schema.sql` und die umbenannten Meldungen (`bump_ai_usage`, `plans_guard`) ausführen, beide Funktionen neu ausliefern, dann erst `main`. Danach alte Projektschlüssel abschalten
 - [ ] iPhone-Bau in GitHub Actions einmal erfolgreich durchlaufen lassen
