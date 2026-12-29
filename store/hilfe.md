@@ -6,7 +6,7 @@ Tippe bei der Anmeldung auf „Passwort vergessen“. Mit E-Mail im Konto bekomm
 
 ## Jemand schickt mir Unpassendes
 
-Öffne das Rezept in deiner Post oder die Freundesliste und tippe auf „Melden“. Die Person wird sofort blockiert, wir prüfen die Meldung innerhalb von 24 Stunden.
+Öffne das Rezept in deiner Post oder die Freundesliste und tippe auf „Melden“. Die Person wird sofort blockiert, ihr Rezept verschwindet bei dir. Wir prüfen Meldungen so schnell wie möglich.
 
 ## Was kostet Tellerpaar?
 

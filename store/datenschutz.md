@@ -17,6 +17,7 @@ Verantwortlich ist der Betreiber von Tellerpaar. Name, Anschrift und E-Mail steh
 - Profil: Name, Geschlecht, Geburtsjahr, Größe, Gewicht, Aktivität, Ziele, Vorlieben, Abneigungen, Unverträglichkeiten, Notizen.
 - Küche: Vorrat, Geräte, Rezepte, Planung, Kochverlauf und Bewertungen.
 - Freunde: Freundschaften, geteilte Rezepte, Meldungen und blockierte Nutzer.
+- Kontaktformular: deine Nachricht und deine E-Mail-Adresse für die Antwort.
 - Technik: IP-Adresse, Zeitpunkt und Art des Zugriffs in Protokollen unserer Dienstleister sowie Anzahl und Kosten der KI-Anfragen.
 
 Name, Körperdaten und Vorrat sind freiwillig. Ohne sie funktionieren aber passende Portionen und Vorschläge nicht.
@@ -54,7 +55,9 @@ Supabase, Cloudflare und Anthropic sitzen in den USA oder gehören zu Unternehme
 
 - Deine Daten bleiben, solange dein Konto besteht. Unter Profile → Konto löschen entfernst du Konto und Profil sofort. Bist du die einzige Person in deiner Küche, wird auch die Küche mit allen Inhalten gelöscht.
 - Gastkonten, die 12 Monate nicht genutzt werden, löschen wir automatisch.
-- Geteilte Rezepte im Posteingang und Meldungen löschen wir nach 12 Monaten, Zahlen zur KI-Nutzung nach rund 13 Monaten.
+- Geteilte Rezepte im Posteingang und Meldungen löschen wir nach 12 Monaten, Zahlen zur KI-Nutzung nach rund 13 Monaten, Nachrichten aus dem Kontaktformular nach spätestens 6 Monaten.
+- Gegen Missbrauch der KI speichern wir je Internetanschluss einen täglich wechselnden Prüfwert statt der IP-Adresse und löschen ihn am nächsten Tag.
+- Unsere eigenen Sicherungskopien werden nach 7 Tagen überschrieben. Bis dahin können gelöschte Daten darin noch stehen.
 - Sicherungskopien und Protokolle der Dienstleister verfallen nach deren Fristen.
 
 ## Einwilligung widerrufen
@@ -71,4 +74,4 @@ Für alles andere reicht eine E-Mail an die [Kontaktadresse](/impressum#kontakt)
 
 ## Alter
 
-Tellerpaar richtet sich an Personen ab 16 Jahren. Angaben zu Kindern dürfen nur Sorgeberechtigte eintragen.
+Tellerpaar richtet sich an Personen ab 16 Jahren. Andere Erwachsene tragen Körperdaten und Unverträglichkeiten selbst ein, nachdem sie eingeladen wurden und zugestimmt haben. Ohne eigenes Konto speichern wir für sie nur Name, grobe Portionsgröße und was sie nicht oder besonders mögen. Angaben zu Kindern dürfen nur Sorgeberechtigte eintragen.

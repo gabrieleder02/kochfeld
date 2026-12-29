@@ -12,4 +12,12 @@ Umgesetzt von Claude im direkten Auftrag des Besitzers.
 - [x] Name Tellerpaar, App-Kennung `de.tellerpaar.app`
 - [x] Datenexport, Widerruf einzeln, Küche verlassen, Nutzungsbedingungen, Angriffstests, `tools/abo.mjs`
 - [x] Erledigt am 29.12.2026: Bei Freigabe: Abschnitte v10 und v11 aus `supabase/schema.sql` und die umbenannten Meldungen (`bump_ai_usage`, `plans_guard`) ausführen, beide Funktionen neu ausliefern, dann erst `main`. Danach alte Projektschlüssel abschalten
-- [ ] iPhone-Bau in GitHub Actions einmal erfolgreich durchlaufen lassen
+- [x] iPhone-Bau in GitHub Actions läuft (`macos-26-intel`, die anderen Mac-Sorten bekommen keinen Rechner)
+
+## Zweite Runde nach externer Kritik (29.12.2026)
+- [x] Allergiefilter: unbekannte Zutaten sind gesperrt statt erlaubt, Warnung im Rezept, Rückfrage vor dem Kochen, Packungshinweis
+- [x] Andere Erwachsene ohne Konto: nur Name, Portion, Vorlieben. Einladungslink `/#kueche=CODE`
+- [x] Eigene Rezepte ohne KI eintippen. Eingelesene Rezepte bleiben in der eigenen Küche
+- [x] Kontaktformular im Impressum, Post an den Betreiber in der App, Sperre nach 3 Meldungen
+- [x] Datenbank v12: Tagessicherung, KI-Grenze je Anschluss, Kosten vorab reserviert
+- [x] Startseite zeigt zuerst den Webstreifen: ein Topf, zwei Ziele

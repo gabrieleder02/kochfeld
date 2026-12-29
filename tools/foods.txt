@@ -15,22 +15,22 @@ Couscous|getreide|g|gluten|couscous|=355/12/1.5/70/5|
 Bulgur|getreide|g|gluten|couscous|=350/11/1.5/69/9|
 Quinoa|getreide|g||couscous|=355/14/6/58/7|
 Haferflocken|getreide|g|gluten||Hafer Flocken|hafer
-Müsli|getreide|g|gluten,nuss,~erdnuss,~laktose||=380/10/8/61/9|granola
+Müsli|getreide|g|gluten,nuss,~erdnuss,~laktose,~soja,~sesam,~sulfite||=380/10/8/61/9|granola
 Mehl|getreide|g|gluten||=340/10.5/1/71/3.5|weizenmehl,dinkelmehl
 Semmelbrösel|getreide|g|gluten||=360/12/2/72/4|paniermehl
 Reisnudeln|getreide|g|||Reisnudeln roh|glasnudeln
-Mie-Nudeln|getreide|g|gluten|reisnudeln|=350/12/1.5/70/3|asianudeln,ramennudeln,mie,udon
+Mie-Nudeln|getreide|g|gluten,~ei|reisnudeln|=350/12/1.5/70/3|asianudeln,ramennudeln,mie,udon
 Toast|getreide|Scheiben 25|gluten,~laktose,~soja|brot|=260/8/3.5/48/3.5|toastbrot,vollkorntoast
-Vollkornbrot|getreide|Scheiben 50|gluten|brot|=215/7/1.5/40/8|brot,bauernbrot,roggenbrot
+Vollkornbrot|getreide|Scheiben 50|gluten,~sesam|brot|=215/7/1.5/40/8|brot,bauernbrot,roggenbrot
 Baguette|getreide|g|gluten|brot|=260/8.5/1.3/53/3|ciabatta,weißbrot
 Semmeln|getreide|Stück 60|gluten,~laktose,~ei,~sesam|brot|=265/8.5/1.8/53/3|brötchen,semmel,burgerbrötchen,burger buns
-Fladenbrot|getreide|g|gluten|brot|=255/8.5/1.5/51/3|pita,naan,dönerbrot
-Wraps|getreide|Stück 62|gluten||=305/8.5/7/51/3|tortillas,tortilla,tortilla wraps
-Pizzateig|getreide|g|gluten||=265/7.5/5/47/2.5|
+Fladenbrot|getreide|g|gluten,~sesam,~laktose|brot|=255/8.5/1.5/51/3|pita,naan,dönerbrot
+Wraps|getreide|Stück 62|gluten,~laktose,~soja||=305/8.5/7/51/3|tortillas,tortilla,tortilla wraps
+Pizzateig|getreide|g|gluten,~laktose,~ei||=265/7.5/5/47/2.5|
 Blätterteig|getreide|g|gluten,~laktose||=385/5.5/25/34/1.8|
 Kartoffeln|gemuese|g||kartoffeln|Kartoffel geschält, roh|kartoffel,erdäpfel,festkochende kartoffeln,drillinge
 Süßkartoffeln|gemuese|g||kartoffeln|=86/1.6/0.1/19/3|süßkartoffel
-TK-Pommes|gemuese|g|||=150/2.4/5/24/2.5|pommes,pommes frites
+TK-Pommes|gemuese|g|~gluten||=150/2.4/5/24/2.5|pommes,pommes frites
 Zwiebeln|gemuese|Stück 90||zwiebel|Speisezwiebel roh|zwiebel,schalotten,gemüsezwiebel
 Rote Zwiebeln|gemuese|Stück 90||zwiebel|Speisezwiebel roh|rote zwiebel
 Frühlingszwiebeln|gemuese|Stück 20|||=30/1.8/0.3/4.5/2.2|frühlingszwiebel,lauchzwiebeln
@@ -45,14 +45,14 @@ TK-Brokkoli|gemuese|g||brokkoli|Broccoli roh|
 Blumenkohl|gemuese|g|||Blumenkohl roh|
 Champignons|gemuese|g|pilz||Champignon roh|champignon,pilze
 Spinat|gemuese|g||spinat|Spinat roh|babyspinat,blattspinat
-TK-Spinat|gemuese|g||spinat|Spinat roh|rahmspinat
+TK-Spinat|gemuese|g||spinat|Spinat roh|
 Tomaten|gemuese|Stück 100||tomaten|Tomate roh|tomate,rispentomaten
 Kirschtomaten|gemuese|g||tomaten|Tomate roh|cherrytomaten,cocktailtomaten
 Gurke|gemuese|Stück 400|||=13/0.6/0.2/1.8/0.5|salatgurke,gurken
 Salat|gemuese|g||salat|=14/1.2/0.2/1.1/1.5|kopfsalat,blattsalat,römersalat,romanasalat,eisbergsalat,feldsalat
 Rucola|gemuese|g||salat|=27/2.6/0.7/2.1/1.6|
 Lauch|gemuese|Stange 200|||=30/2.2/0.3/3.3/2.3|porree
-Weißkraut|gemuese|g||kraut|=25/1.4/0.2/4.2/3|weißkohl,spitzkohl,krautsalat,chinakohl
+Weißkraut|gemuese|g||kraut|=25/1.4/0.2/4.2/3|weißkohl,spitzkohl,chinakohl
 Rotkohl|gemuese|g||kraut|=27/1.5/0.2/3.5/2.5|blaukraut
 Sauerkraut|gemuese|g|||=17/1.5/0.3/0.8/2.1|
 Kürbis|gemuese|g|||=63/1.7/0.6/12/2.3|hokkaido
@@ -60,7 +60,7 @@ Sellerie|gemuese|g|sellerie||=20/1.5/0.3/2.3/4|knollensellerie,staudensellerie
 Grüne Bohnen|gemuese|g|||Bohne grün, roh|bohnen grün,tk-bohnen
 Spargel|gemuese|g|||=18/2/0.2/2/1.3|
 Erbsen|gemuese|g|huelse||=80/6/0.5/11/5|tk-erbsen
-TK-Gemüse|gemuese|g||wok|=45/2.5/0.5/6/3|gemüsemischung,wokgemüse,buttergemüse
+TK-Gemüse|gemuese|g|~sellerie|wok|=45/2.5/0.5/6/3|gemüsemischung,wokgemüse
 Suppengrün|gemuese|g|sellerie||=30/1.5/0.3/4.5/3.2|
 Mais|gemuese|Dose 285|||=85/3/1.3/15/3|dosenmais
 Chili|gemuese|Stück 10|scharf||=40/1.9/0.4/6/2|chilischote,peperoni
@@ -81,19 +81,19 @@ Schweineschnitzel|fleisch|g|fleisch,schwein|schnitzel|=108/22/2/0/0|schnitzel,sc
 Schweinefilet|fleisch|g|fleisch,schwein|schnitzel|=106/22/2/0/0|schweinelendchen
 Rindersteak|fleisch|g|fleisch,rind|rind|=130/22/4.5/0/0|steak,rinderhüfte,rumpsteak,entrecote,roastbeef
 Rindergulasch|fleisch|g|fleisch,rind||=130/21/5/0/0|gulasch,gulaschfleisch
-Leberkäse|fleisch|g|fleisch,schwein,~senf,~sellerie,~laktose||=290/12.5/26.5/0.5/0|leberkas
-Bratwurst|fleisch|Stück 100|fleisch,schwein,~senf,~sellerie,~laktose|wurst|=280/13/25/0.5/0|bratwürste,nürnberger
-Wiener|fleisch|Stück 80|fleisch,schwein,~senf,~sellerie,~laktose|wurst|=270/13/24/0.5/0|würstchen,wiener würstchen,debreziner
+Leberkäse|fleisch|g|fleisch,schwein,~senf,~sellerie,~laktose,~gluten,~ei,~soja||=290/12.5/26.5/0.5/0|leberkas
+Bratwurst|fleisch|Stück 100|fleisch,schwein,~senf,~sellerie,~laktose,~gluten,~ei,~soja|wurst|=280/13/25/0.5/0|bratwürste,nürnberger
+Wiener|fleisch|Stück 80|fleisch,schwein,~senf,~sellerie,~laktose,~soja|wurst|=270/13/24/0.5/0|würstchen,wiener würstchen,debreziner
 Speck|fleisch|g|fleisch,schwein|speck|=290/17/25/0.5/0|bacon,speckwürfel,schinkenwürfel,pancetta
-Schinken|fleisch|g|fleisch,schwein||=115/20/3.7/0.8/0|kochschinken,gekochter schinken
+Schinken|fleisch|g|fleisch,schwein,~laktose||=115/20/3.7/0.8/0|kochschinken,gekochter schinken
 Salami|fleisch|g|fleisch,schwein,~laktose||=370/20/32/0.5/0|
 Chorizo|fleisch|g|fleisch,schwein,scharf,~laktose|wurst|=400/22/34/2/0|
 Lachs|fisch|g|fisch|lachs|Lachs roh|lachsfilet
 TK-Lachs|fisch|g|fisch|lachs|Lachs roh|
 Seelachs|fisch|g|fisch|weissfisch|=76/18/0.6/0/0|kabeljau,weißfisch,fischfilet
-Fischstäbchen|fisch|Stück 30|fisch,gluten||=200/13/9/17/1|
+Fischstäbchen|fisch|Stück 30|fisch,gluten,~ei,~laktose,~senf,~sellerie||=200/13/9/17/1|
 Thunfisch Dose|fisch|Dose 140|fisch||=110/25/1/0/0|thunfisch
-Garnelen|fisch|g|meeresfruechte||=85/18/1.3/0/0|scampi,shrimps
+Garnelen|fisch|g|meeresfruechte,~sulfite||=85/18/1.3/0/0|scampi,shrimps
 Räucherlachs|fisch|g|fisch||=180/22/10/0.5/0|
 Eier|ei|Stück 55|ei||Hühnerei roh|ei
 Tofu|huelse|g|soja|tofu|=130/14/8/1.5/1|räuchertofu
@@ -120,35 +120,35 @@ Cheddar|milch|g|laktose,kaese|reibekaese|=400/25/33/0.5/0|
 Mozzarella|milch|Kugel 125|laktose,kaese||Mozzarella mind. 45|
 Feta|milch|g|laktose,kaese,schafskaese||Feta mind. 45|hirtenkäse,schafskäse,ziegenkäse
 Halloumi|milch|g|laktose,kaese,schafskaese||=320/22/25/2/0|grillkäse
-Parmesan|milch|g|laktose,kaese|hartkaese|Parmesan mind|grana padano,pecorino
+Parmesan|milch|g|laktose,kaese,~ei|hartkaese|Parmesan mind|grana padano,pecorino
 Kokosmilch|dose|Dose 400|||=175/1.6/17/3/0|
-Passierte Tomaten|dose|g||tomatendose|=30/1.4/0.2/5/1.5|passata,tomatensoße,tomatensauce
+Passierte Tomaten|dose|g|~sellerie|tomatendose|=30/1.4/0.2/5/1.5|passata,tomatensoße,tomatensauce
 Dosentomaten|dose|Dose 400||tomatendose|=22/1.1/0.2/3.5/1.2|gehackte tomaten,stückige tomaten,geschälte tomaten
 Tomatenmark|dose|EL 15|||=85/4.5/0.5/14/4|
 Getrocknete Tomaten|dose|g|~sulfite||=190/5/12/14/6|
-Essiggurken|dose|Stück 30|~senf||=22/0.6/0.2/4/0.8|gewürzgurken
+Essiggurken|dose|Stück 30|~senf,~sulfite||=22/0.6/0.2/4/0.8|gewürzgurken
 Oliven|dose|g|olive||=145/1/15/1/3|
-Pesto|dose|EL 15|kaese,nuss,laktose,~erdnuss||=440/5/43/6/2|pesto rosso
-Röstzwiebeln|dose|g|gluten||=590/6/44/40/5|
+Pesto|dose|EL 15|kaese,nuss,laktose,~erdnuss,~sellerie||=440/5/43/6/2|pesto rosso
+Röstzwiebeln|dose|g|gluten,~laktose||=590/6/44/40/5|
 Olivenöl|basis|EL 10||oel|=884/0/100/0/0|
 Öl|basis|EL 10||oel|=884/0/100/0/0|rapsöl,sonnenblumenöl,pflanzenöl
 Sesamöl|wuerz|TL 4|sesam||=884/0/100/0/0|
-Essig|wuerz|EL 10|||=20/0/0/0.6/0|balsamico,weißweinessig,apfelessig
+Essig|wuerz|EL 10|~sulfite||=20/0/0/0.6/0|balsamico,weißweinessig,apfelessig
 Zucker|wuerz|TL 5|||=400/0/0/100/0|brauner zucker
 Honig|wuerz|TL 8|||=305/0.4/0/75/0|ahornsirup
 Salz|basis|prise|||=0/0/0/0/0|
 Pfeffer|basis|prise|||=0/0/0/0/0|schwarzer pfeffer
 Wasser|basis|ml|||=0/0/0/0/0|nudelwasser
-Brühe|wuerz|ml|~sellerie|bruehe|=5/0.3/0.2/0.6/0|gemüsebrühe,hühnerbrühe,fleischbrühe,rinderbrühe
+Brühe|wuerz|ml|~sellerie,~gluten,~soja,~laktose,~ei|bruehe|=5/0.3/0.2/0.6/0|gemüsebrühe,hühnerbrühe,fleischbrühe,rinderbrühe
 Sojasoße|wuerz|EL 15|soja,gluten||=60/8/0/6/0|sojasauce
 Senf|wuerz|TL 8|senf||=90/6/5/5/2|dijonsenf
 Ketchup|wuerz|EL 17|~sellerie,~tomate||=105/1.5/0.2/24/1|
-Mayonnaise|wuerz|EL 15|ei,~senf||=690/1.2/75/2/0|mayo
-Sriracha|wuerz|TL 6|scharf||=95/1.5/0.8/19/1|chilisoße,sambal oelek
+Mayonnaise|wuerz|EL 15|ei,~senf,~laktose,~sellerie||=690/1.2/75/2/0|mayo
+Sriracha|wuerz|TL 6|scharf,~sulfite,~fisch||=95/1.5/0.8/19/1|chilisoße,sambal oelek
 Currypaste|wuerz|EL 18|scharf,~fisch,~meeresfruechte||=110/2/6/10/4|
 Erdnussbutter|wuerz|EL 18|nuss,erdnuss||=610/25/50/13/7|erdnussmus
 Paprikapulver|wuerz|TL 2|||=290/14/13/30/20|paprikapulver edelsüß,paprika edelsüß,geräuchertes paprikapulver
-Curry|wuerz|TL 2|~senf,~sellerie||=300/13/14/30/25|currypulver,garam masala
+Curry|wuerz|TL 2|~senf,~sellerie,~gluten||=300/13/14/30/25|currypulver,garam masala
 Kreuzkümmel|wuerz|TL 2|||=375/18/22/34/10|
 Kurkuma|wuerz|TL 2|||=310/10/3/60/20|
 Oregano|wuerz|TL 1|||=265/9/4/30/40|
@@ -158,8 +158,8 @@ Zimt|wuerz|TL 2|||=250/4/3/27/50|
 Muskat|wuerz|prise|||=500/6/36/30/20|
 Kümmel|wuerz|TL 2|||=333/20/15/12/38|
 Majoran|wuerz|TL 1|||=270/12/7/20/40|
-Döner-Gewürz|wuerz|TL 2|~senf,~sellerie||=290/12/12/30/20|gyrosgewürz,dönergewürz
-Backpulver|wuerz|TL 4|||=95/0/0/24/0|
+Döner-Gewürz|wuerz|TL 2|~senf,~sellerie,~gluten,~laktose||=290/12/12/30/20|gyrosgewürz,dönergewürz
+Backpulver|wuerz|TL 4|~gluten||=95/0/0/24/0|
 Vanillezucker|wuerz|TL 5|||=400/0/0/100/0|vanille
 Speisestärke|wuerz|TL 4|||=340/0.4/0.1/85/0.5|stärke
 Petersilie|kraeuter|EL 4|||=50/4.4/0.4/6/4|kräuter,tk-kräuter,dill
@@ -169,11 +169,11 @@ Koriander|kraeuter|EL 3|||=25/2/0.5/1/3|
 Nüsse|nuss|g|nuss,~erdnuss||=640/16/58/10/8|walnüsse,mandeln,haselnüsse,cashews,erdnüsse
 Sesam|nuss|EL 9|sesam||=570/18/50/10/11|
 Leinsamen|nuss|EL 10|||=490/22/37/2/27|chiasamen
-Proteinpulver|suess|g|laktose,~soja||=380/78/6/7/1|whey,eiweißpulver
-Schokolade|suess|g|laktose,~soja,~nuss||=530/6/32/53/7|zartbitterschokolade
+Proteinpulver|suess|g|laktose,~soja,~ei,~gluten||=380/78/6/7/1|whey,eiweißpulver
+Schokolade|suess|g|laktose,~soja,~nuss,~gluten,~erdnuss||=530/6/32/53/7|zartbitterschokolade
 Kakao|suess|TL 4|||=340/20/21/11/30|
 Rosinen|suess|g|~sulfite||=300/2.5/0.5/68/5|
-Weißwein|wuerz|ml|alkohol,sulfite||=75/0/0/0.5/0|wein
+Weißwein|wuerz|ml|alkohol,sulfite,~ei,~laktose,~fisch||=75/0/0/0.5/0|wein
 Rosenkohl|gemuese|g|||=45/4.5/0.3/3.5/4.4|
 Rote Bete|gemuese|g|||=42/1.6/0.1/8.4/2.5|rote beete,rote rüben
 Zuckerschoten|gemuese|g|huelse||=48/3/0.2/7/3|kaiserschoten
@@ -187,11 +187,11 @@ Forelle|fisch|g|fisch|weissfisch|=110/20/3.2/0/0|saibling
 Polenta|getreide|g|||=350/8.5/1.2/74/5|maisgrieß
 Grieß|getreide|g|gluten||=345/10.5/1/70/5|weichweizengrieß,hartweizengrieß
 Kartoffelknödel|getreide|g|~sulfite,~ei||=115/2/0.3/25/1.8|knödel,kloßteig,knödelteig,klöße
-Tortellini|getreide|g|gluten,ei,laktose||=250/10/6/38/2.5|ravioli,maultaschen
+Tortellini|getreide|g|gluten,ei,laktose,~fleisch,~schwein,~nuss,~sellerie||=250/10/6/38/2.5|ravioli,maultaschen
 Breze|getreide|Stück 85|gluten,~laktose||=280/8.5/4/51/2.8|brezen,laugenstange,laugengebäck
 Ricotta|milch|g|laktose,kaese||=155/9/12/3/0|
 Camembert|milch|g|laktose,kaese||=290/21/23/0.5/0|weichkäse
-Ajvar|dose|EL 15|||=75/1.3/5/6/2.5|
+Ajvar|dose|EL 15|~sulfite,~sellerie||=75/1.3/5/6/2.5|
 Meerrettich|wuerz|TL 6|~sulfite,~laktose||=120/2.5/7/10/4|kren
-Kapern|dose|TL 5|||=25/2/0.5/2/3|
+Kapern|dose|TL 5|~sulfite||=25/2/0.5/2/3|
 Minze|kraeuter|EL 3|||=45/3.8/0.7/5/4|

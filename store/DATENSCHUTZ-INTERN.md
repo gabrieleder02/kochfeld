@@ -9,10 +9,11 @@ Pflichtunterlagen des Betreibers. Entwurf ohne anwaltliche Prüfung.
 | Küche | Vorrat, Rezepte, Planung, Bewertungen | Nutzer | Vertrag | Supabase | mit der Küche |
 | KI | siehe Datenschutzerklärung | Nutzer mit Zustimmung | Einwilligung | Anthropic (USA) | nach Anbieterfrist |
 | Freunde und Meldungen | Nutzernamen, geteilte Rezepte | Nutzer | Vertrag, berechtigtes Interesse | Supabase | 12 Monate |
+| Kontaktformular | Nachricht, E-Mail | Absender | berechtigtes Interesse | Supabase | 6 Monate |
 | Betrieb | IP-Adresse, Zugriffe | Besucher | berechtigtes Interesse | Cloudflare, Supabase | Anbieterfrist |
 
 ## Schutz (Art. 32)
-Verschlüsselte Übertragung, Passwörter nur als Hash, Zugriffsregeln je Zeile, Schlüssel nur auf dem Server, strenge Inhaltsregeln im Browser, Mengen- und Kostengrenzen, Tests vor jeder Veröffentlichung, automatische Löschung.
+Verschlüsselte Übertragung, Passwörter nur als Hash, Zugriffsregeln je Zeile, tägliche Sicherung mit 7 Tagen, Schlüssel nur auf dem Server, strenge Inhaltsregeln im Browser, Mengen- und Kostengrenzen, Tests vor jeder Veröffentlichung, automatische Löschung.
 
 ## Vorprüfung Folgenabschätzung (Art. 35)
 Gesundheitsnahe Daten, aber zu Beginn wenige Nutzer, freiwillige Angaben, keine Bewertung von Personen, kein Tracking, keine Weitergabe an Werbung. Ergebnis zum Start: voraussichtlich kein hohes Risiko. Neu prüfen ab etwa 5.000 Nutzern oder bei neuen Datenarten.

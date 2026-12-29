@@ -116,3 +116,20 @@ test('Haltbarkeit: Fisch 1, Reis 2, sonst höchstens 3 Tage, auch bei KI-Rezepte
   assert.equal(haltbar(4, [{ name: 'Basmatireis' }]), 2); assert.equal(haltbar(4, [{ name: 'Reisessig' }]), 3); assert.equal(haltbar(null, []), 0);
   assert.equal(normalize({ title: 'x', servings: 2, keep_days: 4, steps: [], ingredients: [{ name: 'Garnelen', grams: 300, role: 'p' }] }, null, 'ki').keep, 1);
 });
+
+test('Allergien: Unbekanntes ist gesperrt, bekannte Fertigprodukte werden benannt', async () => {
+  const { risiko, imText } = await import('../public/js/foods.js'), { check: ck } = await import('../public/js/logic.js');
+  const enthaelt = { Laktose: ['Mascarpone', 'Ricotta', 'Tiramisu Mascarpone', 'Tzatziki', 'Ghee', 'Rahmspinat Sahne', 'Nudeln mit Mascarpone', 'Crème double', 'Vollmilchschokolade', 'Kefir'], Fisch: ['Sardellen', 'Sardellenpaste', 'Worcestersoße', 'Surimi', 'Matjes', 'Makrele', 'Fischsoße', 'Thunfischsalat'], 'Erdnüsse': ['Satésoße', 'Sate-Spieße', 'Erdnussöl', 'Erdnussflips'],
+    Krebstiere: ['Krabben', 'Garnelenpaste', 'Flusskrebse', 'Languste', 'Surimi', 'Brot mit Krabben'], Gluten: ['Seitan', 'Ramen', 'Bier', 'Panko', 'Grünkern', 'Knäckebrot', 'Gyozateig', 'Dinkelmehl', 'Teriyakisoße', 'Malz', 'Filoteig'], Ei: ['Aioli', 'Remoulade', 'Hollandaise', 'Eierlikör', 'Eigelb', 'Mayonnaise light'], Sesam: ['Hummus', 'Tahini', 'Halva', 'Zaatar'], Soja: ['Miso', 'Misopaste', 'Tempeh', 'Hoisinsoße', 'Tamari'], 'Nüsse': ['Marzipan', 'Nutella', 'Pistazien', 'Mandelblättchen', 'Käse (mit Walnüssen)', 'Pesto Genovese'], Sellerie: ['Suppengrün', 'Fond', 'Bouillon'], Senf: ['Remoulade', 'Vinaigrette'], Sulfite: ['Rotwein', 'Trockenobst'], Lupine: ['Lupinenmehl'] };
+  for (const [t, l] of Object.entries(enthaelt)) for (const z of l) assert.ok(risiko(t, z), `${t}: ${z} ging durch`);
+  for (const z of ['Gewürzmischung Spezial', 'Zauberpulver', 'Nudeln Fantasia', 'Fertigsoße']) for (const t of Object.keys(enthaelt)) assert.ok(risiko(t, z), `${t}: ${z} ist unbekannt und muss gesperrt sein`);
+  for (const [t, z] of [['Gluten', 'Reis'], ['Laktose', 'Hähnchenbrust'], ['Nüsse', 'Pak Choi'], ['Ei', 'Zwiebeln (rot)'.replace(' (rot)', '')], ['Gluten', 'Buchweizen'], ['Laktose', 'Kokosöl'], ['Fisch', 'Paprika, gewürfelt']]) assert.equal(risiko(t, z), '', `${t}: ${z}`);
+  const n = [100, 5, 5, 5, 1], rez = (name, steps = []) => ({ title: 'Test', steps, ings: [{ name: 'Reis', g: 80, role: 'c', n }, { name, g: 50, role: 'f', n }] }), wer = t => [{ intolerances: [t], dislikes: [] }], leer = stockIndex([]);
+  assert.equal(ck(rez('Mascarpone'), leer, wer('Laktose')).unklar, false); assert.equal(ck(rez('Zauberpulver'), leer, wer('Laktose')).unklar, true);
+  assert.equal(ck(rez('Zauberpulver'), leer, [{ intolerances: [], dislikes: ['Pilze'] }]).bad, null); // ohne Allergie bleibt Unbekanntes erlaubt
+  assert.ok(ck(rez('Zucchini', ['Mit gehackten Erdnüssen bestreuen.']), leer, wer('Erdnüsse')).bad); assert.equal(imText(['Laktose'], ['Reis kochen.'], ['Reis']), '');
+  // Fremde Namen dürfen beim Einlesen nicht auf ein harmloses Grundwort gekürzt werden
+  const { normalize: nz } = await import('../public/js/logic.js'); assert.equal(nz({ title: 'x', servings: 1, steps: [], ingredients: [{ name: 'Brot mit Krabben', grams: 90 }] }, null, 'ki').ings[0].name, 'Brot mit Krabben');
+  // Im Kochbuch steht in keinem Schritt ein Allergen, das in der Zutatenliste fehlt
+  for (const t of ['Gluten', 'Laktose', 'Nüsse', 'Erdnüsse', 'Ei', 'Soja', 'Fisch', 'Krebstiere', 'Sellerie', 'Senf']) for (const r of BOOK) { const bad = ck(r, leer, wer(t)).bad; assert.ok(!/steht im Text/.test(bad || ''), `${t}: ${r.title}: ${bad}`); assert.ok(!ck(r, leer, wer(t)).unklar, r.title); }
+});

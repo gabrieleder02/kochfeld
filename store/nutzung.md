@@ -6,7 +6,7 @@ Tellerpaar schlägt dir Gerichte aus deinem Vorrat vor und schätzt Portionen un
 
 ## Wer Tellerpaar nutzen darf
 
-Du musst mindestens 16 Jahre alt sein. Trägst du andere Personen ein, brauchst du deren Einverständnis, bei Kindern das der Sorgeberechtigten.
+Du musst mindestens 16 Jahre alt sein. Andere Erwachsene geben ihre Körperdaten und Allergien selbst an, dafür kannst du sie einladen. Für Kinder unter 16 tragen nur Sorgeberechtigte etwas ein.
 
 ## Keine medizinische Beratung
 
@@ -14,7 +14,7 @@ Alle Werte sind Schätzungen für gesunde Erwachsene. Bei Krankheit, Schwangersc
 
 ## Allergien
 
-Der Allergiefilter ist eine Hilfe und keine Garantie. Er kennt weder Spuren noch die Rezeptur einzelner Marken. Prüfe bei Allergien und Unverträglichkeiten immer selbst die Packung.
+Der Allergiefilter ist eine Hilfe und keine Garantie. Zutaten, die Tellerpaar nicht kennt, sperrt oder markiert er. Spuren und die Rezeptur einzelner Marken kennt er nicht. Bei schweren Allergien verlass dich nie allein auf die App. Prüfe bei Allergien und Unverträglichkeiten immer selbst die Packung.
 
 ## Sicher kochen
 
@@ -26,7 +26,7 @@ Rezepte mit dem Hinweis „von der KI“ hat eine künstliche Intelligenz erstel
 
 ## Deine Inhalte
 
-Deine Rezepte gehören dir. Du erlaubst uns nur, sie zu speichern und denen zu zeigen, mit denen du sie teilst. Lies nur Rezepte ein und teile nur Inhalte, für die du das darfst.
+Deine Rezepte gehören dir. Du erlaubst uns nur, sie zu speichern und denen zu zeigen, mit denen du sie teilst. Eingelesene Rezepte sind für deine eigene Küche gedacht. Teile nur, was du selbst geschrieben hast oder teilen darfst.
 
 ## Was nicht erlaubt ist
 

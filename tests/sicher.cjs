@@ -24,5 +24,10 @@ await p.click('#sheet [data-act=close]');
 const seite=v=>p.evaluate(h=>{Object.defineProperty(document,'hidden',{value:h,configurable:true});document.dispatchEvent(new Event('visibilitychange'))},v);
 await p.click('[data-act=meal][data-m=Abend]');await seite(true);await p.clock.setFixedTime(new Date('2027-01-12T07:30:00'));await seite(false);await w(400);
 ok(await p.getAttribute('[data-act=meal][data-m="Frühstück"]','aria-pressed')==='true','Am nächsten Morgen steht Frühstück da');
+// Unbekannte Zutat: deutliche Warnung und Rückfrage vor dem Kochen. Eingelesenes bleibt in der Küche.
+await p.evaluate(()=>{const d=window.__db,n=[100,5,5,5,1];d.recipes.push({id:'f1',household_id:'h1',title:'Fremdes Gericht',source:'favorit',quelle:'eingelesen',is_favorite:true,time_min:20,base_kcal:500,steps:['Kochen.'],tags:[],ingredients:[{name:'Reis',g:80,role:'c',n},{name:'Zauberpulver',g:10,role:'f',n}],created_at:new Date().toISOString()});localStorage.__db=JSON.stringify(d)});await p.reload();await p.waitForSelector('nav:not([hidden])');
+await p.click('nav [data-go=rezepte]');await p.click('[data-act=rt][data-k=eigen]');await w(150);ok(/nicht geprüft: Zauberpulver/.test(await p.textContent('#rl')),'Liste zeigt „nicht geprüft“');
+await p.click('.dish:has-text("Fremdes Gericht")');await p.waitForSelector('#ings');ok(/Nicht sicher: Zauberpulver/.test(await p.textContent('[role=alert]')),'Rezept warnt vor unbekannter Zutat');await p.screenshot({path:SH+'/unklar.png'});
+frage='';await p.click('[data-act=cook]');await w(200);ok(/Zauberpulver/.test(frage),'Vor dem Kochen wird gefragt');
 }catch(e){console.log('ABBRUCH',e.message.slice(0,400));process.exitCode=1}
 console.log('ERR',errs);await b.close()})();

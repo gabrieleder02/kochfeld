@@ -694,3 +694,90 @@ end $$;
 revoke execute on function aufraeumen() from public, anon, authenticated;
 create extension if not exists pg_cron;
 select cron.schedule('aufraeumen', '23 3 * * 0', 'select public.aufraeumen()');
+
+-- v12: Schutz der KI vor Missbrauch, Quelle eingelesener Rezepte, Kontaktformular, Sicherung
+alter table recipes add column if not exists quelle text not null default '' check (length(quelle) <= 300);
+-- Höchstens 20 KI-Anfragen je Internetanschluss und Tag. Gespeichert wird nur ein täglich wechselnder Prüfwert, nie die IP-Adresse.
+create table if not exists ki_anschluss (day date not null default current_date, h text not null, n int not null default 1, primary key (day, h));
+alter table ki_anschluss enable row level security;
+revoke all on ki_anschluss from anon, authenticated;
+create or replace function ki_schranke(p text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare x int;
+begin
+  insert into ki_anschluss(h) values (left(p, 64)) on conflict (day, h) do update set n = ki_anschluss.n + 1 returning n into x;
+  return x <= 20;
+end $$;
+-- Kosten vorab reservieren (0,02 $), die Funktion bucht danach den echten Betrag. Gleichzeitige Anfragen warten kurz aufeinander.
+create or replace function bump_ai_usage(hid uuid, max_per_day int) returns int
+language plpgsql security definer set search_path = public as $$
+declare n int; own boolean; abo boolean; mon date := date_trunc('month', current_date);
+begin
+  if is_member(hid) is not true then raise exception 'kein Mitglied'; end if;
+  perform pg_advisory_xact_lock(4711);
+  select plan = 'betreiber' into own from households where id = hid;
+  select abo_on into abo from app_settings;
+  if not own and abo then
+    if not has_plus(hid) then raise exception 'Das gehört zu Tellerpaar Plus.'; end if;
+    if (select coalesce(sum(cost_usd), 0) from ai_usage where household_id = hid and day >= mon) >= 0.8
+      then raise exception 'Euer KI-Kontingent für diesen Monat ist aufgebraucht. Am Monatsersten geht es weiter.'; end if;
+  elsif not own and (select coalesce(sum(u.cost_usd), 0) from ai_usage u join households h on h.id = u.household_id where h.plan <> 'betreiber' and u.day >= mon) >= 3
+    then raise exception 'Das KI-Kontingent für diesen Monat ist aufgebraucht. Das Kochbuch geht weiter.'; end if;
+  insert into ai_usage(household_id, count, cost_usd) values (hid, 1, 0.02)
+    on conflict (household_id, day) do update set count = ai_usage.count + 1, cost_usd = ai_usage.cost_usd + 0.02 returning count into n;
+  if n > ai_limit(hid) then raise exception 'Tageslimit für die KI erreicht. Morgen geht es weiter, das Kochbuch ist unbegrenzt.'; end if;
+  return n;
+end $$;
+-- Kontaktformular im Impressum
+create table if not exists kontakt (id uuid primary key default gen_random_uuid(), created_at timestamptz not null default now(), antwort text not null, nachricht text not null);
+alter table kontakt enable row level security;
+revoke all on kontakt from anon, authenticated;
+create or replace function kontakt_senden(mail text, txt text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce(mail, '') !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' or length(mail) > 200 then raise exception 'Bitte eine gültige E-Mail eingeben.'; end if;
+  if length(trim(coalesce(txt, ''))) < 5 or length(txt) > 4000 then raise exception 'Bitte eine Nachricht mit 5 bis 4000 Zeichen schreiben.'; end if;
+  if (select count(*) from kontakt where created_at > now() - interval '1 day') >= 100 then raise exception 'Gerade kommen sehr viele Nachrichten an. Bitte schreib eine E-Mail.'; end if;
+  insert into kontakt(antwort, nachricht) values (trim(mail), trim(txt));
+end $$;
+-- Post für den Betreiber: nur Mitglieder der Betreiber-Küche
+create or replace function ist_betreiber() returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from household_members m join households h on h.id = m.household_id where m.user_id = auth.uid() and h.plan = 'betreiber');
+$$;
+create or replace function betreiber_post() returns table (id uuid, art text, created_at timestamptz, wer text, txt text)
+language sql stable security definer set search_path = public as $$
+  select * from (
+    select r.id, 'meldung', r.created_at, '@' || r.reported_name, left(coalesce(r.note, '') || coalesce(' Rezept: ' || (r.recipe->>'title') || ' ' || (r.recipe->>'steps'), ''), 3000) from reports r
+    union all select k.id, 'nachricht', k.created_at, k.antwort, k.nachricht from kontakt k) x
+  where ist_betreiber() order by 3 desc limit 50;
+$$;
+create or replace function betreiber_erledigt(pid uuid) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not ist_betreiber() then raise exception 'kein Zugriff'; end if;
+  delete from kontakt where id = pid; delete from reports where id = pid;
+end $$;
+-- Wen drei verschiedene Personen in 30 Tagen melden, der kann vorerst nichts mehr teilen
+create or replace function shares_sperre() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if (select count(distinct reporter) from reports where reported = new.from_user and created_at > now() - interval '30 days') >= 3 then raise exception 'Teilen ist für dein Konto gerade gesperrt. Schreib uns über das Impressum.'; end if;
+  return new;
+end $$;
+create trigger shares_gemeldet before insert on shares for each row execute function shares_sperre();
+-- Tägliche Sicherung in der Datenbank, 7 Tage zurück. Hilft gegen versehentliches Löschen, nicht gegen den Verlust des ganzen Projekts.
+create schema if not exists sicherung;
+revoke all on schema sicherung from public, anon, authenticated;
+create or replace function sichern() returns void language plpgsql security definer set search_path = public as $$
+declare t text; d int := extract(isodow from now());
+begin
+  foreach t in array array['households','household_members','profiles','staples','pantry','recipes','cooked','feedback','plans','accounts','friendships','subscriptions','consents'] loop
+    execute format('drop table if exists sicherung.%I', t || '_' || d);
+    execute format('create table sicherung.%I as table public.%I', t || '_' || d, t);
+  end loop;
+  delete from ki_anschluss where day < current_date;
+  delete from kontakt where created_at < now() - interval '6 months';
+end $$;
+revoke execute on function ki_schranke(text), kontakt_senden(text, text), ist_betreiber(), betreiber_post(), betreiber_erledigt(uuid), shares_sperre(), sichern() from public, anon, authenticated;
+grant execute on function ki_schranke(text) to service_role;
+grant execute on function kontakt_senden(text, text) to anon, authenticated;
+grant execute on function betreiber_post(), betreiber_erledigt(uuid) to authenticated;
+select cron.schedule('sichern', '41 2 * * *', 'select public.sichern()');

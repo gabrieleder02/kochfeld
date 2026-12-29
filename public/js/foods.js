@@ -27,6 +27,8 @@ export function canon(name) {
   memo.set(name, f);
   return f;
 }
+// Nur ganz erkannte Namen. „Nudeln mit Krabben“ ist für Allergiker nicht einfach „Nudeln“.
+export const exact = name => { const c = clean(String(name || '').replace(/[()]/g, ' ')); return byName.get(name) || lookup(c) || lookup(c.replace(/^tk[- ]?/, '')) || lookup(c.replace(/ /g, '-')); };
 export const same = (a, b) => { const x = canon(a), y = canon(b); return x && y ? x === y : clean(a) === clean(b); };
 
 // ---------- Vorrat ----------
@@ -93,6 +95,46 @@ export function allergens(text) {
 }
 // Versteht Tellerpaar diese Angabe überhaupt? Sonst muss die App es sagen, statt still nichts zu tun.
 export const knows = term => !!TERMS[clean(term)] || allergens(term).length > 0 || !!canon(term);
+// Fertiges und Seltenes, das nicht in den Stammdaten steht → Allergengruppen. Nur für Zutatennamen und Texte.
+const WARE = [
+  [/mascarpone|ricotta|mozzarella|parmesan|pecorino|feta|gouda|cheddar|emmentaler|gruy|raclette|camembert|\bbrie\b|gorgonzola|burrata|halloumi|paneer|ghee|crème|creme fra|schmelz|topfen|skyr|kefir|ayran|tzatziki|raita|pudding|schokolade|vollmilch|b[ée]chamel|hollandaise|carbonara|risotto|eiscreme|kondens/, ['laktose']],
+  [/sardell|sardine|anchov|hering|matjes|makrele|kabeljau|dorsch|lachs|thun|forelle|zander|karpfen|dorade|wolfsbarsch|scholle|heilbutt|surimi|kaviar|rogen|bonito|dashi|worcester|bouillabaisse|saibling|pangasius|tilapia|\baal\b/, ['fisch']],
+  [/krabbe|garnele|languste|flusskrebs|surimi|tintenfisch|oktopus|pulpo|sepia|jakobsmus|venusmus|miesmus|schneck|austernso|belacan/, ['meeresfruechte']],
+  [/sat[ée]|erdnu|gado|m[uü]sliriegel/, ['erdnuss', 'nuss']], [/mandel|walnu|haselnu|cashew|pistazi|pekan|paranu|macadamia|marzipan|nougat|nutella|nuss-nougat|dukkah|frangipane|amaretti|krokant|pesto|studentenfutter/, ['nuss']],
+  [/seitan|ramen|udon|soba|panko|paniert|panier|semmelbrös|\bbrösel|(?<!reis|glas|konjak|zucchini)nudel|pasta|spaghetti|lasagne|tortellini|ravioli|maultasch|gnocchi|spätzle|couscous|bulgur|grünkern|emmer|einkorn|kamut|triticale|\bmalz|\bbier\b|weißbier|radler|brot|toast|semmel|brötchen|brez|baguette|ciabatta|croissant|zwieback|knäcke|cracker|keks|kuchen|waffel|pizza|flammkuchen|strudel|teig\b|filo|gyoza|wan ?tan|dumpling|burger(?!so[ßs]|[ -]bowl)|tortilla|wrap|pita|naan|mehl(?!ig)|grieß|müsli|porridge|soj[as]so|sojaso|teriyaki|hoisin|miso|austernso|schnitzel paniert|nuggets|cordon|frikadelle|bulette|fleischpflanz/, ['gluten']],
+  [/aioli|remoulade|hollandaise|b[ée]arnaise|majo|mayo|tatar(e|so)|caesar|carbonara|baiser|meringue|omelett|spiegelei|pfannkuchen|kaiserschmarrn|crêpe|crepe|spätzle|eiernudel|eierlikör|biskuit|waffel|tiramisu|panade|quiche|frittata|frikadelle|bulette|fleischpflanz/, ['ei']],
+  [/miso|tempeh|teriyaki|hoisin|natto|edamame|okara|sojaso|austernso|tamari|ponzu/, ['soja']], [/hummus|humus|halva|tahin|za.?atar|gomasio|furikake|everything bagel/, ['sesam']],
+  [/suppengr|suppengem|bouillon|br[uü]he|fond\b|suppenwürf|worcester|w[uü]rzmischung|gem[uü]sesaft|waldorf/, ['sellerie']], [/worcester|vinaigrette|remoulade|w[uü]rzmischung|piccalilli/, ['senf']],
+  [/rosine|sultanin|trockenobst|dörr|getrocknete apriko|\bwein\b|rotwein|sekt|balsam|champagn/, ['sulfite']], [/lupin/, ['lupine']],
+  [/\bbier\b|\bwein\b|rotwein|sekt|likör|rum\b|cognac|brandy|wodka|whisk|sherry|portwein|sake|mirin|kirschwasser/, ['alkohol']],
+  [/speck|(?<!palat)schinken|bacon|salami|chorizo|wurst|würst|\bmett|prosciutto|pancetta|guanciale|leberkäs|kassler|kasseler|spanferkel|gelatine/, ['fleisch', 'schwein']], [/\brind|kalb|hack(?!e|t|en)|corned|bresaola/, ['fleisch', 'rind']], [/hähn|huhn|hühn|pute|truthahn|\bente|gans\b/, ['fleisch', 'gefluegel']], [/(?<!f)lamm|hirsch|\breh\b|\bwild\b|kaninchen|fleisch/, ['fleisch']],
+];
+const wareMemo = new Map();
+export function inhalt(text) {
+  const t = String(text || '').toLowerCase(); if (wareMemo.has(t)) return wareMemo.get(t);
+  const x = t.replace(/\bohne [a-zäöüß-]+|[a-zäöüß]+frei\b|\b(vegan|vegetar|pes[ck]etar|halal|koscher)\w*|\b\w*n[uü]ss?gro(ß|ss)\w*|frucht?fleisch|krusten?\b|muskatn[uü]ss|kokosn[uü]ss|butternut|butternuss|buchweizen|erdn[uü]ss(?=butter)|butterzart|butterweich|zitronen-?butter|kokos(milch|öl|sahne)|reis(mehl|essig|nudel\w*)|(mais|kichererbsen|buchweizen)mehl|speisestärke|leberkäs\w*/g, m => /erdn/.test(m) ? 'erdnuss ' : /leberk/.test(m) ? 'wurst' : '');
+  const g = [...new Set([...allergens(x), ...WARE.filter(([re]) => re.test(x)).flatMap(([, y]) => y)])]; wareMemo.set(t, g); return g;
+}
+// Pur und ohne Hauptallergen, auch wenn sie nicht in den Stammdaten stehen
+const PUR = new Set('pak choi,pok choi,mangold,fenchel,grünkohl,wirsing,artischocken,artischockenherzen,chicorée,radicchio,endivie,pastinaken,petersilienwurzel,schwarzwurzeln,okra,bambussprossen,sprossen,kresse,brunnenkresse,topinambur,steckrübe,maniok,granatapfel,granatapfelkerne,trauben,weintrauben,pfirsiche,nektarinen,aprikosen,melone,wassermelone,honigmelone,kiwi,papaya,feigen,datteln,johannisbeeren,brombeeren,stachelbeeren,cranberrys,grapefruit,rhabarber,litschi,maracuja,lorbeer,lorbeerblatt,lorbeerblätter,nelken,kardamom,sternanis,safran,anis,fenchelsamen,estragon,salbei,rosmarin,thymian,zitronengras,kaffirlimettenblätter,kerbel,liebstöckel,bärlauch,wacholderbeeren,piment,kokosöl,kokosraspel,kokosflocken,reismehl,maismehl,buchweizen,hirse,amaranth,reispapier,reisessig,tapioka,sonnenblumenkerne,kürbiskerne,pinienkerne,mohn,hefe,natron,gelierzucker,agavendicksaft,steinpilze,pfifferlinge,shiitake,austernpilze,kräuterseitlinge,lammfilet,lammfleisch,lammhackfleisch,kalbfleisch,kalbsschnitzel,entenbrust,rehrücken,schweinebraten,schweinenacken,schweinebauch,rinderbraten,suppenfleisch,rouladen'.split(','));
+// Was auf der Packung geprüft gehört: Fertiges und Verarbeitetes
+export const packung = name => { const f = exact(name); return !f || f.groups.some(x => x[0] === '~') || ['dose', 'suess'].includes(f.cat) || /brot|semmel|breze|toast|wraps|teig|nudel|wurst|wiener|schinken|salami|speck|käse$|chorizo|soße|paste|pulver$/i.test(f.name) && f.cat !== 'gemuese'; };
+// Allergie: Was die App nicht ganz sicher kennt, gilt als nicht erlaubt. → '' (geht), 'enthält' oder 'unklar'
+export function risiko(term, name) {
+  if (!clean(term)) return '';
+  const pur = !exact(name) && variants(clean(String(name).replace(/[()]/g, ' '))).some(v => PUR.has(v));
+  if (pur && !variants(clean(term)).some(v => variants(clean(name)).includes(v)) && !inhalt(name).some(x => allergens(term).includes(x))) return '';
+  if (blocks(term, name, true)) return 'enthält';
+  const g = [...(TERMS[clean(term)] || []), ...allergens(term)], f = exact(name);
+  if (f) return ''; // vollständig geprüft in blocks
+  const drin = inhalt(name); if (drin.some(x => g.includes(x))) return 'enthält';
+  return 'unklar';
+}
+// Steht in Titel oder Schritten etwas, das in der Zutatenliste fehlt? → Allergie oder ''
+export function imText(terms, texte, names) {
+  const drin = new Set([...names.flatMap(n => [...(exact(n)?.groups || []).map(x => x.replace('~', '')), ...inhalt(n)])]), g = inhalt(texte.join(' . '));
+  return terms.find(t => [...(TERMS[clean(t)] || []), ...allergens(t)].some(x => g.includes(x) && !drin.has(x))) || '';
+}
 // streng = Allergie oder Unverträglichkeit: ganze Gruppe sperren, auch was oft nur versteckt enthalten ist
 export function blocks(term, name, streng = false) {
   const t = clean(term), f = canon(name);

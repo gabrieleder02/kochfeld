@@ -50,6 +50,7 @@ Erfasst du Daten? **Ja.** Für jede Zeile gilt: Zweck „App-Funktionalität“,
 ## Altersfreigabe
 - Nutzergenerierte Inhalte: **ja** (Rezepte an Freunde). Nachrichten/Chat: **nein**. Werbung: **nein**
 - Gesundheits- oder Wellnessthemen: **ja**. Medizinische Behandlungsinformationen: **nein**
+- Fragen zu sozialen Medien (neu seit Herbst 2026): kein öffentlicher Feed, keine Fremden, kein Chat. Rezepte gehen nur an bestätigte Freunde
 - Alles andere: **nein** bzw. **keine**
 - Zum Schluss die Freigabe von Hand auf **16+** hochsetzen (so steht es im Datenschutz)
 
@@ -61,7 +62,7 @@ Erfasst du Daten? **Ja.** Für jede Zeile gilt: Zweck „App-Funktionalität“,
 > No login is required: tap "Mit meinem Vorrat starten" to begin as a guest. The app is in German.
 > The app is free. There are no in-app purchases or ads.
 > AI: before the first AI request the app shows which data is sent to Anthropic (Claude) and asks for permission. Without consent the full cookbook still works. AI requests are limited per day.
-> User content: users can only send recipes to confirmed friends. There are a word filter, reporting and blocking. We review reports within 24 hours.
+> User content: users can only send recipes to confirmed friends. There are a word filter, reporting and blocking. Reported recipes disappear for the reporter at once, and accounts reported by three different people can no longer share. We review reports promptly.
 > Health: nutrition values are estimates. Sources are listed in the app under Profile > "So rechnet Tellerpaar". No weight loss target is applied to minors or underweight people.
 > Account deletion: Profile > "Konto löschen".
 > Camera and photos are used only to import a recipe.

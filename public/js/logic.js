@@ -1,5 +1,5 @@
 // Reine Rechenlogik (ohne UI), mit Node testbar.
-import { canon, inStock, blocks, roundGrams, same, stockIndex } from './foods.js';
+import { canon, exact, inStock, blocks, risiko, imText, roundGrams, same, stockIndex } from './foods.js';
 import BUCH from './kochbuch-data.js';
 
 const YEAR = new Date().getFullYear(), DAY = 864e5;
@@ -42,9 +42,9 @@ const guessRole = (name, n) => { const f = canon(name); const c = f?.cat;
 export function fromDb(r) {
   const ings = (r.ingredients || []).map(i => { const n = canon(i.name)?.n || fix([i.kcal100, i.protein100, i.fat100, i.carbs100, i.fiber100]); return { name: i.name, g: +i.grams || 0, role: i.role || guessRole(i.name, n), opt: !!i.opt, n }; });
   const t = totals(ings), k = r.base_kcal ? 1 : 650 / (t.kcal || 650); // alte Einträge: Gesamtmenge → eine Portion
-  return { key: r.catalog_key || r.id, id: r.id, title: r.title, emoji: r.emoji || '🍽️', min: r.time_min || 30, tags: r.tags || [], keep: haltbar(r.keep_days, ings), src: r.source === 'favorit' ? 'eigen' : r.source, fav: r.is_favorite, last: r.last_cooked_at, steps: r.steps || [], ings: ings.map(i => ({ ...i, g: i.g * k })) };
+  return { key: r.catalog_key || r.id, id: r.id, title: r.title, emoji: r.emoji || '🍽️', min: r.time_min || 30, tags: r.tags || [], keep: haltbar(r.keep_days, ings), src: r.source === 'favorit' ? 'eigen' : r.source, quelle: r.quelle || '', fav: r.is_favorite, last: r.last_cooked_at, steps: r.steps || [], ings: ings.map(i => ({ ...i, g: i.g * k })) };
 }
-export const toDb = r => ({ title: r.title, emoji: r.emoji || '', source: r.src === 'eigen' ? 'favorit' : r.src, catalog_key: r.src === 'buch' ? r.key : null, time_min: r.min, tags: r.tags, keep_days: r.keep || 0, base_kcal: Math.round(totals(r.ings).kcal), steps: r.steps,
+export const toDb = r => ({ title: r.title, emoji: r.emoji || '', source: r.src === 'eigen' ? 'favorit' : r.src, catalog_key: r.src === 'buch' ? r.key : null, time_min: r.min, tags: r.tags, keep_days: r.keep || 0, base_kcal: Math.round(totals(r.ings).kcal), steps: r.steps, quelle: r.quelle || '',
   ingredients: r.ings.map(i => ({ name: i.name, grams: Math.round(i.g * 10) / 10, role: i.role, opt: i.opt, kcal100: i.n[0], protein100: i.n[1], fat100: i.n[2], carbs100: i.n[3], fiber100: i.n[4] || 0 })) });
 
 export function totals(ings) {
@@ -79,16 +79,16 @@ const HARD = new Set(['Sojasoße', 'Currypaste', 'Curry', 'Döner-Gewürz', 'Br�
 // → { bad, missing, soft, drop, subs, uses, ings }: ings = tatsächliche Zutaten (ersetzt/weggelassen)
 export function check(r, st, people, must = []) {
   const streng = people.flatMap(p => p.intolerances).filter(Boolean), mild = people.flatMap(p => p.dislikes).filter(Boolean);
-  const res = { bad: null, missing: [], soft: [], drop: [], subs: [], uses: [], ings: [] };
+  const res = { bad: null, unklar: false, allergie: false, missing: [], soft: [], drop: [], subs: [], uses: [], ings: [] };
   for (const i of r.ings) {
-    const isNo = n => streng.some(t => blocks(t, n, true)) || mild.some(t => blocks(t, n));
+    const isNo = n => streng.some(t => risiko(t, n)) || mild.some(t => blocks(t, n));
     let name = i.name, n = i.n;
     // Muss etwas Gleichwertiges weg (z. B. Cheddar statt Reibekäse), wird das genommen
     const f0 = canon(name), mu = f0?.eq && must.map(x => canon(x.name)).find(x => x && x !== f0 && x.eq === f0.eq);
     let s = mu && !isNo(mu.name) ? { ok: true, via: mu } : inStock(name, st);
     if (s.via && isNo(s.via.name)) s = { ok: false }; // Ersatz im Haus, den jemand nicht essen darf, zählt nicht
     if (s.via) { res.subs.push([i.name, s.via.name]); name = s.via.name; n = s.via.n; }
-    else if (isNo(name)) { if (i.opt || (i.role === 's' && i.g < 8)) { res.drop.push(i.name); continue; } res.bad = i.name; return res; }
+    else if (isNo(name)) { if (i.opt || (i.role === 's' && i.g < 8)) { res.drop.push(i.name); continue; } res.bad = i.name; const s = streng.map(t => risiko(t, i.name)); res.allergie = s.some(Boolean); res.unklar = res.allergie && !s.includes('enthält'); return res; }
     else if (!s.ok) {
       if (i.opt) { res.drop.push(i.name); continue; }
       if (i.role === 's' && i.g < 12 && !HARD.has(name)) res.soft.push(name); else res.missing.push(name);
@@ -97,6 +97,8 @@ export function check(r, st, people, must = []) {
     const m = must.find(x => same(x.name, name) || (canon(x.name)?.eq && canon(x.name).eq === canon(name)?.eq));
     if (m && !res.uses.includes(m.name)) res.uses.push(m.name);
   }
+  const t = streng.length && imText(streng, [r.title, ...(r.steps || [])], r.ings.map(i => i.name));
+  if (t) { res.bad = `etwas mit ${t} (steht im Text, nicht bei den Zutaten)`; res.allergie = true; }
   return res;
 }
 
@@ -208,7 +210,7 @@ export function boost(per, stockNames, person) {
   const gap = per.target.protein - per.protein;
   if (gap < 12) return null;
   const st = stockIndex(stockNames);
-  const b = BOOST.find(([n]) => st.foods.has(canon(n)) && !person.dislikes.some(t => blocks(t, n)) && !person.intolerances.some(t => blocks(t, n, true)));
+  const b = BOOST.find(([n]) => st.foods.has(canon(n)) && !person.dislikes.some(t => blocks(t, n)) && !person.intolerances.some(t => risiko(t, n)));
   return b ? { name: b[0], g: b[1], how: b[2], protein: Math.round(canon(b[0]).n[1] * b[1] / 100) } : null;
 }
 
@@ -251,6 +253,16 @@ export function blsFind(name, db) {
   }
   return best;
 }
+// Selbst getippte Zutat: „200 g Nudeln“, „2 Eier“, „1 EL Öl“, „½ Bund Petersilie“ → { name, grams }
+const BRUCH = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3 };
+export function zeile(t) {
+  const m = String(t).trim().replace(/^[-•*]\s*/, '').replace(/(\d)\s*([½¼¾⅓⅔])/, (_, a, b) => String(+a + BRUCH[b])).replace(/[½¼¾⅓⅔]/, x => String(BRUCH[x])).replace(/^(\d+)\/(\d+)/, (_, a, b) => String(a / b)).replace(/^(\d+(?:[.,]\d+)?)\s*(?:-|–|bis)\s*\d+(?:[.,]\d+)?/, '$1')
+    .match(/^(?:ca\.?\s*|etwa\s+)?(?:(\d+(?:[.,]\d+)?)\s*)?(?:(kg|g|ml|cl|l|liter|gramm|el|tl|essl\S*|teel\S*|prisen?|dosen?|stücke?|stk\.?|zehen?|scheiben?|bund|becher|päckchen|pck\.?|tassen?|kugeln?|stangen?|handvoll)\b\.?\s*)?(.+)$/i);
+  if (!m) return null;
+  const name = m[3].trim(), f = canon(name), q = m[1] ? +m[1].replace(',', '.') : 1, u = (m[2] || '').toLowerCase(), stk = f?.per > 0 ? f.per : 100;
+  const g = /^(g|gramm|ml)$/.test(u) ? q : /^(kg|l|liter)$/.test(u) ? q * 1000 : u === 'cl' ? q * 10 : /^(el|essl)/.test(u) ? q * (f?.label === 'EL' ? f.per : f?.label === 'TL' ? f.per * 3 : 12) : /^(tl|teel)/.test(u) ? q * (f?.label === 'TL' ? f.per : f?.label === 'EL' ? f.per / 3 : 4) : /^pris/.test(u) ? q : /^bund/.test(u) ? q * 30 : /^becher/.test(u) ? q * 200 : /^tasse/.test(u) ? q * 200 : /^(päck|pck)/.test(u) ? q * (f?.cat === 'wuerz' ? 10 : 200) : /^dose/.test(u) && !f?.per ? q * 240 : /^handv/.test(u) ? q * 30 : !m[1] && !u && f && ['wuerz', 'kraeuter', 'basis'].includes(f.cat) ? (f.per || 1) : q * stk;
+  return name.length > 1 ? { name: name.slice(0, 60), grams: Math.round(g * 10) / 10 } : null;
+}
 // KI-/Import-Rezept → einheitliche Form (Mengen/servings), Nährwerte: Stammdaten → BLS → Angabe der KI
 export function normalize(d, db, src) {
   const div = Math.max(1, d.servings || 2);
@@ -258,7 +270,7 @@ export function normalize(d, db, src) {
     const est = fix(String(i.n100 || '').split('/')); while (est.length < 5) est.push(0);
     let n = canon(i.name)?.n;
     if (!n) { const e = db && blsFind(i.name, db), r = e && est[0] > 20 ? e[1] / est[0] : 1; n = e && r < 2 && r > 0.5 ? e.slice(1) : est; }
-    return { name: canon(i.name)?.name || i.name, g: i.grams / div, role: i.role || guessRole(i.name, n), opt: !!i.optional, n };
+    return { name: exact(i.name)?.name || i.name, g: i.grams / div, role: i.role || guessRole(i.name, n), opt: !!i.optional, n };
   });
   return { key: 'neu-' + Math.random().toString(36).slice(2), title: d.title, emoji: d.emoji || '🍽️', min: d.time_min || 30, tags: d.tags || [], keep: haltbar(d.keep_days, ings), src, why: d.why || '', steps: d.steps, ings };
 }

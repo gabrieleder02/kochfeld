@@ -3,7 +3,7 @@ name: iPhone-App bauen
 on:
   workflow_dispatch:
     inputs:
-      mac: { description: Mac-Sorte, default: macos-26 }
+      mac: { description: Mac-Sorte, default: macos-26-intel }
 permissions:
   contents: read
 jobs:
@@ -26,6 +26,7 @@ jobs:
           xcrun simctl boot $ID; xcrun simctl bootstatus $ID
           xcrun simctl install $ID build/Build/Products/Debug-iphonesimulator/App.app
           xcrun simctl launch $ID de.tellerpaar.app; sleep 20
+          xcrun simctl spawn $ID launchctl list | grep de.tellerpaar.app || { echo 'App ist nach dem Start abgestürzt'; exit 1; }
           xcrun simctl io $ID screenshot start.png
       - uses: actions/upload-artifact@v4
         with: { name: startbild, path: start.png }

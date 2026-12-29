@@ -39,3 +39,15 @@ if (teil) {
   };
   druck.hidden = false; druck.onclick = () => print();
 }
+
+// Kontaktformular im Impressum
+const kf = $('#kform');
+if (kf) kf.onsubmit = async e => {
+  e.preventDefault(); const b = kf.querySelector('button'), o = $('#k_o'); if ($('#k_x').value) return; b.disabled = true; o.textContent = '';
+  try {
+    const { SUPABASE_URL, SUPABASE_ANON_KEY } = await import('./config.js');
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/kontakt_senden`, { method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ mail: $('#k_m').value, txt: $('#k_t').value }) });
+    if (!r.ok) throw new Error((await r.json()).message); kf.reset(); o.textContent = 'Danke, ist angekommen. Du bekommst eine Antwort per E-Mail.';
+  } catch (x) { o.textContent = x.message || 'Das hat nicht geklappt. Bitte schreib eine E-Mail.'; }
+  b.disabled = false;
+};
