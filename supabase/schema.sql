@@ -577,3 +577,51 @@ end $$;
 create trigger plans_plus before insert on plans for each row execute function plans_guard();
 revoke execute on function has_plus(uuid), my_plus(uuid), plans_guard() from public, anon, authenticated;
 grant execute on function my_plus(uuid) to authenticated;
+
+-- v10: Härtung vor dem Verkauf
+alter function is_rude(text) set search_path = public;
+-- Nicht angemeldete brauchen keine Tabelle (households bleibt lesbar für den Weckruf, liefert dank RLS nichts)
+revoke all on ai_usage, cooked, feedback, household_members, households, pantry, plans, profiles, recipes, staples from anon;
+grant select on households to anon;
+revoke truncate, trigger, references on ai_usage, consents, cooked, feedback, household_members, households, pantry, plans, profiles, recipes, staples from authenticated;
+revoke insert, update, delete on ai_usage, household_members from authenticated;
+revoke insert, delete on households from authenticated;
+-- Schnell auch mit vielen Küchen
+create index if not exists hm_user on household_members (user_id);
+create index if not exists profiles_hh on profiles (household_id);
+create index if not exists profiles_user on profiles (user_id);
+create index if not exists staples_hh on staples (household_id);
+create index if not exists pantry_hh on pantry (household_id);
+create index if not exists plans_hh on plans (household_id);
+create index if not exists cooked_hh on cooked (household_id, cooked_at desc);
+create index if not exists cooked_recipe on cooked (recipe_id);
+create index if not exists feedback_hh on feedback (household_id, created_at desc);
+create index if not exists feedback_recipe on feedback (recipe_id);
+create index if not exists feedback_profile on feedback (profile_id);
+create index if not exists friendships_from on friendships (from_user);
+create index if not exists friendships_to on friendships (to_user);
+create index if not exists shares_from on shares (from_user, created_at);
+create index if not exists blocks_blocked on blocks (blocked);
+create index if not exists reports_reporter on reports (reporter, created_at);
+create index if not exists reports_reported on reports (reported);
+-- Niemand soll die Datenbank vollschreiben können
+alter table profiles add constraint profiles_len check (length(name) <= 60 and length(notes) <= 2000 and pg_column_size(intolerances) + pg_column_size(dislikes) + pg_column_size(likes) <= 12000);
+alter table staples add constraint staples_len check (length(name) <= 120);
+alter table pantry add constraint pantry_len check (length(name) <= 120 and length(amount) <= 120);
+alter table recipes add constraint recipes_len check (length(title) <= 300 and length(ingredients::text) + length(steps::text) <= 60000);
+alter table plans add constraint plans_len check (length(recipe::text) + length(thaw::text) <= 80000);
+alter table cooked add constraint cooked_len check (length(title) <= 300 and length(portions::text) <= 20000);
+alter table feedback add constraint feedback_len check (length(note) <= 2000);
+create or replace function row_guard() returns trigger language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  execute format('select count(*) from (select 1 from %I where household_id = $1 limit 3000) x', tg_table_name) into n using new.household_id;
+  if n >= 3000 then raise exception 'Hier sind schon sehr viele Einträge. Bitte lösche zuerst alte.'; end if;
+  return new;
+end $$;
+revoke execute on function row_guard() from public, anon, authenticated;
+do $$ declare t text; begin
+  foreach t in array array['profiles','staples','pantry','recipes','cooked','feedback','plans'] loop
+    execute format('create trigger %1$s_menge before insert on %1$s for each row execute function row_guard()', t);
+  end loop;
+end $$;

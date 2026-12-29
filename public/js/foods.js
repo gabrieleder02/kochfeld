@@ -72,11 +72,38 @@ const TERMS = {
   hülsenfrüchte: ['huelse'], sellerie: ['sellerie'], senf: ['senf'], sesam: ['sesam'], oliven: ['olive'], olive: ['olive'],
   vegetarisch: ['fleisch', 'fisch', 'meeresfruechte'], vegetarier: ['fleisch', 'fisch', 'meeresfruechte'], vegan: ['fleisch', 'fisch', 'meeresfruechte', 'laktose', 'ei', 'kaese'],
 };
-export function blocks(term, name) {
+// Freie Angaben („Nussallergie“, „glutenfrei“, „kein Schwein“) → Gruppen. Lieber zu viel sperren als zu wenig.
+const ART = [
+  [/erdn[uü]|peanut/, ['erdnuss', 'nuss']], [/nuss|nüss|nüß|nuß|schalenfr|mandel|cashew|pistaz|pekan|macadam|marzipan|nougat/, ['nuss']],
+  [/la[ck]tose|milch|molke|[kc]asein|butter|sahne|rahm|jogh?urt|quark|schmand|whey|käse/, ['laktose']],
+  [/gluten|weizen|zöliak|zoeliak|sprue|dinkel|roggen|gerste|hafer|getreide/, ['gluten']],
+  [/(^|\s)ei(er)?(?=\s|-|$|allerg|unver|klar|gelb|weiß)|hühnerei|eigelb|eiklar|mayo/, ['ei']], [/so[jy]a|tofu|edamame/, ['soja']],
+  [/tintenfisch|muschel|weichtier|[kc]alamar|auster/, ['meeresfruechte']], [/krebs|krust|schalentier|meeresfr|meerestier|garnel|shrimp|scampi|hummer/, ['meeresfruechte']], [/(?<!tinten)fisch/, ['fisch']],
+  [/sellerie/, ['sellerie']], [/senf/, ['senf']], [/sesam|tahin/, ['sesam']], [/lupin/, ['lupine']], [/sulfit|schwefel/, ['sulfite']], [/tomate/, ['tomate']],
+  [/halal|koscher|muslim/, ['schwein', 'alkohol', 'meeresfruechte']], [/schwein/, ['schwein']], [/rind/, ['rind']], [/geflügel|huhn|hähnchen|hühnchen|pute/, ['gefluegel']], [/rotes fleisch/, ['rind', 'schwein']],
+  [/vegetar/, TERMS.vegetarisch], [/vegan/, TERMS.vegan], [/pes[ck]etar/, ['fleisch']], [/alkohol/, ['alkohol']], [/pilz/, ['pilz']],
+];
+const artMemo = new Map();
+export function allergens(text) {
+  const key = String(text || '').toLowerCase(); if (artMemo.has(key)) return artMemo.get(key);
+  // Pflanzendrinks zählen nach ihrer Pflanze, Muskat-, Kokos- und Butternuss sind keine Nüsse
+  const t = key.replace(/(hafer|soja|mandel|reis|kokos|dinkel|cashew)[- ]?(milch|drink|sahne|joghurt|cuisine)/g, '$1').replace(/muskatn[uü]ss|kokosn[uü]ss|butternut|butternuss/g, '');
+  const g = [...new Set(ART.filter(([re]) => re.test(t)).flatMap(([, x]) => x))];
+  artMemo.set(key, g); return g;
+}
+// Versteht Kochfeld diese Angabe überhaupt? Sonst muss die App es sagen, statt still nichts zu tun.
+export const knows = term => !!TERMS[clean(term)] || allergens(term).length > 0 || !!canon(term);
+// streng = Allergie oder Unverträglichkeit: ganze Gruppe sperren, auch was oft nur versteckt enthalten ist
+export function blocks(term, name, streng = false) {
   const t = clean(term), f = canon(name);
   if (!t) return false;
-  if (TERMS[t]) return f ? f.groups.some(g => TERMS[t].includes(g)) : clean(name).split(' ').some(w => w.startsWith(t.slice(0, 5)));
-  const tf = canon(term);
+  const tf = canon(term), g = streng ? [...new Set([...(TERMS[t] || []), ...allergens(term)])] : TERMS[t] || (tf ? null : allergens(term));
+  if (g?.length) {
+    if (f ? f.groups.some(x => g.includes(x) || (streng && x[0] === '~' && g.includes(x.slice(1)))) : allergens(name).some(x => g.includes(x)) || clean(name).split(' ').some(w => w.startsWith(t.slice(0, 5)))) return true;
+    if (!streng || !tf) return false;
+  }
+  // „Tomate“ sperrt bei Unverträglichkeit auch Dosentomaten und Tomatenmark
+  const st = t.replace(/(en|n|e|s)$/, ''); if (streng && st.length > 3 && f?.name.toLowerCase().includes(st)) return true;
   if (tf && f) return tf === f || (!!tf.eq && tf.eq === f.eq && ['zwiebel', 'spinat', 'brokkoli', 'lachs', 'tomaten', 'kraut'].includes(tf.eq));
   return clean(name).split(' ').some(w => w.startsWith(t));
 }

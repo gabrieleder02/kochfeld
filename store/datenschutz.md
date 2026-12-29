@@ -6,7 +6,7 @@ Verantwortlich ist der Betreiber von Kochfeld. Name, Anschrift und E-Mail stehen
 
 ## Welche Daten wir speichern
 
-- Konto: Nutzername und Passwort (nur verschlüsselt als Hash). Eine E-Mail-Adresse ist nicht nötig. Ohne Konto wird ein zufälliger Gastname vergeben.
+- Konto: Nutzername und Passwort (nur verschlüsselt als Hash). Eine E-Mail-Adresse ist nicht nötig. Meldest du dich mit einer an, nutzen wir sie nur für Anmeldung und neues Passwort. Ohne Konto wird ein zufälliger Gastname vergeben.
 - Profil: Name, Geschlecht, Geburtsjahr, Größe, Gewicht, Aktivität, Ziele, Vorlieben, Abneigungen, Unverträglichkeiten, Notizen.
 - Küche: Vorrat, Geräte, Rezepte, Planung, Kochverlauf und Bewertungen.
 - Freunde: Freundschaften, geteilte Rezepte, Meldungen und blockierte Nutzer.

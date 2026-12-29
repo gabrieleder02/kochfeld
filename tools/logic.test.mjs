@@ -85,3 +85,28 @@ test('kein Abnehmziel für Minderjährige und Untergewichtige (mager)', async ()
   assert.ok(k({}, 'abnehmen') < k({}, 'halten'));
   for (const o of [{ birth_year: y - 15 }, { weight_kg: 50 }]) assert.equal(k(o, 'abnehmen'), k(o, 'halten'));
 });
+
+test('Allergien: freie Angaben wirken, versteckte Zutaten sind gesperrt', async () => {
+  const { allergens, knows, canon, FOODS } = await import('../public/js/foods.js');
+  const paare = { 'Nussallergie': 'Nüsse', 'Haselnüsse': 'Pesto', 'Erdnussallergie': 'Erdnussbutter', 'glutenfrei': 'Nudeln', 'Glutenunverträglichkeit': 'Sojasoße', 'Lactose': 'Milch', 'laktosefrei': 'Sahne', 'Kuhmilcheiweiß': 'Skyr', 'Eiallergie': 'Mayonnaise', 'Hühnereiweiß': 'Eier', 'Krebstiere': 'Garnelen', 'Schalenfrüchte': 'Müsli', 'Sellerie': 'Brühe', 'Senf': 'Curry', 'Soja': 'Schokolade', 'Sulfite': 'Weißwein', 'Tomate': 'Tomatenmark', 'Tomaten': 'Ketchup', 'kein Schwein': 'Speck', 'halal': 'Schinken', 'Fischallergie': 'Currypaste' };
+  for (const [t, z] of Object.entries(paare)) assert.ok(blocks(t, z, true), `${t} muss ${z} sperren`);
+  for (const [t, z] of [['Nüsse', 'Kokosmilch'], ['Nüsse', 'Muskat'], ['Ei', 'Reis'], ['Weizen', 'Reis'], ['Fisch', 'Hähnchenbrust']]) assert.equal(blocks(t, z, true), false, `${t} ${z}`);
+  assert.ok(blocks('Nüsse', 'Cashewmus', true)); assert.ok(blocks('Laktose', 'Buttermilch', true)); assert.equal(blocks('Laktose', 'Hafermilch', true), false); assert.ok(blocks('Gluten', 'Hafermilch', true));
+  assert.equal(blocks('Sellerie', 'Brühe'), false); // bloße Abneigung sperrt keine Fertigprodukte
+  for (const t of ['Histamin', 'Fruktose']) assert.equal(knows(t), false); assert.ok(knows('Nussallergie'));
+  // Kein Vorschlag mit gesperrter Gruppe, für alle Hauptallergene
+  for (const t of ['Gluten', 'Laktose', 'Nüsse', 'Erdnüsse', 'Ei', 'Soja', 'Fisch', 'Krebstiere', 'Sellerie', 'Senf', 'Sesam', 'Sulfite']) {
+    const g = allergens(t), p = { ...G, dislikes: [], intolerances: [t] }; assert.ok(g.length, t);
+    for (const x of rank(ctx({ people: [p], stock: FOODS.map(f => f.name) }))) for (const i of x.r.ings) assert.ok(!(canon(i.name).groups.some(y => g.includes(y.replace('~', '')))), `${t}: ${x.r.title} mit ${i.name}`);
+  }
+});
+test('Ersatz, den jemand nicht essen darf, zählt nicht als vorhanden', () => {
+  const r = BOOK.find(r => r.ings.some(i => i.name === 'Quinoa')) || { ings: [{ name: 'Quinoa', g: 80, role: 'c', n: [355, 14, 6, 58, 7] }] };
+  assert.ok(check({ ...r, ings: r.ings.filter(i => i.name === 'Quinoa') }, stockIndex(['Bulgur']), [{ ...G, dislikes: [], intolerances: ['Gluten'] }]).missing.includes('Quinoa'));
+});
+test('Schritte nennen kein Allergen, das nicht in der Zutatenliste steht', async () => {
+  const { FOODS, canon } = await import('../public/js/foods.js'), out = [], EU = ['gluten', 'laktose', 'nuss', 'erdnuss', 'ei', 'soja', 'fisch', 'meeresfruechte', 'sellerie', 'senf', 'sesam', 'sulfite'];
+  const w = FOODS.filter(f => f.groups.some(g => EU.includes(g))).flatMap(f => [f.name, ...f.alias].filter(a => a.length > 4).map(a => [new RegExp('(^|[^a-zäöüß])' + a.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![a-zäöüß])'), f]));
+  for (const r of BOOK) { const have = new Set(r.ings.flatMap(i => canon(i.name).groups)); r.steps.forEach(s => w.forEach(([re, f]) => { if (re.test(s.toLowerCase()) && !f.groups.every(g => have.has(g) || !EU.includes(g))) out.push(`${r.title}: ${f.name}`); })); }
+  assert.deepEqual([...new Set(out)], []);
+});

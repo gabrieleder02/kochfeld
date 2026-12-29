@@ -76,15 +76,16 @@ export const beispiel = r => { const c = plate(r, ZWEI, { meal: 'Abend' }); retu
 const HARD = new Set(['Sojasoße', 'Currypaste', 'Curry', 'Döner-Gewürz', 'Brühe']);
 // → { bad, missing, soft, drop, subs, uses, ings }: ings = tatsächliche Zutaten (ersetzt/weggelassen)
 export function check(r, st, people, must = []) {
-  const no = people.flatMap(p => [...p.intolerances, ...p.dislikes]).filter(Boolean);
+  const streng = people.flatMap(p => p.intolerances).filter(Boolean), mild = people.flatMap(p => p.dislikes).filter(Boolean);
   const res = { bad: null, missing: [], soft: [], drop: [], subs: [], uses: [], ings: [] };
   for (const i of r.ings) {
-    const isNo = n => no.some(t => blocks(t, n));
+    const isNo = n => streng.some(t => blocks(t, n, true)) || mild.some(t => blocks(t, n));
     let name = i.name, n = i.n;
     // Muss etwas Gleichwertiges weg (z. B. Cheddar statt Reibekäse), wird das genommen
     const f0 = canon(name), mu = f0?.eq && must.map(x => canon(x.name)).find(x => x && x !== f0 && x.eq === f0.eq);
-    const s = mu && !isNo(mu.name) ? { ok: true, via: mu } : inStock(name, st);
-    if (s.via && !isNo(s.via.name)) { res.subs.push([i.name, s.via.name]); name = s.via.name; n = s.via.n; }
+    let s = mu && !isNo(mu.name) ? { ok: true, via: mu } : inStock(name, st);
+    if (s.via && isNo(s.via.name)) s = { ok: false }; // Ersatz im Haus, den jemand nicht essen darf, zählt nicht
+    if (s.via) { res.subs.push([i.name, s.via.name]); name = s.via.name; n = s.via.n; }
     else if (isNo(name)) { if (i.opt || (i.role === 's' && i.g < 8)) { res.drop.push(i.name); continue; } res.bad = i.name; return res; }
     else if (!s.ok) {
       if (i.opt) { res.drop.push(i.name); continue; }
@@ -100,7 +101,7 @@ export function check(r, st, people, must = []) {
 // ---------- Auswahl ----------
 const MOOD = { 'Deftig': 'deftig', 'Leicht': 'leicht', 'Cremig': 'cremig', 'Scharf': 'scharf', 'Knusprig': 'knusprig', 'Frisch': 'frisch', 'Pasta': 'pasta', 'Reis': 'reis', 'Kartoffeln': 'kartoffeln', 'Salat': 'salat', 'Bowl': 'bowl', 'Suppe/Eintopf': 'suppe', 'Auflauf': 'auflauf', 'Curry': 'curry', 'Wraps': 'wraps', 'Pfanne': 'pfanne', 'Ofen': 'ofen', 'Airfryer': 'airfryer', 'Brot & Toast': 'brot', 'Süß': 'suess', 'Italienisch': 'italienisch', 'Asiatisch': 'asiatisch', 'Mexikanisch': 'mexikanisch', 'Bayerisch': 'bayerisch', 'Griechisch': 'griechisch', 'Indisch': 'indisch', 'Türkisch': 'tuerkisch', 'Thai': 'thai', 'Amerikanisch': 'amerikanisch' };
 const MAIN = { 'Hähnchen': ['gefluegel'], 'Rind/Hack': ['rind'], 'Schwein': ['schwein'], 'Fisch': ['fisch', 'meeresfruechte'], 'Ei': ['ei'], 'Hülsenfrüchte': ['huelse'], 'Tofu': ['soja'] };
-const groupsOf = r => new Set(r.ings.filter(i => i.role === 'p' || i.g >= 40).flatMap(i => canon(i.name)?.groups || []));
+const groupsOf = r => new Set(r.ings.filter(i => i.role === 'p' || i.g >= 40).flatMap(i => canon(i.name)?.groups || []).filter(g => g[0] !== '~'));
 const allGroups = r => new Set(r.ings.filter(i => !i.opt).flatMap(i => canon(i.name)?.groups || []));
 export function moodHits(r, moods) {
   const g = groupsOf(r);
@@ -181,7 +182,7 @@ export function rank(c) {
     if (!moods.includes('Süß') && r.tags.includes('suess') && c.meal !== 'Frühstück' && c.meal !== 'Snack') s -= 45;
     if (r.min >= 90) s -= 8;
     s += hash(r.key + c.seed) * 14;
-    out.push({ r: { ...r, ings: k.ings }, k, s });
+    out.push({ r: { ...r, ings: k.ings, orig: r.ings }, k, s }); // orig: damit Rezept und Kochmodus sagen können, was ersetzt oder weggelassen ist
   }
   out.sort((a, b) => b.s - a.s);
   // Abwechslung: gleiche Hauptzutat oder gleicher Typ direkt hintereinander wird nach hinten geschoben
@@ -205,7 +206,7 @@ export function boost(per, stockNames, person) {
   const gap = per.target.protein - per.protein;
   if (gap < 12) return null;
   const st = stockIndex(stockNames);
-  const b = BOOST.find(([n]) => st.foods.has(canon(n)) && ![...person.dislikes, ...person.intolerances].some(t => blocks(t, n)));
+  const b = BOOST.find(([n]) => st.foods.has(canon(n)) && !person.dislikes.some(t => blocks(t, n)) && !person.intolerances.some(t => blocks(t, n, true)));
   return b ? { name: b[0], g: b[1], how: b[2], protein: Math.round(canon(b[0]).n[1] * b[1] / 100) } : null;
 }
 

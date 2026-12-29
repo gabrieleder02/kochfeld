@@ -4,13 +4,17 @@ import { NATIVE, WEB, remind, forget, syncReminders, shareText } from './native.
 import { A, locked, canBuy, loadPlus, syncPlus, offers, buy, restore, seen } from './abo.js';
 import { artImg } from './art.js';
 import LEGAL from './legal-data.js';
-import { FOODS, canon, same, blocks, amount, label, stockIndex, thawHours, isFrozen, thawedName, stepIngs, doneHint, roundGrams } from './foods.js';
+import { FOODS, canon, same, blocks, amount, label, stockIndex, thawHours, isFrozen, thawedName, inStep, knows, stepIngs, doneHint, roundGrams } from './foods.js';
 import { beispiel, BOOK, MEALS, mealTarget, nextSatiety, allRecipes, rank, check, plate, normalize, toDb, fromDb, totals, boost, learned, weekNotes, cookedTags, moodHits, meetsGoal } from './logic.js';
 
 // ---------- Zustand ----------
 const ls = { get: (k, d) => { try { return JSON.parse(localStorage.getItem('kf2.' + k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('kf2.' + k, JSON.stringify(v)); } catch { /* voll/gesperrt */ } } };
+const mealNow = h => h < 10 ? 'Frühstück' : h < 15 ? 'Mittag' : 'Abend';
 const hr = new Date().getHours(), today = new Date().toISOString().slice(0, 10);
-const F = { who: new Set(ls.get('who', [])), meal: hr < 10 ? 'Frühstück' : hr < 15 ? 'Mittag' : 'Abend', time: ls.get('time', 45), moods: new Set(), goals: new Set(ls.get('goals', [])), prep: {}, wish: '', seed: today, show: 6, more: false, ai: ls.get('ai', []), aiBusy: false, aiErr: '', missing: new Set(), when: 0 };
+const F = { who: new Set(ls.get('who', [])), meal: mealNow(hr), time: ls.get('time', 45), moods: new Set(), goals: new Set(ls.get('goals', [])), prep: {}, wish: '', seed: today, show: 6, more: false, ai: ls.get('ai', []), aiBusy: false, aiErr: '', missing: new Set(), when: 0 };
+// Die App bleibt am Handy oft tagelang offen: Mahlzeit und Vorschläge sollen zur Uhrzeit passen
+let seenAt = Date.now();
+function wach() { const n = new Date(), neu = n - seenAt > 2 * 36e5 || n.toDateString() !== new Date(seenAt).toDateString(); seenAt = +n; if (!neu) return; F.meal = mealNow(n.getHours()); F.seed = n.toISOString().slice(0, 10); F.when = 0; F.show = 6; F.missing.clear(); }
 let view = 'kochen', ALL = [], CUR = new Map(), RQ = '', RF = '', RN = 30, RT = 'alle', VT = 'immer', stale = false;
 
 const GOALS = { kalorienarm: 'Kalorienarm', high_protein: 'High Protein', low_carb: 'Low Carb', ballaststoffreich: 'Ballaststoffreich', vegetarisch: 'Vegetarisch', vegan: 'Vegan', leicht_verdaulich: 'Leicht verdaulich', vor_dem_training: 'Vor dem Training', nach_dem_training: 'Nach dem Training', guenstig: 'Günstig', wenig_abwasch: 'Wenig Abwasch', comfort_food: 'Comfort Food' };
@@ -72,7 +76,7 @@ async function boot() {
   if (!F.who.size && mine()) F.who.add(mine().id);
   ALL = allRecipes(D.recipes, D.feedback);
   live(refresh);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadSocial().then(refresh).catch(() => {}); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { seenAt = Date.now(); return; } wach(); refresh(); loadSocial().then(refresh).catch(() => {}); });
   $('#nav').hidden = false;
   render(); planReminders();
   if (LINK.neu) { LINK.neu = false; return ACT.pw(); }
@@ -181,6 +185,7 @@ function kochenView() {
   <div id="notes">${probeHtml()}${ls.get('cook') ? `<button class="note" data-act="resume"><b>${esc(ls.get('cook').r.title)}</b>: weiterkochen</button>` : ''}
   ${pend.length ? `<button class="note" data-act="pend">Wie war <b>${esc(pend[0].c.title)}</b>?${pend.length > 1 ? ` (+${pend.length - 1})` : ''}</button>` : ''}
   ${thawNotes()}${P.inbox.length ? `<button class="note" data-act="inbox"><b>${esc(P.inbox[0].username)}</b> hat dir „${esc(P.inbox[0].recipe?.title)}“ geschickt${P.inbox.length > 1 ? ` (+${P.inbox.length - 1})` : ''}</button>` : ''}${P.friends.some(f => f.incoming && !f.accepted) ? '<button class="note" data-act="go" data-go="profil">Du hast eine Freundschaftsanfrage.</button>' : ''}${guest() && D.cooked.length ? '<button class="note" data-act="secure">Sichere dein Konto, damit bei einem Handywechsel nichts verloren geht.</button>' : ''}${P.name && !guest() && !P.code ? '<button class="note" data-act="code">Sichere deinen Rückholcode, falls du dein Passwort vergisst.</button>' : ''}
+  ${locked() && canBuy() && D.cooked.length >= 3 && !ls.get('plusNote') ? '<button class="note" data-act="plusNote">Schon dreimal gekocht. <b>Mit Plus steht die ganze Woche in einem Tipp.</b></button>' : ''}
   ${D.staples.length < 10 ? '<button class="note" data-act="starter"><b>Was habt ihr meistens da?</b> Einmal antippen, dann passen die Vorschläge.</button>' : ''}</div>
   <div class="leiste">${tabs(Object.keys(MEALS).map(m => [m, m]), F.meal, 'meal', 'm', 'Mahlzeit')}
   <div class="stell" id="moods"></div></div>
@@ -331,6 +336,7 @@ async function aiModify(r, wish) {
 let R = null; // offenes Rezept: { r, k, c, gone }
 const ingRow = i => { const a = amount(i.name, i.g); return `<span class="am">${a.a}</span><span>${esc(label(i.name, i.g))}${a.b ? ` <small>${a.b}</small>` : ''}${i.opt ? ' <small>optional</small>' : ''}</span>`; };
 function recipeSheet(r, keep) {
+  if (r.orig) { const { orig, ...x } = r; r = { ...x, ings: orig }; }
   const ps = people(), k = check(r, stockIndex(stock()), ps, must()), eff = { ...r, ings: k.ings.length && !k.bad ? k.ings : r.ings };
   const c = plate(eff, ps, { ...opt(), prep: activePrep() });
   R = { r, k, c, gone: new Set() };
@@ -366,7 +372,7 @@ Object.assign(ACT, {
   other: async () => { const g = [...R.gone]; [...g, ...R.k.missing].forEach(n => F.missing.add(n)); await noteMissing(g); close(); view = 'kochen'; render(); $('#res').scrollIntoView(); },
   tweak: () => { const r = R.r; sheet(`<h2>Was soll anders sein?</h2><div class="chips">${['Schneller', 'Schärfer', 'Milder', 'Weniger Fett', 'Mehr Gemüse', 'Vegetarisch', 'Für den Airfryer', 'Cremiger'].map(x => chip(x, undefined, 'tw', { t: x })).join('')}</div><textarea id="tw" placeholder="z. B. ohne Zwiebeln, dafür mit Lauch"></textarea><button class="btn" data-act="twGo">Anpassen</button><p class="muted small center">Dauert etwa 20 Sekunden.</p>`); ACT.tw = d => { const t = $('#tw'); t.value = [t.value.trim(), d.t].filter(Boolean).join(', '); }; ACT.twGo = async () => { const t = $('#tw').value.trim(); if (!t) return toast('Sag kurz, was anders sein soll.'); await aiModify(r, t); }; },
   rmRec: async () => { if (!confirm('Dieses Rezept wirklich löschen?')) return; await del('recipes', R.r.id); await load('recipes'); close(); render(); toast('Gelöscht'); },
-  cook: () => { ls.set('cook', { r: R.r, ings: R.c.ings, per: R.c.per, i: 0, timers: [], at: Date.now() }); cookMode(); },
+  cook: () => { ls.set('cook', { r: R.r, subs: R.k.subs, drop: R.k.drop, ings: R.c.ings, per: R.c.per, i: 0, timers: [], at: Date.now() }); cookMode(); },
   done: () => cookedIt(R.r, R.c.per),
 });
 
@@ -388,15 +394,17 @@ const wake = async () => { try { lock = await navigator.wakeLock?.request('scree
 document.addEventListener('visibilitychange', () => { if (!document.hidden && tick) wake(); });
 function cookMode() {
   const C = ls.get('cook'); if (!C) return render();
-  const SI = stepIngs(C.r.steps, C.ings.map(i => i.name)), hot = C.r.steps.reduce((a, s, i) => /brat|back|gar|köchel|zieh|schmor|grill/i.test(s) ? i : a, C.r.steps.length - 1);
+  // Im Text steht noch das Original: Ersatz und Weggelassenes beim passenden Schritt dazusagen
+  const subs = C.subs || [], drop = C.drop || [], orig = n => subs.find(s => s[1] === n)?.[0] || n;
+  const SI = stepIngs(C.r.steps, C.ings.map(i => orig(i.name))), hot = C.r.steps.reduce((a, s, i) => /brat|back|gar|köchel|zieh|schmor|grill/i.test(s) ? i : a, C.r.steps.length - 1);
   const n = C.r.steps.length, save = () => ls.set('cook', C);
   const timers = () => C.timers.map((t, x) => { const s = Math.max(0, Math.round((t.end - Date.now()) / 1000)); return `<button class="note timer ${s ? '' : 'ring'}" data-act="tOff" data-x="${x}"><span>${esc(t.l)}</span><b>${s ? fmt(s) : 'fertig!'}</b><small>${s ? 'abbrechen' : 'OK'}</small></button>`; }).join('');
   const draw = () => {
-    const step = C.r.steps[C.i], used = SI[C.i], done = C.i === hot ? doneHint(C.ings.map(i => i.name)) : '';
+    const step = C.r.steps[C.i], used = SI[C.i], anders = [...inStep(step, drop).map(n => `<b>Ohne ${esc(n)}</b>`), ...subs.filter(([a]) => used.includes(a)).map(([a, b]) => `<b>${esc(b)}</b> statt ${esc(a)}`)], done = C.i === hot ? doneHint(C.ings.map(i => i.name)) : '';
     const mins = [...new Set([...step.matchAll(/(\d+)(?:\s*(?:[–-]|bis)\s*(\d+))?\s*Min/gi)].map(m => +(m[2] || m[1])))];
     sheet(`<div class="cook"><p class="wo"><b>${C.i + 1}</b> von ${n}<span>${esc(C.r.title)}</span></p><div class="dots" aria-hidden="true">${C.r.steps.map((_, x) => `<i class="${x <= C.i ? 'on' : ''}"></i>`).join('')}</div>
-    <p class="step">${esc(step)}</p>
-    ${used.length ? `<ul class="ing mini">${C.ings.filter(i => used.includes(i.name)).map(i => `<li>${ingRow(i)}</li>`).join('')}</ul>` : ''}${done ? `<p class="note">${done}</p>` : ''}
+    <p class="step">${esc(step)}</p>${anders.length ? `<p class="note">${anders.join('<br>')}</p>` : ''}
+    ${used.length ? `<ul class="ing mini">${C.ings.filter(i => used.includes(orig(i.name))).map(i => `<li>${ingRow(i)}</li>`).join('')}</ul>` : ''}${done ? `<p class="note">${done}</p>` : ''}
     <div class="uhr">${mins.map(m => chip(`${m} Min Timer starten`, undefined, 'tOn', { m })).join('')}</div><div id="tm">${timers()}</div>
     ${C.i < n - 1 ? `<p class="next"><b>Danach:</b> ${esc(C.r.steps[C.i + 1])}</p>` : ''}
     <details><summary>Alle Zutaten</summary><ul class="ing mini">${C.ings.map(i => `<li>${ingRow(i)}</li>`).join('')}</ul></details>
@@ -637,6 +645,7 @@ Object.assign(ACT, {
     syncReminders('', []); ['snap', 'ai', 'cook', 'who'].forEach(k => localStorage.removeItem('kf2.' + k)); await sb.auth.signOut({ scope: 'local' }); },
   pw: () => { sheet('<h2>Neues Passwort</h2><input id="np" type="password" autocomplete="new-password" placeholder="mindestens 8 Zeichen"><button class="btn" data-act="pwOk">Speichern</button>'); ACT.pwOk = async () => { const v = $('#np').value; if (v.length < 8) return toast('Bitte mindestens 8 Zeichen.'); const { error } = await sb.auth.updateUser({ password: v }); if (error) throw error; close(); toast('Passwort geändert'); }; },
 });
+const ALLER = ['Gluten', 'Laktose', 'Nüsse', 'Erdnüsse', 'Ei', 'Soja', 'Fisch', 'Krebstiere', 'Sellerie', 'Senf', 'Sesam', 'Sulfite'];
 function editProfile(p, first = false) {
   const d = p || { name: '', sex: 'm', birth_year: 1998, height_cm: 175, weight_kg: 75, activity: 1.55, goal: 'halten', style: 'ausgewogen', protein_per_kg: 1.6, meal_share: 0.4, satiety: 1, intolerances: [], dislikes: [], likes: [], notes: '' };
   const near = (v, a) => a.reduce((x, y) => Math.abs(y - v) < Math.abs(x - v) ? y : x);
@@ -648,12 +657,18 @@ function editProfile(p, first = false) {
   ${sel('f_act', 'Alltag und Sport', near(d.activity, [1.3, 1.45, 1.55, 1.7, 1.85]), [[1.3, 'wenig Bewegung'], [1.45, 'leicht aktiv (1–2× Sport)'], [1.55, 'aktiv (3–4× Sport)'], [1.7, 'sehr aktiv (5+× Sport)'], [1.85, 'extrem (2× täglich)']])}
   <div class="row">${sel('f_goal', 'Ziel', d.goal, [['halten', 'Gewicht halten'], ['aufbau', 'Muskelaufbau'], ['abnehmen', 'Abnehmen']])}${sel('f_style', 'Essstil', d.style, [['sportlich', 'sportlich'], ['ausgewogen', 'ausgewogen'], ['genuss', 'Genuss']])}</div>
   ${sel('f_sat', 'Wie viel isst die Person?', near(d.satiety, [0.85, 1, 1.15, 1.3]), [[0.85, 'eher wenig'], [1, 'normal'], [1.15, 'viel'], [1.3, 'sehr viel']])}<p class="muted small">Passt sich über „Satt geworden?“ von selbst an.</p>
-  <label for="f_int">Allergien und Unverträglichkeiten</label><input id="f_int" value="${esc(d.intolerances.join(', '))}" placeholder="z. B. Laktose, Nüsse"><label for="f_dis">Mag nicht (kommt nie vor)</label><input id="f_dis" value="${esc(d.dislikes.join(', '))}" placeholder="z. B. Pilze, Oliven, Koriander"><label for="f_lik">Mag besonders</label><input id="f_lik" value="${esc(d.likes.join(', '))}" placeholder="z. B. Sahne, Käse, Pasta">
+  <label for="f_int">Allergien und Unverträglichkeiten</label><input id="f_int" value="${esc(d.intolerances.join(', '))}" placeholder="z. B. Laktose, Nüsse" autocomplete="off" aria-describedby="f_inh"><div class="chips sug">${ALLER.map(n => chip(n, false, 'aller', { n })).join('')}</div><p class="small" id="f_inh" aria-live="polite"></p><label for="f_dis">Mag nicht (kommt nie vor)</label><input id="f_dis" value="${esc(d.dislikes.join(', '))}" placeholder="z. B. Pilze, Oliven, Koriander"><label for="f_lik">Mag besonders</label><input id="f_lik" value="${esc(d.likes.join(', '))}" placeholder="z. B. Sahne, Käse, Pasta">
   <details><summary>Feineinstellung</summary><div class="row">${sel('f_pk', 'Eiweiß pro kg', near(d.protein_per_kg, [1, 1.2, 1.4, 1.6, 1.8, 2, 2.2]), [1, 1.2, 1.4, 1.6, 1.8, 2, 2.2].map(v => [v, `${String(v).replace('.', ',')} g`]))}${sel('f_ms', 'Hauptmahlzeit', near(d.meal_share, [0.3, 0.35, 0.4, 0.45, 0.5]), [0.3, 0.35, 0.4, 0.45, 0.5].map(v => [v, `${Math.round(v * 100)} % vom Tag`]))}</div><label for="f_nt">Notizen für die KI</label><textarea id="f_nt">${esc(d.notes)}</textarea></details>
   ${P.consents?.has('gesundheit') ? '' : `<label class="check"><input type="checkbox" id="f_ok" required><span>Ich bin mindestens 16 und einverstanden, dass Kochfeld Körperdaten, Ziele und Unverträglichkeiten speichert, um Portionen und Gerichte anzupassen. Widerruf jederzeit über „Konto löschen“.</span></label>`}
   <button class="btn">Speichern</button>${p && !p.user_id ? '<button type="button" class="btn sec" data-act="delP">Person löschen</button>' : ''}</form>`);
+  // Was Kochfeld nicht versteht, darf nie still durchgehen
+  const fremd = () => list($('#f_int').value).filter(x => !knows(x)), low = x => x.toLowerCase();
+  const zeig = () => { const l = list($('#f_int').value).map(low), f = fremd(); document.querySelectorAll('#pf [data-act=aller]').forEach(b => { const on = l.includes(low(b.dataset.n)); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    $('#f_inh').innerHTML = f.length ? `<b>${esc(f.join(', '))}</b> kann Kochfeld nicht prüfen. Trag stattdessen die Lebensmittel ein, die du meidest.` : l.length ? 'Gerichte damit werden aussortiert. Prüfe trotzdem immer die Packung.' : ''; };
+  $('#f_int').oninput = zeig; zeig();
+  ACT.aller = d => { const l = list($('#f_int').value), i = l.findIndex(x => low(x) === low(d.n)); i < 0 ? l.push(d.n) : l.splice(i, 1); $('#f_int').value = l.join(', '); zeig(); };
   $('#pf').onsubmit = async e => {
-    e.preventDefault(); const btn = e.submitter; if (btn) btn.disabled = true;
+    e.preventDefault(); if (fremd().length && !confirm(`${fremd().join(', ')}: Das kann Kochfeld nicht prüfen, solche Gerichte werden weiter vorgeschlagen. Trotzdem speichern?`)) return; const btn = e.submitter; if (btn) btn.disabled = true;
     const sat = +$('#f_sat').value, row = { name: $('#f_name').value.trim(), sex: $('#f_sex').value, birth_year: +$('#f_by').value, height_cm: +$('#f_h').value, weight_kg: +$('#f_w').value, activity: +$('#f_act').value, goal: $('#f_goal').value, style: $('#f_style').value, protein_per_kg: +$('#f_pk').value, meal_share: +$('#f_ms').value, satiety: p && near(p.satiety, [0.85, 1, 1.15, 1.3]) === sat ? p.satiety : sat, intolerances: list($('#f_int').value), dislikes: list($('#f_dis').value), likes: list($('#f_lik').value), notes: $('#f_nt').value.trim() };
     try { if ($('#f_ok')) await agree('gesundheit'); if (p) await upd('profiles', p.id, row); else { const [r] = await add('profiles', { ...row, user_id: first ? S.me.id : null }); F.who.add(r.id); ls.set('who', [...F.who]); } await load('profiles'); close(); render(); if (first && D.staples.length < 10) ACT.starter(); } catch (x) { fail(x); if (btn) btn.disabled = false; }
   };
@@ -753,14 +768,15 @@ async function plusSheet(why) {
   const save = Math.floor(100 - o.jahr.product.price / (o.monat.product.price * 12) * 100);
   const card = (k, t, b) => `<button class="offer ${pick === k ? 'on' : ''}" role="radio" aria-checked="${pick === k}" data-act="offer" data-p="${k}"><b>${t}</b>${b ? `<span class="badge ok">${b}</span>` : ''}<span>${esc(o[k].product.priceString)}<small> pro ${k === 'jahr' ? 'Jahr' : 'Monat'}</small></span></button>`;
   sheet(`${head}<div class="offers" role="radiogroup" aria-label="Laufzeit">${card('jahr', 'Jährlich', save > 0 ? `Spart ${save} %` : '')}${card('monat', 'Monatlich', '')}</div>
-  <button class="btn" data-act="buy"></button><p class="small center">Jederzeit kündbar in deinen Apple-Einstellungen.</p>
+  <button class="btn" data-act="buy"></button><p class="small center" id="plusTxt"></p>
   <p class="muted small">Das Abo verlängert sich automatisch, bis du es mindestens 24 Stunden vor Ablauf in deinen Apple-Einstellungen kündigst. Bezahlt wird über deinen Apple-Account.</p>
   <button class="link" data-act="restore">Käufe wiederherstellen</button><p class="small center"><a href="${EULA}" target="_blank" rel="noopener">Nutzungsbedingungen</a> · <a href="${WEB}/datenschutz" target="_blank" rel="noopener">Datenschutz</a></p>`);
-  const label1 = () => { $('.sheet-in [data-act=buy]').textContent = pick === 'jahr' ? `Plus für ${o.jahr.product.priceString} im Jahr` : `Plus für ${o.monat.product.priceString} im Monat`; }; label1(); seen();
+  const label1 = () => { const x = o[pick], preis = `${x.product.priceString} im ${pick === 'jahr' ? 'Jahr' : 'Monat'}`; $('.sheet-in [data-act=buy]').textContent = x.gratis ? `${x.gratis} Tage gratis testen` : `Plus für ${preis}`; $('#plusTxt').textContent = `${x.gratis ? `Danach ${preis}. ` : ''}Jederzeit kündbar in deinen Apple-Einstellungen.`; }; label1(); seen();
   const thanks = () => { close(); render(); toast('Willkommen bei Kochfeld Plus'); };
   Object.assign(ACT, { offer: d => { pick = d.p; document.querySelectorAll('.offer').forEach(x => { const y = x.dataset.p === pick; x.classList.toggle('on', y); x.setAttribute('aria-checked', y); }); label1(); }, buy: async () => { const r = await buy(o[pick]); if (r === 'wartet') { close(); toast('Kauf hat geklappt. Die Freischaltung dauert noch einen Moment.', 6000); } else if (r) thanks(); }, restore: async () => { if (await restore()) thanks(); else toast('Kein aktives Abo gefunden'); } });
 }
 ACT.plus = () => plusSheet();
+ACT.plusNote = () => { ls.set('plusNote', 1); stale = true; return plusSheet(); };
 const plusHtml = () => !A.on || S.H.plan === 'betreiber' ? '' : `<h2>Kochfeld Plus</h2><div class="card">${A.plus ? `<p>Eure Küche hat Plus.${A.own && new Date(A.own) > new Date() ? ` Aktuell bis ${date(A.own)}.` : ''}</p>${A.own ? '<p class="small"><a href="https://apps.apple.com/account/subscriptions" target="_blank" rel="noopener">Abo verwalten oder kündigen</a></p>' : ''}` : `${PLUS}<button class="btn" data-act="plus">Plus ansehen</button>`}</div>`;
 ACT.planOpen = d => {
   const p = D.plans.find(x => x.id === d.id); if (!p) return;

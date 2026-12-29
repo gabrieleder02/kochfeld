@@ -2,7 +2,7 @@ Fragen, Fehler oder Wünsche? Schreib uns eine E-Mail an die [Kontaktadresse](/i
 
 ## Passwort vergessen
 
-Tippe bei der Anmeldung auf „Passwort vergessen“ und gib deinen Rückholcode ein. Ohne Code und Passwort können wir ein Konto ohne E-Mail nicht sicher zuordnen.
+Tippe bei der Anmeldung auf „Passwort vergessen“. Mit E-Mail im Konto bekommst du einen Link, mit Nutzername gibst du deinen Rückholcode ein. Ohne Code und Passwort können wir ein Konto ohne E-Mail nicht sicher zuordnen.
 
 ## Jemand schickt mir Unpassendes
 
@@ -22,4 +22,4 @@ Profile → ganz unten → Konto löschen.
 
 ## Allergien
 
-Kochfeld filtert nach deinen Angaben, kann aber Fehler machen. Prüfe bei Allergien immer die Verpackung.
+Trag Allergien im Profil ein. Kochfeld sortiert Gerichte damit aus, auch wenn etwas oft nur versteckt enthalten ist, zum Beispiel Sellerie in Brühe. Was die App nicht prüfen kann, etwa Histamin oder Fruktose, sagt sie dir beim Eintragen. Spuren kennt sie nicht, und Fehler sind möglich. Prüfe bei Allergien immer die Verpackung.

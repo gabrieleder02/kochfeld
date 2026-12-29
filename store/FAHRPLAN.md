@@ -17,9 +17,19 @@ Stand 24.12.2026. Start **kostenlos**, Abo später (`ABO-EINRICHTEN.md`).
 
 ## Später: Abo
 - Gratis: Kochbuch, Vorrat, Kochmodus, Bewertungen, Freunde, ein geplantes Gericht gleichzeitig
-- Plus: 2,99 €/Monat oder 19,99 €/Jahr: KI-Ideen, Rezepte einlesen und anpassen, Wochenplanung
-- Bleibt vom Jahresabo: 19,99 € minus 19 % MwSt. minus 15 % Apple = rund 14,30 €, also 1,19 € im Monat
-- 100 € im Monat: rund 85 Jahresabos (vor Steuern und Fixkosten). Bei 2 % Käufern etwa 4.200 Downloads
+- Plus: KI-Ideen, Rezepte einlesen und anpassen, Wochenplanung
+
+**Ehrliche Rechnung** (19 % MwSt., 15 % Apple, vor Steuern):
+
+| Jahrespreis | Bleibt im Jahr | Bleibt im Monat | Abos für 100 € im Monat |
+|---|---|---|---|
+| 19,99 € | 14,28 € | 1,19 € | 84 |
+| 29,99 € | 21,42 € | 1,79 € | 56 |
+
+Dazu kommen Kosten: Apple 99 € im Jahr, Domain, KI höchstens 0,80 $ je Küche im Monat. Supabase kostet ab dem Pro-Tarif 25 $ im Monat. Den braucht es spätestens mit zahlenden Kunden, weil der Gratis-Tarif keine Sicherungen hat und pausieren kann.
+Empfehlung: 29,99 € im Jahr und 3,99 € im Monat, Jahresabo mit 7 Tagen gratis. Andere Koch-Apps stehen im deutschen App Store bei rund 30 bis 60 € (KptnCook, Suche vom 29.12.2026).
+
+**Regel gegen Verluste:** Kein Geld für Werbung, bevor `ZAHLEN.md` zeigt, dass Leute nach vier Wochen noch kochen.
 
 ## Meldungen prüfen
 Tabelle `reports` in Supabase. Zusage in der Hilfe: innerhalb von 24 Stunden.

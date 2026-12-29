@@ -22,13 +22,17 @@ export async function offers() {
   await setup();
   const o = (await Purchases.getOfferings()).current;
   if (!o?.annual || !o?.monthly) throw new Error('Die Abos sind gerade nicht verfügbar.');
-  return { jahr: o.annual, monat: o.monthly };
+  // Probezeit nur nennen, wenn Apple sie diesem Konto auch wirklich gibt
+  const ids = [o.annual, o.monthly].map(p => p.product.identifier), ok = await Purchases.checkTrialOrIntroductoryPriceEligibility({ productIdentifiers: ids }).catch(() => ({}));
+  const TAGE = { DAY: 1, WEEK: 7, MONTH: 30 }, mit = p => { const i = p.product.introPrice; return { ...p, gratis: i && i.price === 0 && ok[p.product.identifier]?.status === 2 ? i.periodNumberOfUnits * i.cycles * (TAGE[i.periodUnit] || 0) : 0 }; };
+  return { jahr: mit(o.annual), monat: mit(o.monthly) };
 }
 // Zählt in RevenueCat, wie oft die Bezahlseite gesehen wurde
 export const seen = () => Purchases.trackCustomPaywallImpression({ paywallId: 'kochfeld_plus' }).catch(() => {});
 // true: gekauft, false: abgebrochen, 'wartet': bezahlt, aber der Server weiß es noch nicht
 export async function buy(pack) {
-  try { await Purchases.purchasePackage({ aPackage: pack }); }
+  const { gratis, ...roh } = pack;
+  try { await Purchases.purchasePackage({ aPackage: roh }); }
   catch (e) { if (e.code === PURCHASES_ERROR_CODE.PURCHASE_CANCELLED_ERROR || e.userCancelled) return false; throw e; }
   for (const ms of [0, 2000, 5000]) { await new Promise(r => setTimeout(r, ms)); await syncPlus().catch(e => console.warn(e)); if (A.plus) return true; }
   return 'wartet'; // der Webhook holt es nach
