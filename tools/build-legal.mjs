@@ -11,7 +11,7 @@ const wer = `<span id="kontakt">${z(b.name)}<br>${z(b.strasse)}<br>${z(b.ort)}<b
 const link = s => s.replace(/\[(.+?)\]\((.+?)\)/g, '<a href="$2">$1</a>');
 const md = s => link(s.trim().split(/\n\n+/).map(p => p.startsWith('## ') ? `<h2>${p.slice(3)}</h2>` : p.startsWith('- ') ? `<ul>${p.split('\n').map(l => `<li>${l.slice(2)}</li>`).join('')}</ul>` : `<p>${p}</p>`).join('\n')).replaceAll('{{WER}}', wer);
 for (const [f, t] of [['datenschutz', 'Datenschutz'], ['impressum', 'Impressum'], ['hilfe', 'Hilfe'], ['nutzung', 'Nutzungsbedingungen']])
-  writeFileSync(`public/${f}.html`, huelle({ title: `${t} – Kochfeld`, index: false, body: `<article class="text"><h1>${t}</h1>${md(readFileSync(`store/${f}.md`, 'utf8'))}</article>` }));
+  writeFileSync(`public/${f}.html`, huelle({ title: `${t} – Tellerpaar`, index: false, body: `<article class="text"><h1>${t}</h1>${md(readFileSync(`store/${f}.md`, 'utf8'))}</article>` }));
 mkdirSync('public/.well-known', { recursive: true });
 writeFileSync('public/.well-known/security.txt', `Contact: ${WEB}/impressum\nPreferred-Languages: de, en\nExpires: ${new Date().getFullYear() + 1}-12-31T00:00:00Z\n`);
 const cap = readFileSync('node_modules/@capacitor/core/LICENSE', 'utf8');

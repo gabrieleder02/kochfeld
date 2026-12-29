@@ -1,4 +1,4 @@
-# Design: Kochfeld
+# Design: Tellerpaar
 Gilt vor allen Design-Skills.
 
 **Charakter:** handfest, ruhig, aufgeräumt – wie ein gewebtes Geschirrtuch aus Leinen.
@@ -6,7 +6,7 @@ Gilt vor allen Design-Skills.
 **Erkennungsmerkmal (genau eins):** der Webstreifen. Jede Person hat ihre Fadenfarbe, die Breite zeigt ihren Anteil am Essen. In der App steht er nur da, wo es um Portionen geht. Einzige Ausnahme: Markenzeichen (App-Symbol, Store- und Teilen-Bilder).
 
 ## Nicht wie
-| Projekt | Dessen Look | Kochfeld stattdessen |
+| Projekt | Dessen Look | Tellerpaar stattdessen |
 |---|---|---|
 | Stichfest | Rot, Blau und Gold auf Creme, Spielkarten | kein Rot, kein Creme, kein Gold |
 | Punkteholer | Rot auf Weiß und Grau, Schrift Schibsted | Grün auf Leinen |

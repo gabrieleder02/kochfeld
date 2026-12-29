@@ -1,4 +1,4 @@
-# Kochfeld vom Mac in den App Store
+# Tellerpaar vom Mac in den App Store
 
 ## 1. Vorbereiten (einmal)
 1. **Apple Developer Program:** App „Apple Developer“ aufs iPhone laden → Account → registrieren, als **Einzelperson**, 99 $ im Jahr. Die Freigabe dauert oft ein bis zwei Tage. Wichtig: Dein Name steht dann als Anbieter im Store.
@@ -18,7 +18,7 @@ Der Befehl lädt alles nach `Kochfeld` in deinem Benutzerordner und öffnet Xcod
 2. Links oben auf das blaue **App**, dann **Signing & Capabilities**
 3. Haken bei „Automatically manage signing“, bei **Team** deinen Namen wählen
 
-Meldet Xcode, dass `de.kochfeld.app` vergeben ist: nichts selbst ändern, Bescheid geben.
+Meldet Xcode, dass `de.tellerpaar.app` vergeben ist: nichts selbst ändern, Bescheid geben.
 
 ## 4. Auf deinem iPhone testen
 Das geht auch **ohne** bezahltes Entwicklerkonto: Als Team dann „(Personal Team)“ wählen. Die App läuft so 7 Tage, danach neu starten.

@@ -8,7 +8,7 @@ const ok=(c,m)=>{if(!c)process.exitCode=1;console.log(c?'ok  ':'FAIL',m)},w=ms=>
 try{
 await p.clock.install({time:new Date('2027-01-11T18:00:00')});
 await p.goto('http://app.test/');await p.waitForSelector('#f_name');await p.fill('#f_name','Alex');
-await p.fill('#f_int','Nussallergie, Histamin');ok(/Histamin.*kann Kochfeld nicht prüfen/.test(await p.textContent('#f_inh')),'Unbekannte Angabe wird gemeldet');
+await p.fill('#f_int','Nussallergie, Histamin');ok(/Histamin.*kann Tellerpaar nicht prüfen/.test(await p.textContent('#f_inh')),'Unbekannte Angabe wird gemeldet');
 await p.check('#f_ok');await p.click('#pf .btn');await w(200);ok(/Histamin/.test(frage)&&!(await db()).profiles.length,'Ohne Bestätigung wird nichts gespeichert');
 await p.fill('#f_int','Nussallergie');await p.click('[data-act=aller][data-n=Sellerie]');ok(await p.inputValue('#f_int')==='Nussallergie, Sellerie','Antippen trägt ein');
 await p.locator('#f_int').scrollIntoViewIfNeeded();await p.screenshot({path:SH+'/allergie.png'});

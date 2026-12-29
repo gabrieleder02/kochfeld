@@ -1,4 +1,4 @@
-# Kochfeld in den App Store
+# Tellerpaar in den App Store
 Stand 24.12.2026. Start **kostenlos**, Abo später (`ABO-EINRICHTEN.md`).
 
 ## Fertig

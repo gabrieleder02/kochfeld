@@ -9,5 +9,7 @@ Umgesetzt von Claude im direkten Auftrag des Besitzers.
 - [x] Bezahlseite kann eine Probezeit anzeigen, `store/ZAHLEN.md` misst, ob Leute dabeibleiben
 - [x] Haltbarkeit gekühlter Reste begrenzt (Fisch 1, Reis 2, sonst 3 Tage)
 - [x] Übersicht, Morgen-Anleitung, Reels-Gerüst, App-Clips, Umbenenn-Werkzeug
-- [ ] Bei Freigabe: Abschnitt v10 aus `supabase/schema.sql` ausführen, `kochfeld-koch` neu ausliefern
+- [x] Name Tellerpaar, App-Kennung `de.tellerpaar.app`
+- [x] Datenexport, Widerruf einzeln, Küche verlassen, Nutzungsbedingungen, Angriffstests, `tools/abo.mjs`
+- [ ] Bei Freigabe: Abschnitte v10 und v11 aus `supabase/schema.sql` und die umbenannten Meldungen (`bump_ai_usage`, `plans_guard`) ausführen, beide Funktionen neu ausliefern, dann erst `main`. Danach alte Projektschlüssel abschalten
 - [ ] iPhone-Bau in GitHub Actions einmal erfolgreich durchlaufen lassen

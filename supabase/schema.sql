@@ -1,4 +1,4 @@
--- Kochfeld: Datenbank. Einmal komplett im Supabase SQL-Editor ausführen.
+-- Tellerpaar: Datenbank. Einmal komplett im Supabase SQL-Editor ausführen.
 
 create extension if not exists pgcrypto;
 
@@ -514,7 +514,7 @@ grant execute on function block_user(text), report_user(text,uuid,text), is_rude
 grant select, insert, delete on consents to authenticated;
 revoke all on consents from anon;
 
--- v9: Kochfeld Plus. Der Status kommt nur vom Server (Funktion kochfeld-abo), nie aus der App.
+-- v9: Tellerpaar Plus. Der Status kommt nur vom Server (Funktion kochfeld-abo), nie aus der App.
 create table if not exists app_settings (id boolean primary key default true check (id), abo_on boolean not null default false);
 insert into app_settings default values on conflict do nothing;
 alter table app_settings enable row level security;
@@ -555,7 +555,7 @@ begin
   select plan = 'betreiber' into own from households where id = hid;
   select abo_on into abo from app_settings;
   if not own and abo then
-    if not has_plus(hid) then raise exception 'Das gehört zu Kochfeld Plus.'; end if;
+    if not has_plus(hid) then raise exception 'Das gehört zu Tellerpaar Plus.'; end if;
     -- Schutz: eine Küche darf nicht mehr kosten, als ihr Abo einbringt
     if (select coalesce(sum(cost_usd), 0) from ai_usage where household_id = hid and day >= mon) >= 0.8
       then raise exception 'Euer KI-Kontingent für diesen Monat ist aufgebraucht. Am Monatsersten geht es weiter.'; end if;
@@ -571,7 +571,7 @@ create or replace function plans_guard() returns trigger language plpgsql securi
 begin
   if (select abo_on from app_settings) and not has_plus(new.household_id)
      and exists (select 1 from plans where household_id = new.household_id and eat_at > now() - interval '12 hours')
-    then raise exception 'Mehrere Gerichte planen gehört zu Kochfeld Plus.'; end if;
+    then raise exception 'Mehrere Gerichte planen gehört zu Tellerpaar Plus.'; end if;
   return new;
 end $$;
 create trigger plans_plus before insert on plans for each row execute function plans_guard();

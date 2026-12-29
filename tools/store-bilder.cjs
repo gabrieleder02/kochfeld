@@ -30,7 +30,7 @@ const M = { js: 'text/javascript', css: 'text/css', html: 'text/html', json: 'ap
   await p.evaluate(() => { for (const k in localStorage) if (k.startsWith('kf2')) localStorage.removeItem(k); }); await p.goto('http://app.test/'); await p.waitForSelector('nav');
   if (await p.locator('#sheet:not([hidden]) [data-act=close]').count()) await p.click('#sheet [data-act=close] >> nth=0');
   if (await p.getAttribute('[data-act=who][data-id=p2]', 'aria-pressed') !== 'true') await act('who', '[data-id=p2]');
-  await tab('vorrat'); await shot('Einmal eintragen', 'Kochfeld merkt sich deinen Vorrat');
+  await tab('vorrat'); await shot('Einmal eintragen', 'Tellerpaar merkt sich deinen Vorrat');
   await tab('rezepte'); await shot('286 Gerichte', 'Gratis und ohne Werbung');
   const q = await b.newPage({ viewport: { width: 1320, height: 2868 } }), font = fs.readFileSync(P + '/fonts/sofia-sans-condensed.woff2').toString('base64');
   for (const [i, [h, s, img]] of pics.entries()) {

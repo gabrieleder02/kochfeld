@@ -8,7 +8,7 @@ Tippe bei der Anmeldung auf „Passwort vergessen“. Mit E-Mail im Konto bekomm
 
 Öffne das Rezept in deiner Post oder die Freundesliste und tippe auf „Melden“. Die Person wird sofort blockiert, wir prüfen die Meldung innerhalb von 24 Stunden.
 
-## Was kostet Kochfeld?
+## Was kostet Tellerpaar?
 
 Nichts. Es gibt keine Käufe und keine Werbung.
 
@@ -34,4 +34,4 @@ Schrift, Nährwertdaten und Programmteile anderer stehen in der [Lizenzliste](/l
 
 ## Allergien
 
-Trag Allergien im Profil ein. Kochfeld sortiert Gerichte damit aus, auch wenn etwas oft nur versteckt enthalten ist, zum Beispiel Sellerie in Brühe. Was die App nicht prüfen kann, etwa Histamin oder Fruktose, sagt sie dir beim Eintragen. Spuren kennt sie nicht, und Fehler sind möglich. Prüfe bei Allergien immer die Verpackung.
+Trag Allergien im Profil ein. Tellerpaar sortiert Gerichte damit aus, auch wenn etwas oft nur versteckt enthalten ist, zum Beispiel Sellerie in Brühe. Was die App nicht prüfen kann, etwa Histamin oder Fruktose, sagt sie dir beim Eintragen. Spuren kennt sie nicht, und Fehler sind möglich. Prüfe bei Allergien immer die Verpackung.

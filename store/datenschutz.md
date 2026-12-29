@@ -9,7 +9,7 @@ Stand: Dezember 2026
 
 ## Verantwortlich
 
-Verantwortlich ist der Betreiber von Kochfeld. Name, Anschrift und E-Mail stehen im [Impressum](/impressum#kontakt).
+Verantwortlich ist der Betreiber von Tellerpaar. Name, Anschrift und E-Mail stehen im [Impressum](/impressum#kontakt).
 
 ## Welche Daten wir speichern
 
@@ -32,7 +32,7 @@ Die App berechnet Portionen und Vorschläge automatisch. Entscheidungen mit rech
 
 ## Speicher auf deinem Gerät
 
-Kochfeld legt auf deinem Gerät nur ab, was für den Betrieb nötig ist: deine Anmeldung, deine Auswahl und eine Kopie deiner Daten für den Offline-Betrieb (§ 25 Abs. 2 Nr. 2 TDDDG). Cookies zu Werbung oder Analyse gibt es nicht. Erinnerungen plant die iPhone-App nur auf dem Gerät. Beim Abmelden werden Anmeldung und Datenkopie entfernt.
+Tellerpaar legt auf deinem Gerät nur ab, was für den Betrieb nötig ist: deine Anmeldung, deine Auswahl und eine Kopie deiner Daten für den Offline-Betrieb (§ 25 Abs. 2 Nr. 2 TDDDG). Cookies zu Werbung oder Analyse gibt es nicht. Erinnerungen plant die iPhone-App nur auf dem Gerät. Beim Abmelden werden Anmeldung und Datenkopie entfernt.
 
 ## Wer die Daten verarbeitet
 
@@ -71,4 +71,4 @@ Für alles andere reicht eine E-Mail an die [Kontaktadresse](/impressum#kontakt)
 
 ## Alter
 
-Kochfeld richtet sich an Personen ab 16 Jahren. Angaben zu Kindern dürfen nur Sorgeberechtigte eintragen.
+Tellerpaar richtet sich an Personen ab 16 Jahren. Angaben zu Kindern dürfen nur Sorgeberechtigte eintragen.

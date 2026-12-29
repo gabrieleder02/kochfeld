@@ -23,7 +23,7 @@ jobs:
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in d if 'iOS' in k for x in d[k] if 'iPhone' in x['name']][-1])")
           xcrun simctl boot $ID; xcrun simctl bootstatus $ID
           xcrun simctl install $ID build/Build/Products/Debug-iphonesimulator/App.app
-          xcrun simctl launch $ID de.kochfeld.app; sleep 20
+          xcrun simctl launch $ID de.tellerpaar.app; sleep 20
           xcrun simctl io $ID screenshot start.png
       - uses: actions/upload-artifact@v4
         with: { name: startbild, path: start.png }

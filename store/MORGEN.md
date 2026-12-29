@@ -1,12 +1,16 @@
-# Morgen fertigstellen
-Rund 2 Stunden eigene Arbeit. Der Store-Start selbst klappt morgen nicht: Apple prüft erst dein Konto (oft 1 bis 2 Tage), später die App.
+# Was nur du tun kannst
+Name (Tellerpaar), Texte, Bilder, Rechtsseiten und Videos-Gerüst sind fertig.
 
-1. **Name festlegen** (5 Min). Empfehlung: „Tellerpaar“. tellerpaar.de war am 29.12.2026 frei, kochfeld.de ist vergeben. Auf register.dpma.de suchen, ob er in Klasse 9 oder 42 geschützt ist.
-2. **Apple-Konto** (15 Min). App „Apple Developer“ aufs iPhone, Account, als Einzelperson registrieren, 99 € im Jahr. Zuerst machen, weil die Freigabe dauert.
-3. **Domain kaufen** (10 Min). dash.cloudflare.com → Domain Registration → Register Domains. Gibt es dort kein .de, bei einem deutschen Anbieter kaufen und die Domain in Cloudflare hinzufügen (`DOMAIN.md`, Schritt 1).
-4. **Claude schreiben** (1 Min): „Name ist …, Domain ist …, live stellen.“ Claude benennt um, stellt die Adresse um, veröffentlicht und macht die Bilder neu.
-5. **Auf dein iPhone** (45 Min, meist Warten). Am Mac „Terminal“ öffnen, Befehl aus `ANLEITUNG-MAC.md` einfügen, dann dort Schritt 3 und 4.
-6. **Checkliste** in Schritt 4 der Anleitung abhaken. Was nicht geht, als Foto an Claude.
+## Bis zum Store
+1. **Apple-Konto** (15 Min, 99 € im Jahr): App „Apple Developer“ aufs iPhone → Account → als Einzelperson registrieren. Freigabe oft 1 bis 2 Tage. Den Händlerstatus wahrheitsgemäß angeben: Wer verkaufen will, ist Händler, dann stehen Adresse, Telefon und E-Mail im Store.
+2. **Domain** (10 Min, rund 10 € im Jahr): tellerpaar.de kaufen (am 29.12.2026 frei) und in Cloudflare hinzufügen. Vorher auf register.dpma.de „Tellerpaar“ suchen. Dann an Claude: „Domain ist da“.
+3. **iPhone-Test** (45 Min): `ANLEITUNG-MAC.md`, Schritt 2 bis 4. Fehler als Foto an Claude.
+4. **Hochladen** (30 Min, nach Apples Freigabe): `ANLEITUNG-MAC.md`, Schritt 5 bis 7. Texte aus `eintrag.md` kopieren.
 
-**Sobald Apple dich freigibt:** Schritt 5 bis 7 der Anleitung. Alle Texte stehen in `eintrag.md`.
-**Bevor du Geld nimmst:** Nebentätigkeit beim Arbeitgeber melden, Gewerbe anmelden, Rechtstexte prüfen lassen, Supabase auf Pro.
+## Bis zum ersten Geld
+5. **Arbeitgeber und Gewerbe:** Nebentätigkeit melden, Gewerbe bei der Gemeinde anmelden, Fragebogen vom Finanzamt ausfüllen.
+6. **Vertrag mit Supabase:** Auftragsverarbeitung im Dashboard unterschreiben (`DATENSCHUTZ-INTERN.md`), vor dem Abo auf Pro wechseln.
+7. **Abo:** Bankdaten und zwei Abos bei Apple, Konto bei RevenueCat (`ABO-EINRICHTEN.md`). Den öffentlichen Schlüssel an Claude geben, den Rest macht ein Befehl.
+8. **Videos:** 3 pro Woche nach `REELS.md`.
+
+**Regel:** Kein Geld für Werbung, bis `ZAHLEN.md` zeigt, dass Leute in Woche 4 noch kochen.

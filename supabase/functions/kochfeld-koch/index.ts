@@ -1,4 +1,4 @@
-// Kochfeld KI-Funktion (Supabase Edge Function).
+// Tellerpaar KI-Funktion (Supabase Edge Function).
 // Aktionen: "suggest" (neue Ideen), "modify" (Rezept anpassen), "import" (eigenes Rezept einlesen).
 // Geheimnis: ANTHROPIC_API_KEY (Supabase → Edge Functions → Secrets).
 import Anthropic from "npm:@anthropic-ai/sdk";
@@ -116,7 +116,7 @@ async function pageText(url: string) {
   try { u = new URL(url); } catch { throw new Hinweis("Diese Adresse kann ich nicht öffnen."); }
   for (let hop = 0; ; hop++) {
     if (!/^https?:$/.test(u.protocol) || u.port || !/\.[a-z]{2,}$/i.test(u.hostname) || /(^|\.)(localhost|local|internal)$/i.test(u.hostname)) throw new Hinweis("Diese Adresse kann ich nicht öffnen.");
-    r = await fetch(u, { redirect: "manual", headers: { "User-Agent": "Mozilla/5.0 (compatible; Kochfeld)", "Accept-Language": "de" }, signal: AbortSignal.timeout(10000) }).catch(() => { throw new Hinweis("Die Seite antwortet nicht. Kopiere stattdessen den Rezepttext hier hinein."); });
+    r = await fetch(u, { redirect: "manual", headers: { "User-Agent": "Mozilla/5.0 (compatible; Tellerpaar)", "Accept-Language": "de" }, signal: AbortSignal.timeout(10000) }).catch(() => { throw new Hinweis("Die Seite antwortet nicht. Kopiere stattdessen den Rezepttext hier hinein."); });
     const to = r.status >= 300 && r.status < 400 && r.headers.get("location");
     if (!to) break;
     if (hop > 4) throw new Hinweis("Zu viele Weiterleitungen.");

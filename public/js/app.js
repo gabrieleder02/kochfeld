@@ -99,11 +99,11 @@ const NAME = /^[a-z0-9_.]{3,20}$/, mailOf = v => v.includes('@') ? v : `${v}@koc
 const BEISPIEL = beispiel(BOOK.find(r => r.key === 'spaghetti-bolognese'));
 function loginView(neu = false) {
   const stoeb = STOEBERN.map(k => BOOK.find(r => r.key === k)).filter(Boolean);
-  $('#main').innerHTML = `<div class="top1"><b class="logo"><img src="/icons/icon.svg" width="30" height="30" alt="">Kochfeld</b><span class="acts">${NATIVE ? '' : '<a class="link" href="/rezepte/">Rezepte</a>'}<button class="link" data-act="toLogin">Anmelden</button></span></div>
-  <div class="land"><section><h1 class="big1">Was koche ich heute?</h1><p class="lead">Tippe an, was du da hast. Kochfeld sagt dir, was daraus wird.</p>
+  $('#main').innerHTML = `<div class="top1"><b class="logo"><img src="/icons/icon.svg" width="30" height="30" alt="">Tellerpaar</b><span class="acts">${NATIVE ? '' : '<a class="link" href="/rezepte/">Rezepte</a>'}<button class="link" data-act="toLogin">Anmelden</button></span></div>
+  <div class="land"><section><h1 class="big1">Was koche ich heute?</h1><p class="lead">Tippe an, was du da hast. Tellerpaar sagt dir, was daraus wird.</p>
   <div class="chips" id="tc">${TASTE.map(n => chip(n, TRY.has(n), 'tt', { n })).join('')}</div></section><section id="tr1" aria-live="polite"></section></div>
   <section class="zeig"><h2>Ein Essen, zwei Ziele</h2><p>Einer baut auf, der andere nimmt ab: Jeder bekommt seine Portion.</p>${web(BEISPIEL, true)}<p class="muted small">Beispiel: Spaghetti Bolognese für zwei</p>
-  <dl><dt>Was weg muss, kommt zuerst</dt><dd>Kochfeld schlägt vor, was sonst im Müll landet.</dd><dt>${BOOK.length} Gerichte, gratis</dt><dd>Mit Kochmodus, Timern und Nährwerten.</dd></dl></section>
+  <dl><dt>Was weg muss, kommt zuerst</dt><dd>Tellerpaar schlägt vor, was sonst im Müll landet.</dd><dt>${BOOK.length} Gerichte, gratis</dt><dd>Mit Kochmodus, Timern und Nährwerten.</dd></dl></section>
   <h2>Lust auf was Bestimmtes?</h2><div class="stoeb">${stoeb.map(r => `<button data-act="topen" data-key="${r.key}">${artImg(r)}<b>${esc(r.title)}</b><small>${minTxt(r.min)}</small></button>`).join('')}</div>${NATIVE ? '' : `<p class="center"><a class="btn sec alle" href="/rezepte/">Alle ${BOOK.length} Rezepte ansehen</a></p>`}
   <div class="konto"><h2>${neu ? 'Konto anlegen' : 'Anmelden'}</h2><form class="card" id="lf"><div class="seg">${[[0, 'Anmelden'], [1, 'Neu hier']].map(([k, l]) => `<button type="button" data-act="lm" data-k="${k}" class="${!!k === neu ? 'on' : ''}" aria-pressed="${!!(!!k === neu)}">${l}</button>`).join('')}</div>
   <label for="em">${neu ? 'Nutzername' : 'Nutzername oder E-Mail'}</label><input id="em" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required ${neu ? 'placeholder="z. B. max.kocht" maxlength="20"' : ''}>
@@ -141,7 +141,7 @@ function taste() {
 }
 function tasteSheet(r) {
   const t = totals(r.ings);
-  sheet(`<div class="top gross-g">${kopf(r, `<b>${minTxt(r.min)}</b>${Math.round(t.kcal)} kcal und ${Math.round(t.protein)} g Eiweiß pro Portion`, '', 'h2')}</div><h3>Zutaten für eine Portion</h3><ul class="ing">${r.ings.map(i => `<li>${ingRow({ ...i, g: roundGrams(i.name, i.g) })}</li>`).join('')}</ul><h3>Zubereitung</h3><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol><p class="muted small">Mit Kochfeld passen sich die Mengen an jeden am Tisch an.</p><div class="foot"><button class="btn" data-act="guest">Gratis starten</button></div>`, { full: true });
+  sheet(`<div class="top gross-g">${kopf(r, `<b>${minTxt(r.min)}</b>${Math.round(t.kcal)} kcal und ${Math.round(t.protein)} g Eiweiß pro Portion`, '', 'h2')}</div><h3>Zutaten für eine Portion</h3><ul class="ing">${r.ings.map(i => `<li>${ingRow({ ...i, g: roundGrams(i.name, i.g) })}</li>`).join('')}</ul><h3>Zubereitung</h3><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol><p class="muted small">Mit Tellerpaar passen sich die Mengen an jeden am Tisch an.</p><div class="foot"><button class="btn" data-act="guest">Gratis starten</button></div>`, { full: true });
 }
 function householdView() {
   const eq = new Set(['Herd', 'Backofen', 'Pfanne', 'Topf']);
@@ -296,7 +296,7 @@ function aiOk() {
   if (locked()) { plusSheet('ki'); return Promise.resolve(false); }
   if (P.consents?.has('ki')) return Promise.resolve(true);
   return new Promise(done => {
-    sheet(`<h2>KI verwenden?</h2><p>Für neue Ideen, Anpassungen und das Einlesen schickt Kochfeld Daten an den KI-Dienst <b>Claude von Anthropic (USA)</b>:</p><ul><li>Vorrat, Wünsche, Geräte und Ziele</li><li>Vorlieben, Abneigungen, Unverträglichkeiten und deine Notizen</li><li>eingefügte Texte, Links und Fotos</li></ul><p class="muted small">Nutzername, Namen, Gewicht und Alter werden nicht mitgeschickt. Das Kochbuch funktioniert auch ohne KI.</p><button class="btn" data-act="kiYes">Einverstanden</button><button class="btn sec" data-act="close">Nein, ohne KI</button>`, { onClose: () => done(false) });
+    sheet(`<h2>KI verwenden?</h2><p>Für neue Ideen, Anpassungen und das Einlesen schickt Tellerpaar Daten an den KI-Dienst <b>Claude von Anthropic (USA)</b>:</p><ul><li>Vorrat, Wünsche, Geräte und Ziele</li><li>Vorlieben, Abneigungen, Unverträglichkeiten und deine Notizen</li><li>eingefügte Texte, Links und Fotos</li></ul><p class="muted small">Nutzername, Namen, Gewicht und Alter werden nicht mitgeschickt. Das Kochbuch funktioniert auch ohne KI.</p><button class="btn" data-act="kiYes">Einverstanden</button><button class="btn sec" data-act="close">Nein, ohne KI</button>`, { onClose: () => done(false) });
     ACT.kiYes = async () => { await agree('ki'); done(true); close(); };
   });
 }
@@ -487,7 +487,7 @@ function rateSheet({ pid, r, cooked, v = '' }) {
   ${T.v === 'down' ? `<h3>Woran liegt’s?</h3><div class="chips">${Object.entries(REASONS).map(([k, l]) => chip(l, T.reasons.has(k), 'rr', { k })).join('')}</div>` : ''}
   ${T.v && ings.length ? `<h3>${T.v === 'down' ? 'Liegt es an einer Zutat?' : 'Was war besonders gut?'}</h3><div class="chips">${ings.map(i => chip(i.name, T.ings.has(i.name), 'ri', { k: i.name })).join('')}</div>` : ''}
   ${T.v === 'down' ? `<div class="chips gap">${chip('Nie wieder vorschlagen', T.again === 'nein', 'rn')}</div>` : ''}
-  ${T.v && cooked ? `<label for="nt">Notiz (merkt sich Kochfeld)</label><input id="nt" value="${esc(note)}" placeholder="z. B. nächstes Mal weniger Zwiebeln">` : ''}
+  ${T.v && cooked ? `<label for="nt">Notiz (merkt sich Tellerpaar)</label><input id="nt" value="${esc(note)}" placeholder="z. B. nächstes Mal weniger Zwiebeln">` : ''}
   <div class="foot">${cooked ? '<button class="btn sec" data-act="rSkip">Überspringen</button>' : '<button class="btn sec" data-act="close">Abbrechen</button>'}<button class="btn" data-act="rOk" ${T.v ? '' : 'disabled'}>Speichern</button></div>`, { keep: true }); };
   const nxt = async () => { const x = pending()[0]; if (x && cooked && x.c.id === cooked.id) return rateSheet({ pid: x.pid, cooked: x.c, r }); close(); render(); };
   Object.assign(ACT, {
@@ -626,11 +626,11 @@ function profilView() {
   <h2>Küche</h2><div class="card"><label for="hn">Name</label><input id="hn" value="${esc(S.H.name)}"><h3>Geräte</h3><div class="chips">${DEVICES.map(d => chip(d, S.H.equipment.includes(d), 'dev', { d })).join('')}</div>
   <h3>Mitbewohner einladen</h3><p class="muted small">Nur für Leute, mit denen du zusammen wohnst oder kochst: Sie sehen und ändern Vorrat und Profile dieser Küche. Freunde fügst du unten hinzu.</p><div class="row"><input readonly value="${esc(S.H.invite_code)}" aria-label="Einladungscode"><button class="btn small sec" data-act="copy">Teilen</button></div><button class="li" data-act="neuCode">Neuer Einladungscode</button><button class="li red" data-act="leave" id="leave" hidden>Küche verlassen</button></div>
   <h2>Freunde</h2><div class="card" id="fr"></div>
-  ${plusHtml()}<h2>KI</h2><div class="card"><p class="muted small">Das Kochbuch ist immer kostenlos. Die KI läuft nur bei neuen Ideen, Anpassungen und beim Einlesen.</p>${S.H.plan !== 'betreiber' ? `<p class="small">${!A.on ? '5 KI-Anfragen pro Tag sind frei.' : A.plus ? 'Bis zu 10 KI-Anfragen pro Tag.' : 'Die KI gehört zu Kochfeld Plus.'}</p>` : `<div class="chips">${Object.entries(AIM).map(([k, v]) => chip(v[0], S.H.ai_model === k, 'aim', { k })).join('')}</div><p class="small muted">${esc(AIM[S.H.ai_model]?.[1] || '')}</p>`}<p id="aic" class="small"></p></div>
+  ${plusHtml()}<h2>KI</h2><div class="card"><p class="muted small">Das Kochbuch ist immer kostenlos. Die KI läuft nur bei neuen Ideen, Anpassungen und beim Einlesen.</p>${S.H.plan !== 'betreiber' ? `<p class="small">${!A.on ? '5 KI-Anfragen pro Tag sind frei.' : A.plus ? 'Bis zu 10 KI-Anfragen pro Tag.' : 'Die KI gehört zu Tellerpaar Plus.'}</p>` : `<div class="chips">${Object.entries(AIM).map(([k, v]) => chip(v[0], S.H.ai_model === k, 'aim', { k })).join('')}</div><p class="small muted">${esc(AIM[S.H.ai_model]?.[1] || '')}</p>`}<p id="aic" class="small"></p></div>
   <h2>Konto</h2><div class="card"><p class="small muted">${guest() ? 'Ohne Konto' : P.name ? `@${esc(P.name)}` : ''}${/@kochfeld\.gabrieleder/.test(S.me.email) ? '' : ` ${esc(S.me.email || '')}`}</p>${guest() ? '<button class="li" data-act="secure">Konto sichern</button>' : P.name ? '<button class="li" data-act="code">Neuer Rückholcode</button>' : ''}${guest() ? '' : '<button class="li" data-act="pw">Passwort ändern</button>'}<button class="li" data-act="out">Abmelden</button><button class="li red" data-act="delAcc">Konto löschen</button></div>
   <h2>Deine Daten</h2><div class="card"><button class="li" data-act="export">Meine Daten herunterladen</button><span id="ew"></span></div>
   <p class="muted small center">Nährwerte: Bundeslebensmittelschlüssel (BLS) 4.0, Max Rubner-Institut, CC BY 4.0, ergänzt um übliche Standardwerte. Keine medizinische Beratung.</p>
-  <details class="card"><summary>So rechnet Kochfeld</summary><p class="small">Alle Werte sind Schätzungen für gesunde Erwachsene. Bei Krankheit, Schwangerschaft oder für Kinder frag bitte Arzt oder Ernährungsberatung. Für Minderjährige und bei Untergewicht rechnet Kochfeld nie mit einem Abnehmziel.</p><ul class="small"><li>Kalorienbedarf: <a href="https://pubmed.ncbi.nlm.nih.gov/2305711/" target="_blank" rel="noopener">Mifflin-St Jeor, 1990</a></li><li>Eiweiß: <a href="https://pubmed.ncbi.nlm.nih.gov/28642676/" target="_blank" rel="noopener">International Society of Sports Nutrition, 2017</a></li><li>Nährwerte: <a href="https://blsdb.de" target="_blank" rel="noopener">Bundeslebensmittelschlüssel 4.0</a></li></ul></details>${legalLinks()}`;
+  <details class="card"><summary>So rechnet Tellerpaar</summary><p class="small">Alle Werte sind Schätzungen für gesunde Erwachsene. Bei Krankheit, Schwangerschaft oder für Kinder frag bitte Arzt oder Ernährungsberatung. Für Minderjährige und bei Untergewicht rechnet Tellerpaar nie mit einem Abnehmziel.</p><ul class="small"><li>Kalorienbedarf: <a href="https://pubmed.ncbi.nlm.nih.gov/2305711/" target="_blank" rel="noopener">Mifflin-St Jeor, 1990</a></li><li>Eiweiß: <a href="https://pubmed.ncbi.nlm.nih.gov/28642676/" target="_blank" rel="noopener">International Society of Sports Nutrition, 2017</a></li><li>Nährwerte: <a href="https://blsdb.de" target="_blank" rel="noopener">Bundeslebensmittelschlüssel 4.0</a></li></ul></details>${legalLinks()}`;
   const ew = () => { if ($('#ew')) $('#ew').innerHTML = `${P.consents?.has('ki') ? '<button class="li" data-act="kiNo">KI-Zustimmung widerrufen</button>' : ''}${P.consents?.has('gesundheit') && mine() ? '<button class="li" data-act="bodyNo">Körperdaten löschen und Zustimmung widerrufen</button>' : ''}`; };
   ew(); drawFriends(); loadSocial().then(() => { ew(); if (!typing()) drawFriends(); }).catch(() => {});
   sb.from('household_members').select('user_id').eq('household_id', S.H.id).then(({ data }) => { if ($('#leave')) $('#leave').hidden = !(data?.length > 1); });
@@ -640,7 +640,7 @@ function profilView() {
 Object.assign(ACT, {
   ed: d => editProfile(D.profiles.find(p => p.id === d.id)), newP: () => editProfile(null),
   dev: async d => { const e = S.H.equipment.includes(d.d) ? S.H.equipment.filter(x => x !== d.d) : [...S.H.equipment, d.d]; await upd('households', S.H.id, { equipment: e }); S.H.equipment = e; render(); },
-  copy: async () => { if (!await shareText(`Komm in unsere Küche bei Kochfeld: ${WEB} – Code ${S.H.invite_code}`)) toast('Kopiert'); },
+  copy: async () => { if (!await shareText(`Komm in unsere Küche bei Tellerpaar: ${WEB} – Code ${S.H.invite_code}`)) toast('Kopiert'); },
   neuCode: async () => { if (!confirm('Neuen Code machen? Der alte gilt dann nicht mehr.')) return; S.H.invite_code = await q(sb.rpc('new_invite_code')); render(); toast('Neuer Code gilt ab jetzt'); },
   leave: async () => { if (!confirm('Küche verlassen? Dein Profil nimmst du mit, Vorrat und Rezepte bleiben bei den anderen.')) return; await q(sb.rpc('leave_household')); ['snap', 'ai', 'cook', 'who'].forEach(k => localStorage.removeItem('kf2.' + k)); syncReminders('', []); location.reload(); },
   kiNo: async () => { await q(sb.from('consents').delete().eq('user_id', S.me.id).eq('kind', 'ki')); P.consents.delete('ki'); render(); toast('Widerrufen. An die KI geht nichts mehr.'); },
@@ -665,7 +665,7 @@ function editProfile(p, first = false) {
   const near = (v, a) => a.reduce((x, y) => Math.abs(y - v) < Math.abs(x - v) ? y : x);
   const sel = (id, l, cur, opts) => `<div><label for="${id}">${l}</label><select id="${id}">${opts.map(([v, t]) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`;
   const num = (id, l, v, a, b) => `<div><label for="${id}">${l}</label><input id="${id}" type="number" inputmode="numeric" min="${a}" max="${b}" value="${v}" required></div>`;
-  sheet(`<form id="pf"><h2>${first ? 'Dein Profil' : p ? esc(p.name) : 'Neue Person'}</h2><p class="muted small">Daraus berechnet Kochfeld die passenden Portionen.</p>
+  sheet(`<form id="pf"><h2>${first ? 'Dein Profil' : p ? esc(p.name) : 'Neue Person'}</h2><p class="muted small">Daraus berechnet Tellerpaar die passenden Portionen.</p>
   <label for="f_name">Name</label><input id="f_name" value="${esc(d.name)}" required maxlength="40">
   <div class="row">${sel('f_sex', 'Geschlecht', d.sex, [['m', 'männlich'], ['w', 'weiblich']])}${num('f_by', 'Geburtsjahr', d.birth_year, 1920, 2022)}</div><div class="row">${num('f_h', 'Größe (cm)', d.height_cm, 100, 230)}${num('f_w', 'Gewicht (kg)', d.weight_kg, 25, 250)}</div>
   ${sel('f_act', 'Alltag und Sport', near(d.activity, [1.3, 1.45, 1.55, 1.7, 1.85]), [[1.3, 'wenig Bewegung'], [1.45, 'leicht aktiv (1–2× Sport)'], [1.55, 'aktiv (3–4× Sport)'], [1.7, 'sehr aktiv (5+× Sport)'], [1.85, 'extrem (2× täglich)']])}
@@ -673,16 +673,16 @@ function editProfile(p, first = false) {
   ${sel('f_sat', 'Wie viel isst die Person?', near(d.satiety, [0.85, 1, 1.15, 1.3]), [[0.85, 'eher wenig'], [1, 'normal'], [1.15, 'viel'], [1.3, 'sehr viel']])}<p class="muted small">Passt sich über „Satt geworden?“ von selbst an.</p>
   <label for="f_int">Allergien und Unverträglichkeiten</label><input id="f_int" value="${esc(d.intolerances.join(', '))}" placeholder="z. B. Laktose, Nüsse" autocomplete="off" aria-describedby="f_inh"><div class="chips sug">${ALLER.map(n => chip(n, false, 'aller', { n })).join('')}</div><p class="small" id="f_inh" aria-live="polite"></p><label for="f_dis">Mag nicht (kommt nie vor)</label><input id="f_dis" value="${esc(d.dislikes.join(', '))}" placeholder="z. B. Pilze, Oliven, Koriander"><label for="f_lik">Mag besonders</label><input id="f_lik" value="${esc(d.likes.join(', '))}" placeholder="z. B. Sahne, Käse, Pasta">
   <details><summary>Feineinstellung</summary><div class="row">${sel('f_pk', 'Eiweiß pro kg', near(d.protein_per_kg, [1, 1.2, 1.4, 1.6, 1.8, 2, 2.2]), [1, 1.2, 1.4, 1.6, 1.8, 2, 2.2].map(v => [v, `${String(v).replace('.', ',')} g`]))}${sel('f_ms', 'Hauptmahlzeit', near(d.meal_share, [0.3, 0.35, 0.4, 0.45, 0.5]), [0.3, 0.35, 0.4, 0.45, 0.5].map(v => [v, `${Math.round(v * 100)} % vom Tag`]))}</div><label for="f_nt">Notizen für die KI</label><textarea id="f_nt">${esc(d.notes)}</textarea></details>
-  ${P.consents?.has('gesundheit') ? '' : `<label class="check"><input type="checkbox" id="f_ok" required><span>Ich bin mindestens 16 und einverstanden, dass Kochfeld Körperdaten, Ziele und Unverträglichkeiten speichert, um Portionen und Gerichte anzupassen. Widerruf jederzeit unter Profile.</span></label>`}${p || first ? '' : '<label class="check"><input type="checkbox" id="f_and" required><span>Die Person weiß davon und ist einverstanden. Bei Kindern: Ich bin sorgeberechtigt.</span></label>'}
+  ${P.consents?.has('gesundheit') ? '' : `<label class="check"><input type="checkbox" id="f_ok" required><span>Ich bin mindestens 16 und einverstanden, dass Tellerpaar Körperdaten, Ziele und Unverträglichkeiten speichert, um Portionen und Gerichte anzupassen. Widerruf jederzeit unter Profile.</span></label>`}${p || first ? '' : '<label class="check"><input type="checkbox" id="f_and" required><span>Die Person weiß davon und ist einverstanden. Bei Kindern: Ich bin sorgeberechtigt.</span></label>'}
   <button class="btn">Speichern</button>${p && !p.user_id ? '<button type="button" class="btn sec" data-act="delP">Person löschen</button>' : ''}</form>`);
-  // Was Kochfeld nicht versteht, darf nie still durchgehen
+  // Was Tellerpaar nicht versteht, darf nie still durchgehen
   const fremd = () => list($('#f_int').value).filter(x => !knows(x)), low = x => x.toLowerCase();
   const zeig = () => { const l = list($('#f_int').value).map(low), f = fremd(); document.querySelectorAll('#pf [data-act=aller]').forEach(b => { const on = l.includes(low(b.dataset.n)); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-    $('#f_inh').innerHTML = f.length ? `<b>${esc(f.join(', '))}</b> kann Kochfeld nicht prüfen. Trag stattdessen die Lebensmittel ein, die du meidest.` : l.length ? 'Gerichte damit werden aussortiert. Prüfe trotzdem immer die Packung.' : ''; };
+    $('#f_inh').innerHTML = f.length ? `<b>${esc(f.join(', '))}</b> kann Tellerpaar nicht prüfen. Trag stattdessen die Lebensmittel ein, die du meidest.` : l.length ? 'Gerichte damit werden aussortiert. Prüfe trotzdem immer die Packung.' : ''; };
   $('#f_int').oninput = zeig; zeig();
   ACT.aller = d => { const l = list($('#f_int').value), i = l.findIndex(x => low(x) === low(d.n)); i < 0 ? l.push(d.n) : l.splice(i, 1); $('#f_int').value = l.join(', '); zeig(); };
   $('#pf').onsubmit = async e => {
-    e.preventDefault(); if (fremd().length && !confirm(`${fremd().join(', ')}: Das kann Kochfeld nicht prüfen, solche Gerichte werden weiter vorgeschlagen. Trotzdem speichern?`)) return; const btn = e.submitter; if (btn) btn.disabled = true;
+    e.preventDefault(); if (fremd().length && !confirm(`${fremd().join(', ')}: Das kann Tellerpaar nicht prüfen, solche Gerichte werden weiter vorgeschlagen. Trotzdem speichern?`)) return; const btn = e.submitter; if (btn) btn.disabled = true;
     const sat = +$('#f_sat').value, row = { name: $('#f_name').value.trim(), sex: $('#f_sex').value, birth_year: +$('#f_by').value, height_cm: +$('#f_h').value, weight_kg: +$('#f_w').value, activity: +$('#f_act').value, goal: $('#f_goal').value, style: $('#f_style').value, protein_per_kg: +$('#f_pk').value, meal_share: +$('#f_ms').value, satiety: p && near(p.satiety, [0.85, 1, 1.15, 1.3]) === sat ? p.satiety : sat, intolerances: list($('#f_int').value), dislikes: list($('#f_dis').value), likes: list($('#f_lik').value), notes: $('#f_nt').value.trim() };
     try { if ($('#f_ok')) await agree('gesundheit'); if (p) await upd('profiles', p.id, row); else { const [r] = await add('profiles', { ...row, user_id: first ? S.me.id : null }); F.who.add(r.id); ls.set('who', [...F.who]); } await load('profiles'); close(); render(); if (first && D.staples.length < 10) ACT.starter(); } catch (x) { fail(x); if (btn) btn.disabled = false; }
   };
@@ -769,11 +769,11 @@ ACT.week = () => {
   fill({}); draw();
 };
 
-// ---------- Kochfeld Plus ----------
+// ---------- Tellerpaar Plus ----------
 const PLUS = `<ul class="usp"><li><span><b>Die Woche steht in einem Tipp</b>Bis zu 7 Tage geplant, Auftauen inklusive</span></li><li><span><b>Neue Ideen für euren Vorrat</b>Gerichte von der KI, bis zu 10 Anfragen am Tag</span></li><li><span><b>Omas Rezept als Foto rein</b>Auch per Link oder Text, Mengen passen sich an</span></li><li><span><b>Einer zahlt, alle nutzen es</b>Gilt für jeden in eurer Küche</span></li></ul>`;
 const EULA = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 async function plusSheet(why) {
-  const head = `<h2>Nie wieder überlegen, was es gibt</h2><p class="muted">Kochfeld Plus</p>${why ? `<p>${why === 'ki' ? 'Die KI gehört zu Kochfeld Plus.' : 'Gratis ist ein geplantes Gericht gleichzeitig. Mit Plus sind es beliebig viele.'} Kochbuch, Vorrat und Kochmodus bleiben gratis.</p>` : ''}${PLUS}`;
+  const head = `<h2>Nie wieder überlegen, was es gibt</h2><p class="muted">Tellerpaar Plus</p>${why ? `<p>${why === 'ki' ? 'Die KI gehört zu Tellerpaar Plus.' : 'Gratis ist ein geplantes Gericht gleichzeitig. Mit Plus sind es beliebig viele.'} Kochbuch, Vorrat und Kochmodus bleiben gratis.</p>` : ''}${PLUS}`;
   if (!canBuy()) return sheet(`${head}<p class="note">Plus gibt es bald in der iPhone-App. Danach gilt es auch hier im Browser.</p><button class="btn" data-act="close">Alles klar</button>`);
   sheet(`${head}<p class="center"><span class="spin"></span></p>`);
   let o; try { o = await offers(); } catch (e) { return sheet(`${head}<div class="note err">${esc(message(e))}</div><button class="btn" data-act="plus">Nochmal versuchen</button>`); }
@@ -786,12 +786,12 @@ async function plusSheet(why) {
   <p class="muted small">Das Abo verlängert sich automatisch, bis du es mindestens 24 Stunden vor Ablauf in deinen Apple-Einstellungen kündigst. Bezahlt wird über deinen Apple-Account.</p>
   <button class="link" data-act="restore">Käufe wiederherstellen</button><p class="small center"><a href="${EULA}" target="_blank" rel="noopener">Nutzungsbedingungen</a> · <a href="${WEB}/datenschutz" target="_blank" rel="noopener">Datenschutz</a></p>`);
   const label1 = () => { const x = o[pick], preis = `${x.product.priceString} im ${pick === 'jahr' ? 'Jahr' : 'Monat'}`; $('.sheet-in [data-act=buy]').textContent = x.gratis ? `${x.gratis} Tage gratis testen` : `Plus für ${preis}`; $('#plusTxt').textContent = `${x.gratis ? `Danach ${preis}. ` : ''}Jederzeit kündbar in deinen Apple-Einstellungen.`; }; label1(); seen();
-  const thanks = () => { close(); render(); toast('Willkommen bei Kochfeld Plus'); };
+  const thanks = () => { close(); render(); toast('Willkommen bei Tellerpaar Plus'); };
   Object.assign(ACT, { offer: d => { pick = d.p; document.querySelectorAll('.offer').forEach(x => { const y = x.dataset.p === pick; x.classList.toggle('on', y); x.setAttribute('aria-checked', y); }); label1(); }, buy: async () => { const r = await buy(o[pick]); if (r === 'wartet') { close(); toast('Kauf hat geklappt. Die Freischaltung dauert noch einen Moment.', 6000); } else if (r) thanks(); }, restore: async () => { if (await restore()) thanks(); else toast('Kein aktives Abo gefunden'); } });
 }
 ACT.plus = () => plusSheet();
 ACT.plusNote = () => { ls.set('plusNote', 1); stale = true; return plusSheet(); };
-const plusHtml = () => !A.on || S.H.plan === 'betreiber' ? '' : `<h2>Kochfeld Plus</h2><div class="card">${A.plus ? `<p>Eure Küche hat Plus.${A.own && new Date(A.own) > new Date() ? ` Aktuell bis ${date(A.own)}.` : ''}</p>${A.own ? '<p class="small"><a href="https://apps.apple.com/account/subscriptions" target="_blank" rel="noopener">Abo verwalten oder kündigen</a></p>' : ''}` : `${PLUS}<button class="btn" data-act="plus">Plus ansehen</button>`}</div>`;
+const plusHtml = () => !A.on || S.H.plan === 'betreiber' ? '' : `<h2>Tellerpaar Plus</h2><div class="card">${A.plus ? `<p>Eure Küche hat Plus.${A.own && new Date(A.own) > new Date() ? ` Aktuell bis ${date(A.own)}.` : ''}</p>${A.own ? '<p class="small"><a href="https://apps.apple.com/account/subscriptions" target="_blank" rel="noopener">Abo verwalten oder kündigen</a></p>' : ''}` : `${PLUS}<button class="btn" data-act="plus">Plus ansehen</button>`}</div>`;
 ACT.planOpen = d => {
   const p = D.plans.find(x => x.id === d.id); if (!p) return;
   sheet(`<h2>${esc(p.recipe.title)}</h2><p class="muted">${dayTxt(p.eat_at)}, ${esc(p.meal)}</p>${p.thaw.length ? `<h3>Auftauen</h3>${p.thaw.map((t, i) => `<div class="card tight"><p>${t.done ? `<b>${esc(t.name)}</b> ist draußen` : thawTip(t, p.eat_at)}</p>${t.done ? '' : `<button class="btn small sec" data-act="thawDone" data-i="${i}">Liegt draußen</button>`}</div>`).join('')}` : ''}
@@ -806,12 +806,12 @@ ACT.planOpen = d => {
 // ---------- Freunde und Teilen ----------
 function drawFriends() {
   const el = $('#fr'); if (!el) return;
-  if (guest()) { el.innerHTML = '<p class="small">Du nutzt Kochfeld ohne Konto. Wähle Nutzername und Passwort, dann kannst du Freunde hinzufügen und dich auf anderen Geräten anmelden. Alle Daten bleiben.</p><button class="btn" data-act="secure">Konto sichern</button>'; return; }
+  if (guest()) { el.innerHTML = '<p class="small">Du nutzt Tellerpaar ohne Konto. Wähle Nutzername und Passwort, dann kannst du Freunde hinzufügen und dich auf anderen Geräten anmelden. Alle Daten bleiben.</p><button class="btn" data-act="secure">Konto sichern</button>'; return; }
   if (!P.name) { el.innerHTML = '<p class="small">Wähle einen Nutzernamen, dann können dich Freunde finden. Deine Anmeldung bleibt gleich.</p><div class="row"><input id="un" autocapitalize="none" maxlength="20" placeholder="z. B. max.kocht" aria-label="Nutzername"><button class="btn small" data-act="unOk">OK</button></div>'; return; }
   const ok = P.friends.filter(f => f.accepted), inc = P.friends.filter(f => !f.accepted && f.incoming), out = P.friends.filter(f => !f.accepted && !f.incoming);
   const row = (f, b) => `<div class="item"><span>@${esc(f.username)}</span>${b}<button class="link small" data-act="flag" data-n="${esc(f.username)}">Melden</button><button class="x" data-act="frRm" data-id="${f.id}" data-n="${esc(f.username)}" aria-label="${esc(f.username)} entfernen">✕</button></div>`;
   el.innerHTML = `<p class="small">Du bist <b>@${esc(P.name)}</b>. Freunde sehen nur deinen Nutzernamen und die Rezepte, die du ihnen schickst.</p>${inc.map(f => row(f, `<button class="btn small" data-act="frOk" data-id="${f.id}">Annehmen</button>`)).join('')}${ok.map(f => row(f, '')).join('')}${out.map(f => row(f, '<span class="muted small">angefragt</span>')).join('')}
-  <div class="row"><input id="fn" autocapitalize="none" autocorrect="off" placeholder="Nutzername" aria-label="Nutzername des Freundes"><button class="btn small" data-act="frAdd">Hinzufügen</button></div>${P.inbox.length ? `<button class="btn sec" data-act="inbox">${P.inbox.length} Rezept${P.inbox.length > 1 ? 'e' : ''} für dich</button>` : ''}<button class="link" data-act="frInv">Freund zu Kochfeld einladen</button>`;
+  <div class="row"><input id="fn" autocapitalize="none" autocorrect="off" placeholder="Nutzername" aria-label="Nutzername des Freundes"><button class="btn small" data-act="frAdd">Hinzufügen</button></div>${P.inbox.length ? `<button class="btn sec" data-act="inbox">${P.inbox.length} Rezept${P.inbox.length > 1 ? 'e' : ''} für dich</button>` : ''}<button class="link" data-act="frInv">Freund zu Tellerpaar einladen</button>`;
 }
 const social = async p => { const r = await p; await loadSocial(); drawFriends(); return r; };
 // Fremde Daten nie ungeprüft übernehmen
@@ -837,13 +837,13 @@ Object.assign(ACT, {
     sheet(`<h2>Konto sichern</h2><p class="muted small">Alle Daten bleiben erhalten.</p><label for="su">Nutzername</label><input id="su" autocapitalize="none" autocomplete="username" maxlength="20"><label for="sp">Passwort</label><input id="sp" type="password" autocomplete="new-password" placeholder="mindestens 8 Zeichen"><button class="btn" data-act="secureGo">Sichern</button>`);
     ACT.secureGo = async () => { await q(sb.rpc('secure_guest', { uname: $('#su').value, newpw: $('#sp').value })); await sb.auth.refreshSession(); await loadSocial(); await ACT.code(); };
   },
-  frInv: async () => { if (!await shareText(`Ich koche mit Kochfeld: ${WEB} Leg dir ein Konto an und füge mich hinzu: ${P.name}`)) toast('Kopiert'); },
+  frInv: async () => { if (!await shareText(`Ich koche mit Tellerpaar: ${WEB} Leg dir ein Konto an und füge mich hinzu: ${P.name}`)) toast('Kopiert'); },
   send: () => {
     const r = R.r, fr = P.friends.filter(f => f.accepted);
-    const link = r.src === 'buch' ? '<p class="muted">Der Link öffnet sich bei jedem, auch ohne Kochfeld.</p><button class="btn" data-act="sendUrl">Link verschicken</button>' : '';
+    const link = r.src === 'buch' ? '<p class="muted">Der Link öffnet sich bei jedem, auch ohne Tellerpaar.</p><button class="btn" data-act="sendUrl">Link verschicken</button>' : '';
     ACT.sendUrl = async () => { if (!await shareText(`${r.title}: ${WEB}/rezepte/${r.key}`)) toast('Link kopiert'); };
-    if (!fr.length) return sheet(`<h2>${esc(r.title)} teilen</h2>${link || '<p>Eigene Rezepte kannst du an Freunde in Kochfeld schicken. Du hast noch keine hinzugefügt.</p>'}<button class="btn sec" data-act="go" data-go="profil">Freunde hinzufügen</button>`);
-    sheet(`<h2>${esc(r.title)} teilen</h2>${link}<h3>In Kochfeld schicken</h3><label for="sn">Nachricht (optional)</label><input id="sn" maxlength="200" placeholder="z. B. Musst du probieren!">${fr.map(f => `<button class="btn sec" data-act="sendTo" data-id="${f.id}">@${esc(f.username)}</button>`).join('')}<p class="muted small">Mengen und Eiweiß passen sich beim Empfänger an.</p>`);
+    if (!fr.length) return sheet(`<h2>${esc(r.title)} teilen</h2>${link || '<p>Eigene Rezepte kannst du an Freunde in Tellerpaar schicken. Du hast noch keine hinzugefügt.</p>'}<button class="btn sec" data-act="go" data-go="profil">Freunde hinzufügen</button>`);
+    sheet(`<h2>${esc(r.title)} teilen</h2>${link}<h3>In Tellerpaar schicken</h3><label for="sn">Nachricht (optional)</label><input id="sn" maxlength="200" placeholder="z. B. Musst du probieren!">${fr.map(f => `<button class="btn sec" data-act="sendTo" data-id="${f.id}">@${esc(f.username)}</button>`).join('')}<p class="muted small">Mengen und Eiweiß passen sich beim Empfänger an.</p>`);
     ACT.sendTo = async d => { await q(sb.rpc('share_recipe', { fid: d.id, rec: toDb(r), msg: $('#sn').value.trim() })); close(); toast('Verschickt'); };
   },
   inbox: () => {

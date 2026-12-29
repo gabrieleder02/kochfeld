@@ -1,4 +1,4 @@
-# Kochfeld im Überblick
+# Tellerpaar im Überblick
 
 **In einem Satz:** Du sagst, was da ist, und bekommst ein passendes Gericht mit der richtigen Portion für jeden am Tisch.
 
@@ -16,13 +16,19 @@
 - Auf Wunsch KI: neue Ideen, Rezepte anpassen, Rezept aus Foto, Link oder Text einlesen
 
 ## Was es besonders macht
-Ein Topf, zwei Ziele, aus dem eigenen Vorrat. Rezepte-Apps liefern Rezepte, Kalorien-Apps zählen hinterher. Kochfeld rechnet vor dem Kochen aus, wer wie viel bekommt.
+Ein Topf, zwei Ziele, aus dem eigenen Vorrat. Rezepte-Apps liefern Rezepte, Kalorien-Apps zählen hinterher. Tellerpaar rechnet vor dem Kochen aus, wer wie viel bekommt.
 
 ## Technik
 - Web-App ohne Framework, iPhone-App mit Capacitor aus demselben Code
 - Daten bei Supabase, jede Küche sieht nur ihre eigenen. Auslieferung über Cloudflare
 - Vorschläge rechnet das Handy selbst. Das kostet nichts, KI läuft nur auf Knopfdruck und mit Kostendeckel
-- 21 Logik-Tests und Klick-Tests durch die ganze App
+- 21 Logik-Tests, Klick-Tests durch die ganze App und Angriffstests mit Schadcode in jedem Textfeld
+
+## Sicherheit und Datenschutz
+- Jede Küche ist in der Datenbank abgeschottet, Schlüssel liegen nur auf dem Server
+- Körperdaten und KI jeweils nur mit eigener Zustimmung, einzeln widerrufbar
+- Daten herunterladen, Küche verlassen und Konto löschen gehen direkt in der App
+- Nutzungsbedingungen, Datenschutz, Impressum, Lizenzliste und interne Pflichtunterlagen liegen vor (`DATENSCHUTZ-INTERN.md`), noch ohne anwaltliche Prüfung
 
 ## Wissenschaft
 - Kalorienbedarf: Formel nach Mifflin-St Jeor (1990)

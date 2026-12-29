@@ -2,9 +2,9 @@ Stand: Dezember 2026
 
 ## Worum es geht
 
-Kochfeld schlägt dir Gerichte aus deinem Vorrat vor und schätzt Portionen und Nährwerte. Anbieter ist der im [Impressum](/impressum#kontakt) genannte Betreiber. Mit der Nutzung gelten diese Bedingungen.
+Tellerpaar schlägt dir Gerichte aus deinem Vorrat vor und schätzt Portionen und Nährwerte. Anbieter ist der im [Impressum](/impressum#kontakt) genannte Betreiber. Mit der Nutzung gelten diese Bedingungen.
 
-## Wer Kochfeld nutzen darf
+## Wer Tellerpaar nutzen darf
 
 Du musst mindestens 16 Jahre alt sein. Trägst du andere Personen ein, brauchst du deren Einverständnis, bei Kindern das der Sorgeberechtigten.
 
@@ -34,7 +34,7 @@ Beleidigungen, Hass, rechtswidrige oder jugendgefährdende Inhalte, Spam, automa
 
 ## Kosten
 
-Kochfeld ist derzeit kostenlos.
+Tellerpaar ist derzeit kostenlos.
 
 ## Haftung
 

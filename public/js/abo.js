@@ -1,4 +1,4 @@
-// Kochfeld Plus. Kauf läuft über Apple (RevenueCat), ob Plus gilt, entscheidet allein der Server.
+// Tellerpaar Plus. Kauf läuft über Apple (RevenueCat), ob Plus gilt, entscheidet allein der Server.
 import { NATIVE } from './native.js';
 import { sb, S, q } from './store.js';
 import { RC_KEY } from './config.js';

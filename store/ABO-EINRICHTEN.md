@@ -1,8 +1,8 @@
-# Kochfeld Plus scharf schalten
+# Tellerpaar Plus scharf schalten
 Die Technik ist fertig und ausgeschaltet. Bis dahin ist alles für alle wie bisher gratis.
 
 1. App Store Connect: Vertrag für kostenpflichtige Apps, Steuer und Bankdaten ausfüllen, Small Business Program beantragen (15 % statt 30 %).
-2. App `de.kochfeld.app` anlegen, Abo-Gruppe „Kochfeld Plus“ mit zwei Abos:
+2. App `de.tellerpaar.app` anlegen, Abo-Gruppe „Tellerpaar Plus“ mit zwei Abos:
    - `plus_jahr`: 1 Jahr, 29,99 €, Einführungsangebot 7 Tage gratis (die App zeigt die Probezeit von selbst an, wenn Apple sie dem Konto gibt)
    - `plus_monat`: 1 Monat, 3,99 €
 3. RevenueCat: Konto, iOS-App verbinden, Berechtigung mit der Kennung `plus`, beide Abos zuordnen, Standard-Angebot mit den Paketen „Annual“ und „Monthly“.

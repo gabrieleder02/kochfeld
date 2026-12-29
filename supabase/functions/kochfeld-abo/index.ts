@@ -1,4 +1,4 @@
-// Kochfeld Plus: holt den Abo-Status direkt bei RevenueCat und speichert ihn.
+// Tellerpaar Plus: holt den Abo-Status direkt bei RevenueCat und speichert ihn.
 // Aufruf durch die App (angemeldeter Nutzer, nur für sich selbst) oder durch RevenueCat (Webhook mit Geheimwort).
 // Der Inhalt des Aufrufs wird nie geglaubt, er sagt nur, wessen Status neu geholt werden soll.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "POST" }, 405);
   try {
-    if (!KEY) return json({ error: "Kochfeld Plus ist noch nicht eingerichtet." }, 503);
+    if (!KEY) return json({ error: "Tellerpaar Plus ist noch nicht eingerichtet." }, 503);
     const auth = req.headers.get("Authorization") ?? "";
     if (HOOK.length >= 20 && await same(auth, `Bearer ${HOOK}`)) {
       const ev = (await req.json()).event ?? {};

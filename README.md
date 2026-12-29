@@ -1,4 +1,4 @@
-# Kochfeld – Kochen mit dem, was da ist
+# Tellerpaar – Kochen mit dem, was da ist
 
 Web-App (PWA) für einen gemeinsamen Haushalt: schlägt sofort echte Gerichte vor, die zu Vorrat, Lust, Zeit und jeder Person passen. Reines HTML/JS, ein kleiner Schritt bündelt die Dateien.
 

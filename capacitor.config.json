@@ -1,6 +1,6 @@
 {
-  "appId": "de.kochfeld.app",
-  "appName": "Kochfeld",
+  "appId": "de.tellerpaar.app",
+  "appName": "Tellerpaar",
   "webDir": "public",
   "backgroundColor": "#eef2ec",
   "ios": {

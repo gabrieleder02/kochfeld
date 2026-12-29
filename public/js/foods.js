@@ -91,7 +91,7 @@ export function allergens(text) {
   const g = [...new Set(ART.filter(([re]) => re.test(t)).flatMap(([, x]) => x))];
   artMemo.set(key, g); return g;
 }
-// Versteht Kochfeld diese Angabe überhaupt? Sonst muss die App es sagen, statt still nichts zu tun.
+// Versteht Tellerpaar diese Angabe überhaupt? Sonst muss die App es sagen, statt still nichts zu tun.
 export const knows = term => !!TERMS[clean(term)] || allergens(term).length > 0 || !!canon(term);
 // streng = Allergie oder Unverträglichkeit: ganze Gruppe sperren, auch was oft nur versteckt enthalten ist
 export function blocks(term, name, streng = false) {

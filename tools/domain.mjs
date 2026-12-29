@@ -1,4 +1,4 @@
-// Stellt Kochfeld auf eine eigene Domain um: node tools/domain.mjs kochfeld-beispiel.de && npm run build
+// Stellt Tellerpaar auf eine eigene Domain um: node tools/domain.mjs kochfeld-beispiel.de && npm run build
 // Die Domain muss vorher im selben Cloudflare-Konto liegen, dann verbindet der nächste Push sie von selbst.
 // Unberührt bleibt die interne Anmelde-Endung in app.js und schema.sql: Daran hängen alle bestehenden Konten.
 import { readFileSync, writeFileSync } from 'node:fs';

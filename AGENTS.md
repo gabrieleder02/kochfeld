@@ -1,4 +1,4 @@
-# Kochfeld – Regeln für KI-Agenten
+# Tellerpaar – Regeln für KI-Agenten
 
 Koch-App (PWA): reines HTML/JS, Supabase, Capacitor für iOS. Aufbau: `README.md`. Aussehen: `DESIGN.md`, vor jeder Änderung an der Oberfläche lesen.
 
@@ -14,7 +14,7 @@ Koch-App (PWA): reines HTML/JS, Supabase, Capacitor für iOS. Aufbau: `README.md
 - Einrichten: `npm ci`
 - Bauen: `npm run build` (nach jeder Änderung in `public/js` oder `tools/`, Ergebnis mit committen)
 - Test: `npm test`, Oberfläche: `npm run test:ui`
-- Umbenennen: `node tools/name.mjs Neuername`, Domain: `node tools/domain.mjs neue-domain.de`, App-Clips für Videos: `node tools/clips.cjs`
+- Umbenennen: `node tools/name.mjs Neuername`, Domain: `node tools/domain.mjs neue-domain.de`, Abo vorbereiten: `node tools/abo.mjs appl_…`, App-Clips für Videos: `node tools/clips.cjs`
 - Lokal starten: `npx wrangler dev`
 - Kein Linter vorhanden. GitHub prüft Build, Tests und ob `public/` aktuell gebaut ist.
 

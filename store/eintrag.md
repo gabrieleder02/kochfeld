@@ -2,28 +2,28 @@
 Start **kostenlos, ohne Käufe**. Bilder: `store/bilder/1.png` bis `5.png` (iPhone 6,9 Zoll).
 
 ## App anlegen
-- Plattform iOS, Sprache Deutsch, Bundle-ID `de.kochfeld.app`, SKU `kochfeld`
+- Plattform iOS, Sprache Deutsch, Bundle-ID `de.tellerpaar.app`, SKU `kochfeld`
 - Preis 0 €, Länder: Deutschland, Österreich, Schweiz (die App ist nur auf Deutsch)
 - Kategorie: Essen und Trinken, zweite: Gesundheit und Fitness
 
-**Name:** Kochfeld: Was koche ich heute
+**Name:** Tellerpaar: Was koche ich?
 
 **Untertitel:** Rezepte aus deinem Vorrat
 
-**Werbetext:** Kühlschrank voll, keine Idee? Tippe an, was da ist, und Kochfeld zeigt dir passende Gerichte. Gratis und ohne Konto.
+**Werbetext:** Kühlschrank voll, keine Idee? Tippe an, was da ist, und Tellerpaar zeigt dir passende Gerichte. Gratis und ohne Konto.
 
 **Schlüsselwörter:** reste,kühlschrank,zutaten,kochen,essensplan,mealprep,eiweiß,kalorien,abendessen,paare,gesund
 
 **Beschreibung**
 
-Was koche ich heute? Kochfeld kennt deinen Vorrat und sagt es dir.
+Was koche ich heute? Tellerpaar kennt deinen Vorrat und sagt es dir.
 
 - Gerichte aus dem, was da ist. Was weg muss, kommt zuerst dran
 - 286 Gerichte im Kochbuch
 - Portionen für jede Person: Einer will Muskeln aufbauen, der andere abnehmen, beide essen dasselbe
 - Lernt mit, wie satt ihr wirklich werdet
 - Zeit, Lust und Ziel einstellen, fertig
-- Morgen kochen? Kochfeld erinnert ans Auftauen
+- Morgen kochen? Tellerpaar erinnert ans Auftauen
 - Kochmodus mit Mengen und Timern
 - Rezepte mit Freunden tauschen
 - Auf Wunsch neue Ideen von der KI (Claude von Anthropic), nur nach deiner Zustimmung und in begrenzter Zahl
@@ -62,7 +62,7 @@ Erfasst du Daten? **Ja.** Für jede Zeile gilt: Zweck „App-Funktionalität“,
 > The app is free. There are no in-app purchases or ads.
 > AI: before the first AI request the app shows which data is sent to Anthropic (Claude) and asks for permission. Without consent the full cookbook still works. AI requests are limited per day.
 > User content: users can only send recipes to confirmed friends. There are a word filter, reporting and blocking. We review reports within 24 hours.
-> Health: nutrition values are estimates. Sources are listed in the app under Profile > "So rechnet Kochfeld". No weight loss target is applied to minors or underweight people.
+> Health: nutrition values are estimates. Sources are listed in the app under Profile > "So rechnet Tellerpaar". No weight loss target is applied to minors or underweight people.
 > Account deletion: Profile > "Konto löschen".
 > Camera and photos are used only to import a recipe.
 
