@@ -708,12 +708,12 @@ begin
   insert into ki_anschluss(h) values (left(p, 64)) on conflict (day, h) do update set n = ki_anschluss.n + 1 returning n into x;
   return x <= 20;
 end $$;
+-- Nur der Server ruft das auf und prüft vorher die Mitgliedschaft, sonst könnte jemand das Kontingent aller leeren.
 -- Kosten vorab reservieren (0,02 $), die Funktion bucht danach den echten Betrag. Gleichzeitige Anfragen warten kurz aufeinander.
 create or replace function bump_ai_usage(hid uuid, max_per_day int) returns int
 language plpgsql security definer set search_path = public as $$
 declare n int; own boolean; abo boolean; mon date := date_trunc('month', current_date);
 begin
-  if is_member(hid) is not true then raise exception 'kein Mitglied'; end if;
   perform pg_advisory_xact_lock(4711);
   select plan = 'betreiber' into own from households where id = hid;
   select abo_on into abo from app_settings;
@@ -777,7 +777,8 @@ begin
   delete from kontakt where created_at < now() - interval '6 months';
 end $$;
 revoke execute on function ki_schranke(text), kontakt_senden(text, text), ist_betreiber(), betreiber_post(), betreiber_erledigt(uuid), shares_sperre(), sichern() from public, anon, authenticated;
-grant execute on function ki_schranke(text) to service_role;
+revoke execute on function bump_ai_usage(uuid, int) from public, anon, authenticated;
+grant execute on function ki_schranke(text), bump_ai_usage(uuid, int) to service_role;
 grant execute on function kontakt_senden(text, text) to anon, authenticated;
 grant execute on function betreiber_post(), betreiber_erledigt(uuid) to authenticated;
 select cron.schedule('sichern', '41 2 * * *', 'select public.sichern()');

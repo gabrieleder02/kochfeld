@@ -150,6 +150,7 @@ Deno.serve(async (req) => {
     if (!ok?.length) return json({ error: "Bitte stimme zuerst der KI-Nutzung zu." }, 403);
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, SECRET_KEY);
     const { data: hh } = await sb.from("households").select("ai_model, plan").eq("id", body.household_id).single();
+    if (!hh) return json({ error: "Diese Küche gibt es nicht." }, 403); // Zeilenschutz: Fremde sehen sie nicht
     // Schutz vor Störern mit vielen Gastkonten: Grenze je Anschluss, gespeichert als täglich wechselnder Prüfwert
     const ip = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",").pop()?.trim();
     if (ip && hh?.plan !== "betreiber") {
@@ -157,7 +158,7 @@ Deno.serve(async (req) => {
       const { data: frei } = await admin.rpc("ki_schranke", { p: [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("") });
       if (frei === false) return json({ error: "Von diesem Anschluss kamen heute schon sehr viele KI-Anfragen. Morgen geht es weiter." }, 429);
     }
-    const { error } = await sb.rpc("bump_ai_usage", { hid: body.household_id, max_per_day: MAX_PER_DAY });
+    const { error } = await admin.rpc("bump_ai_usage", { hid: body.household_id, max_per_day: MAX_PER_DAY });
     if (error) return json({ error: error.message }, 429);
     const model = hh?.plan === "betreiber" && MODELS[hh.ai_model] ? hh!.ai_model : "claude-haiku-5-5";
 

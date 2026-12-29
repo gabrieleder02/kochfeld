@@ -19,5 +19,5 @@ Umgesetzt von Claude im direkten Auftrag des Besitzers.
 - [x] Andere Erwachsene ohne Konto: nur Name, Portion, Vorlieben. Einladungslink `/#kueche=CODE`
 - [x] Eigene Rezepte ohne KI eintippen. Eingelesene Rezepte bleiben in der eigenen Küche
 - [x] Kontaktformular im Impressum, Post an den Betreiber in der App, Sperre nach 3 Meldungen
-- [x] Datenbank v12: Tagessicherung, KI-Grenze je Anschluss, Kosten vorab reserviert
+- [x] Datenbank v12: Tagessicherung, KI-Grenze je Anschluss, Kosten vorab reserviert, Kostenzähler nur noch vom Server aufrufbar
 - [x] Startseite zeigt zuerst den Webstreifen: ein Topf, zwei Ziele
