@@ -193,7 +193,7 @@ function results() {
 }
 const activePrep = () => Object.fromEntries(people().map(p => [p.id, F.prep[p.id] || 0]));
 function kochenView() {
-  const pend = pending(), me = mine();
+  const pend = pending();
   $('#main').innerHTML = `<div class="kh"><h1>Was gibt’s heute?</h1>${D.profiles.length > 1 ? `<div class="esser" role="group" aria-label="Wer isst mit?">${D.profiles.map(p => `<button data-act="who" data-id="${p.id}" aria-pressed="${F.who.has(p.id)}" style="--c:${faden(p.id)}"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.5 3.5L13 4.5"/></svg></i>${esc(p.name)}</button>`).join('')}</div>` : ''}</div>
   <div id="notes">${fehltHtml(people())}${P.consents && ST.offen && Object.keys(nurHier()).length ? '<button class="note" data-act="hochSheet"><b>Deine Angaben liegen nur auf diesem Handy.</b> Auf allen Geräten nutzen?</button>' : ''}${D.profiles.some(p => F.who.has(p.id) && zielRuht(p)) ? '<button class="note" data-act="ziel2">Das zweite Ziel ruht, ihr bekommt normale Portionen. <b>Mit Plus rechnet Tellerpaar beide Ziele.</b></button>' : ''}${probeHtml()}${ls.get('cook') ? `<button class="note" data-act="resume"><b>${esc(ls.get('cook').r.title)}</b>: weiterkochen</button>` : ''}
   ${pend.length ? `<button class="note" data-act="pend">Wie war <b>${esc(pend[0].c.title)}</b>?${pend.length > 1 ? ` (+${pend.length - 1})` : ''}</button>` : ''}

@@ -1,6 +1,10 @@
 {
-  // Cloudflare: reine Dateien aus public/, kein Server-Code. Jeder Push auf main geht automatisch online.
+  // Cloudflare: Dateien aus public/, dazu der kleine Wecker in src/worker.js. Jeder Push auf main geht automatisch online.
   "name": "kochfeld",
+  "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./public", "not_found_handling": "404-page" }
+  "workers_dev": true,
+  "assets": { "directory": "./public", "binding": "ASSETS", "not_found_handling": "404-page" },
+  "triggers": { "crons": ["17 5 * * *"] },
+  "observability": { "enabled": false }
 }

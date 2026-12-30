@@ -1,17 +1,35 @@
-# Prüft bei jedem Push Logik und Kochbuch und ob die ausgelieferte Datei aktuell ist
+# Prüft jeden Push auf jedem Zweig: Bau, Regeln, Allergien, Datenbank, Server-Funktionen und die ganze Oberfläche
 name: Tests
 on:
   push:
-    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  test:
+  bau:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: npm ci && npm run build && npm test
+      - run: npm ci && npm run build && npm run lint && npm test && npm run test:funktion
       - run: git diff --exit-code -- public
+      - run: npm audit --audit-level=high
+  datenbank:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm run test:db
+  oberflaeche:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && npm i --no-save playwright && npx playwright install --with-deps chromium
+      - run: npm run test:ui

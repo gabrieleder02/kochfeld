@@ -1,6 +1,6 @@
 // Nachgebaute Datenbank für die Oberflächentests
 (() => {
-const uid='u1', sz=JSON.parse(localStorage.__seed||'null');
+const uid='u1';
 const db=JSON.parse(localStorage.__db||'null')||{household_members:[{household_id:'h1',user_id:uid}],households:[{id:'h1',name:'Testküche',created_at:localStorage.__alt?'2026-01-01T00:00:00Z':new Date().toISOString(),invite_code:'ABC123',equipment:['Herd','Backofen','Airfryer','Mixer'],ai_model:'claude-haiku-5-5'}],consents:[],ai_usage:[{household_id:'h1',day:'2026-12-18',count:3,recipes:7,cost_usd:0.0042}],profiles:[],staples:[],pantry:[],recipes:[],cooked:[],feedback:[],plans:[]};
 let n=Date.now(); const id=()=>'id'+(++n), save=()=>localStorage.__db=JSON.stringify(db); window.__db=db;
 const COL={recipes:'id household_id title source is_favorite time_min ingredients steps tags base_kcal created_by last_cooked_at created_at emoji catalog_key keep_days quelle',feedback:'id household_id cooked_id recipe_id profile_id rating satiety reasons ingredients again note created_at kind',cooked:'id household_id recipe_id title profile_ids portions tags cooked_at created_at',pantry:'id household_id name amount must_go expires created_at frozen',staples:'id household_id name level created_at frozen'};
