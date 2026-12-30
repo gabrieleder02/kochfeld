@@ -68,3 +68,10 @@ if (vf) {
     } catch (x) { o.textContent = `${x.message.includes('fetch') ? 'Keine Verbindung.' : x.message} Du kannst auch eine E-Mail an die Adresse im Impressum schicken.`; b.disabled = false; }
   };
 }
+
+// Preisseite: Der Hinweis verschwindet von selbst, sobald der Verkauf wirklich offen ist
+const bald = $('#bald');
+if (bald) import('./config.js').then(async ({ SUPABASE_URL, SUPABASE_ANON_KEY }) => {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/stand`, { method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body: '{}' }), d = r.ok && await r.json(), s = Array.isArray(d) ? d[0] : d;
+  if (s && s.offen && s.kauf) bald.remove();
+}).catch(() => {});
