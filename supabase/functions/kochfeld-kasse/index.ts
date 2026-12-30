@@ -64,7 +64,8 @@ async function laufende(uid: string, kunden: (string | null | undefined)[]) {
 async function beende(id: string) {
   for (const i of (await stripe("GET", "invoices", { subscription: id, status: "open", limit: 20 })).data) try { await stripe("POST", `invoices/${i.id}/void`); } catch (e) {
     // Gerade eben doch bezahlt? Dann ist das Abo wieder aktiv und der nächste Versuch nimmt den normalen Weg
-    if ((await stripe("GET", `invoices/${i.id}`)).status === "paid") throw new Hinweis("Die offene Zahlung ist gerade doch durchgegangen. Bitte tippe noch einmal darauf.");
+    const st = (await stripe("GET", `invoices/${i.id}`)).status; if (st === "void") continue; // ein zweiter Tipp war schneller
+    if (st === "paid") throw new Hinweis("Die offene Zahlung ist gerade doch durchgegangen. Bitte tippe noch einmal darauf.");
     throw e;
   }
   await stripe("DELETE", `subscriptions/${id}`);

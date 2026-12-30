@@ -24,7 +24,7 @@ export default async ({ lade, ruf, ok }) => {
       if (ST.kaputt500 === 2) { ST.weg = ST.auchweg; return fehl('api_error', 500); } return merk(a);
     }
     if (p.startsWith('subscriptions/')) { const a = ST.abos[p.split('/')[1]]; if (!a) return fehl('resource_missing'); if (m === 'DELETE') a.status = 'canceled'; if (m === 'POST') { if (d.cancel_at_period_end) a.cancel_at_period_end = d.cancel_at_period_end === 'true'; if (d.cancel_at) a.cancel_at = +d.cancel_at; } return antwort(a); }
-    if (/^invoices\/in_/.test(p) && m === 'GET') return antwort({ status: ST.doch ? 'paid' : 'open' });
+    if (/^invoices\/in_/.test(p) && m === 'GET') return antwort({ status: ST.doch === 2 ? 'void' : ST.doch ? 'paid' : 'open' });
     if (p === 'invoices' && u.searchParams.get('status') === 'open') return antwort({ data: (ST.abos[u.searchParams.get('subscription')].offen || []).filter(x => !x.weg) }); if (p.endsWith('/void')) { if (ST.erstweg) return fehl('api_error', 500); Object.values(ST.abos).flatMap(a => a.offen || []).find(x => x.id === p.split('/')[1]).weg = 1; return antwort({}); }
     if (p === 'invoices' && m === 'GET') return antwort({ data: ST.abos[u.searchParams.get('subscription')].rech });
     if (p === 'invoices') return merk({ id: 'in_' + ++ST.n, f: d.footer }); if (p.endsWith('/send')) { ST.mails.push(Object.values(ST.idem).find(x => x.id === p.split('/')[1])?.f); return merk({}); } if (p.endsWith('/finalize')) return merk({});
@@ -87,5 +87,6 @@ export default async ({ lade, ruf, ok }) => {
   neu(); ST.kaputt500 = 2; cs = await fertig(); r = await go({ action: 'bestellen', cs, plan: 'jahr' }, 'a'); ok(r[0] === 200 && /Widerrufsrecht/.test(r[1].text) && ST.mails.length === 1 && plus('uA'), 'Fehlerantwort trotz Abo: Vertrag und Mail kommen', JSON.stringify(r));
   neu(); ST.kaputt500 = 2; ST.auchweg = 1; cs = await fertig(); r = await go({ action: 'bestellen', cs, plan: 'jahr' }, 'a'); ok(r[0] === 422 && /Wir wissen gerade nicht/.test(r[1].error), 'Stand unbekannt: keine falsche Zusage', JSON.stringify(r)); ST.weg = 0;
   neu(); cs = await fertig(); await go({ action: 'bestellen', cs, plan: 'jahr' }, 'a'); const k3 = Object.values(ST.abos)[0]; k3.status = 'past_due'; k3.offen = [{ id: 'in_offen' }]; ST.erstweg = ST.doch = 1; r = await go({ action: 'kuendigen' }, 'a'); ok(r[0] === 422 && /doch durchgegangen/.test(r[1].error) && k3.status === 'past_due', 'Zahlung ging doch durch: nichts Falsches behauptet', JSON.stringify(r));
+  ST.doch = 2; r = await go({ action: 'kuendigen' }, 'a'); ok(r[0] === 200 && k3.status === 'canceled', 'schon storniert (zweiter Tipp): Kündigung geht durch', JSON.stringify(r));
   neu(); DB.app_settings[0].kauf_ok = false; const g = ruf(await lade('kochfeld-kasse', { STRIPE_KEY: '' })); r = await g({ action: 'start', plan: 'jahr' }, 'a'); ok(r[0] === 503, 'ohne Schlüssel: freundlich zu'); r = await g(an); ok(r[0] === 200 && DB.vertrag_antraege.length === 1, 'Kündigungsantrag geht auch ohne Stripe'); r = await g({ action: 'loeschen' }, 'a'); ok(r[0] === 503, 'Löschen ohne Schlüssel: die App macht trotzdem weiter'); globalThis.Date = Echt;
 };

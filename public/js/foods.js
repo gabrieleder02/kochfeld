@@ -103,7 +103,7 @@ export function allergens(text) {
 // Versteht Tellerpaar diese Angabe überhaupt? Sonst muss die App es sagen, statt still nichts zu tun.
 const kennt = t => !!TERMS[clean(t)] || allergens(t).length > 0 || !!canon(t);
 // „Nüsse und Kiwi“ sind zwei Angaben. Jede muss für sich gelten.
-export const teile = t => String(t || '').split(/[,;\n/+&]|\s(?:und|oder|sowie|u\.|and)\s/i).map(x => x.trim().replace(/[\s-]*(allergie|allergiker(in)?|allergisch|unverträglichkeit|intoleranz)$/i, '').replace(/^(?:allergisch |allergie )?(gegen|auf|kein[e]?|ohne)\s+/i, '').replace(/\s*-$/, '')).filter(Boolean);
+export const teile = t => String(t || '').split(/[,;\n/+&]|(?<!\b(?:rote|gelbe|grüne|weiße|schwarze|braune|helle|dunkle|frische)[rns]?)\s(?:und|oder|sowie|u\.|and)\s/i).map(x => x.trim()).map(x => x.replace(/[\s-]*(allergie|allergiker(in)?|allergisch|unverträglichkeit|intoleranz)$/i, '').replace(/^(?:allergisch |allergie )?(gegen|auf|kein[e]?|ohne)\s+/i, '').replace(/\s*-$/, '') || x).filter(Boolean);
 // Vorrat: „Milch und Eier“ sind zwei Sachen, „rote und gelbe Paprika“ oder „1/2 Zwiebel“ nicht
 export const sachen = t => String(t || '').split(/[,;\n]/).map(x => x.trim()).filter(Boolean).flatMap(x => { const l = teile(x); return l.length > 1 && l.every(y => exact(y)) ? l : [x]; });
 export const knows = term => { const l = teile(term); return l.length > 0 && l.every(kennt); };
