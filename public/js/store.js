@@ -1,6 +1,6 @@
 // Daten: Supabase-Zugriff, gemeinsamer Zustand, Live-Abgleich
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
-import { mische } from './logic.js';
+import { mische, geklaert } from './logic.js';
 // Kommt jemand über den Link aus der Mail? Vor dem Anmelden merken, denn danach räumt Supabase die Adresse auf
 export const LINK = { neu: /type=recovery/.test(location.hash), alt: /error_code=/.test(location.hash) };
 export const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -22,16 +22,22 @@ export const nurHier = () => hier.get();
 export const vergiss = id => { const h = hier.get(); if (id) delete h[id]; id && Object.keys(h).length ? hier.set(h) : localStorage.removeItem('kf2.koerper'); };
 export async function saveProfile(id, row) {
   const k = nimm(row), alt = D.profiles.find(p => p.id === id), neuAll = alt && k.intolerances && k.intolerances.join() !== alt.intolerances.join();
-  const rest = hoch() ? { ...row, lokal: false } : { ...Object.fromEntries(Object.entries(row).filter(([x]) => !(x in k))), ...(!id || neuAll ? { lokal: true } : {}) };
+  const rest = hoch() ? { ...row, ...(geklaert(alt, k, S.me?.id) ? { lokal: false } : {}) } : { ...Object.fromEntries(Object.entries(row).filter(([x]) => !(x in k))), ...(!id || neuAll ? { lokal: true } : {}) };
   if (!hoch() && k.intolerances && !k.intolerances.length) rest.intolerances = []; // Löschen geht auch auf dem Server immer
   // Erst wenn der Server die Angaben wirklich genommen hat, verschwindet die Kopie auf diesem Gerät
   const [neu] = !id ? await add('profiles', rest) : Object.keys(rest).length ? await q(sb.from('profiles').update(rest).eq('id', id).select()) : []; id ||= neu.id;
-  const h = hier.get(), offen = alt?.fehlt && !k.intolerances?.length;
+  const h = hier.get(), offen = alt?.fehlt && !geklaert(alt, k, S.me?.id);
   if (hoch() && neu && !neu.lokal) delete h[id]; else if (Object.keys(k).length) h[id] = { ...(alt ? nimm(alt) : {}), ...h[id], ...k, ...(offen ? { fehlt: true } : { fehlt: undefined }) }; hier.set(h);
   return id;
 }
 // Nach der Eröffnung: was bisher nur hier lag, nach ausdrücklicher Zustimmung speichern
-export async function hochladen() { for (const [id, k] of Object.entries(hier.get())) { const p = D.profiles.find(x => x.id === id); if (p) await saveProfile(id, { ...k }); else vergiss(id); } }
+export async function hochladen() {
+  for (const [id, { fehlt, ...k }] of Object.entries(hier.get())) {
+    const p = D.profiles.find(x => x.id === id);
+    // Wer ein eigenes Konto hat, entscheidet selbst. Ungeklärte Allergien bleiben eine Warnung, statt als „keine“ hochzugehen.
+    if (!p || (p.user_id && p.user_id !== S.me.id)) vergiss(id); else if (!fehlt) await saveProfile(id, k);
+  }
+}
 export const P = { name: '', code: true, friends: [], inbox: [], consents: null };
 export async function loadSocial() {
   const [a, f, i, c] = await Promise.all([q(sb.rpc('my_account')), q(sb.rpc('friends_list')), q(sb.rpc('inbox')), q(sb.from('consents').select('kind'))]);

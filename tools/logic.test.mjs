@@ -205,3 +205,7 @@ test('Allergie: „und“, „/“ und „&“ trennen Angaben, jeder Teil zähl
   for (const [t, z] of [['Nüsse und Kiwi', 'Kiwi'], ['Eier und Erdbeeren', 'Erdbeeren'], ['Milch und Karotten', 'Karotten'], ['Zwiebeln und Knoblauch', 'Knoblauch'], ['Nüsse/Äpfel', 'Äpfel'], ['Ei & Senf', 'Senf']]) { assert.ok(F1.risiko(t, z), `${t}: ${z}`); assert.ok(F1.risiko(t, t.split(/ und |\/| & /)[0]), t); }
   assert.ok(F1.knows('Eier und Erdbeeren')); assert.ok(!F1.knows('Milch und Xyzbeere'), 'unbekannter Teil muss gemeldet werden');
 });
+test('Allergie: Bewerten oder leeres Formular löscht nie die Warnung „nicht geprüft“', async () => {
+  const { geklaert } = await import('../public/js/logic.js'), kind = { id: 'x', fehlt: true, intolerances: [] };
+  assert.ok(!geklaert(kind, { satiety: 1.1 })); assert.ok(!geklaert(kind, { intolerances: [] })); assert.ok(geklaert(kind, { intolerances: ['Ei'] })); assert.ok(geklaert({ id: 'y', intolerances: [] }, { intolerances: [] })); assert.ok(geklaert({ ...kind, user_id: 'ich' }, { intolerances: [] }, 'ich')); assert.ok(geklaert(undefined, { intolerances: [] }));
+});

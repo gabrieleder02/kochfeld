@@ -1011,7 +1011,7 @@ create or replace function delete_account() returns void
 language plpgsql security definer set search_path = public as $$
 begin
   if auth.uid() is null then raise exception 'not authenticated'; end if;
-  if exists (select 1 from subscriptions where user_id = auth.uid() and web_abo is not null and not web_ende and web_until > now()) then raise exception 'Bitte zuerst das Abo kündigen, sonst wird weiter abgebucht.'; end if;
+  if exists (select 1 from subscriptions where user_id = auth.uid() and ((web_abo is not null and not web_ende) or (web_abo is null and web_kunde is not null))) then raise exception 'Bitte zuerst das Abo kündigen, sonst wird weiter abgebucht.'; end if;
   delete from households h where exists (select 1 from household_members m where m.household_id = h.id and m.user_id = auth.uid())
     and not exists (select 1 from household_members m where m.household_id = h.id and m.user_id <> auth.uid());
   delete from profiles where user_id = auth.uid();

@@ -52,6 +52,13 @@ async function laufende(uid: string, kunden: (string | null | undefined)[]) {
   for (const k of new Set(kunden.filter(Boolean))) l.push(...(await stripe("GET", "subscriptions", { customer: k, status: "all", limit: 20 })).data);
   return l.filter((s) => s.metadata?.uid === uid && !FERTIG.includes(s.status)).sort((a, b) => b.created - a.created);
 }
+// Sofort beenden. Offene Rechnungen werden storniert, damit Stripe sie nicht doch noch einzieht.
+async function beende(id: string) {
+  await stripe("DELETE", `subscriptions/${id}`);
+  for (const i of (await stripe("GET", "invoices", { subscription: id, status: "open", limit: 20 })).data) await stripe("POST", `invoices/${i.id}/void`);
+}
+const gekuendigt = (s: any) => !!s.cancel_at_period_end || !!s.cancel_at;
+const nochDa = (bis: number) => new Hinweis(`Dein gekündigtes Plus läuft noch bis ${tag(bis)}. Danach kannst du neu kaufen.`);
 // Stand des Kontos. Kennt die Datenbank zu einem Kunden kein laufendes Abo, wird bei Stripe nachgesehen.
 async function aktuell(uid: string) {
   const a = await zeile(uid);
@@ -83,6 +90,12 @@ async function kuendige(uid: string) {
   const a = await aktuell(uid); if (!a?.web_abo) throw new Hinweis("Zu diesem Konto gibt es kein Abo aus dem Browser. Ein iPhone-Abo kündigst du in deinen Apple-Einstellungen.");
   const s = await stripe("GET", `subscriptions/${a.web_abo}`), jetzt = new Date();
   if (["canceled", "incomplete_expired"].includes(s.status)) { await hole(a.web_abo); return { bis: null, text: "Dein Abo ist schon beendet." }; }
+  // Zahlung klemmt: sofort beenden, sonst zöge Stripe die offene Rechnung später noch ein
+  if (["past_due", "unpaid", "incomplete", "paused"].includes(s.status)) {
+    await beende(s.id); await hole(s.id);
+    const text = `Deine Kündigung ist am ${zeit(jetzt)} eingegangen. Die letzte Zahlung hatte nicht geklappt, deshalb endet Plus sofort. Die offene Rechnung ist storniert, es wird nichts mehr abgebucht.`;
+    await beleg(s.customer, "Bestätigung deiner Kündigung", text, `kb-${s.id}-${beginn(s)}`); return { bis: null, text };
+  }
   if (verlaengertesJahr(s)) {
     // Schon gekündigt? Dann nur nachholen, was beim ersten Mal nicht mehr geklappt hat. Datum und Betrag bleiben gleich.
     const bis = s.cancel_at ? s.cancel_at * 1000 : Math.min(+jetzt + 30 * TAG, ende(s)); if (!s.cancel_at) await stripe("POST", `subscriptions/${s.id}`, { cancel_at: Math.round(bis / 1000), proration_behavior: "none" });
@@ -110,8 +123,9 @@ async function erstatte(s: any, cent: number | undefined, einmal: string) {
 async function widerrufe(uid: string, am = new Date()) {
   const a = await aktuell(uid); if (!a?.web_abo) throw new Hinweis("Zu diesem Konto gibt es kein Abo aus dem Browser. Bei einem iPhone-Abo hilft Apple unter reportaproblem.apple.com.");
   const s = await stripe("GET", `subscriptions/${a.web_abo}`), jetzt = am, erste = (s.trial_end ?? s.created) * 1000;
+  if (+jetzt < s.created * 1000 - 6e4) throw new Hinweis("Dieser Widerruf gehört zu einem früheren Kauf. Das aktuelle Abo bleibt.");
   if (+jetzt > erste + 15 * TAG) throw new Hinweis("Die Widerrufsfrist ist vorbei. Du kannst jederzeit kündigen.");
-  if (s.status !== "canceled") await stripe("DELETE", `subscriptions/${s.id}`);
+  if (s.status !== "canceled") await beende(s.id);
   const cent = await erstatte(s, undefined, `wid-${s.id}`); await hole(s.id);
   const text = `Dein Widerruf ist am ${zeit(jetzt)} eingegangen. Der Vertrag über Tellerpaar Plus ist beendet.${cent ? ` ${(cent / 100).toFixed(2).replace(".", ",")} € gehen auf dein Zahlungsmittel zurück.` : " Es wurde nichts abgebucht."}`;
   await beleg(s.customer, "Bestätigung deines Widerrufs", text, `wb-${s.id}`); return { text };
@@ -121,8 +135,8 @@ async function bestelle(uid: string, plan: string, cs: string) {
   const { k, pm } = await kasse(uid, cs), alt = await zeile(uid);
   // Doppelt getippt, neu geladen oder nach einem Ausfall: dasselbe Abo, nie ein zweites. Klemmt die Zahlung beim alten, endet es vor dem neuen.
   for (const s of await laufende(uid, [k, alt?.web_kunde])) {
-    if (["active", "trialing"].includes(s.status)) { await hole(s.id); return { ok: true }; }
-    await stripe("DELETE", `subscriptions/${s.id}`); await hole(s.id);
+    if (["active", "trialing"].includes(s.status)) { if (gekuendigt(s)) throw nochDa(s.cancel_at ? s.cancel_at * 1000 : ende(s)); await hole(s.id); return { ok: true }; }
+    await beende(s.id); await hole(s.id);
   }
   // Erst merken, wer kauft. Fällt danach etwas aus, findet sich das Abo über diesen Kunden wieder.
   gut(await admin.from("subscriptions").upsert({ user_id: uid, web_kunde: k }, { onConflict: "user_id" }));
@@ -209,14 +223,14 @@ Deno.serve(async (req) => {
         await kaufen(); if (!TARIF[b.plan]) throw new Hinweis("Bitte wähle eine Laufzeit.");
         const acc = gut(await admin.from("accounts").select("username").eq("user_id", user.id).maybeSingle()) as any;
         if (!acc || acc.username.startsWith("gast.")) throw new Hinweis("Bitte sichere zuerst dein Konto. Sonst wäre Plus bei einem Handywechsel weg.");
-        const alt = await aktuell(user.id); if (alt?.web_abo && !alt.web_ende && new Date(alt.web_until ?? 0) > new Date()) throw new Hinweis("Du hast schon Plus.");
+        const alt = await aktuell(user.id); if (alt?.web_abo && new Date(alt.web_until ?? 0) > new Date()) throw alt.web_ende ? nochDa(+new Date(alt.web_until)) : new Hinweis("Du hast schon Plus.");
         const c = await stripe("POST", "checkout/sessions", { mode: "setup", currency: "eur", locale: "de", customer_creation: "always", billing_address_collection: "required", client_reference_id: user.id, success_url: `${WEB}/?kasse={CHECKOUT_SESSION_ID}&plan=${b.plan}`, cancel_url: `${WEB}/?kasse=ab`, custom_text: { submit: { message: "Noch kein Kauf. Du siehst danach alles im Überblick und bestellst dann erst." } } });
         return json({ url: c.url });
       }
       case "pruefen": {
         await kaufen(); if (!TARIF[b.plan]) throw new Hinweis("Bitte wähle eine Laufzeit.");
         const { pm, mail } = await kasse(user.id, b.cs), alt = await aktuell(user.id), probe = !alt?.web_start;
-        if (alt?.web_abo && !alt.web_ende && new Date(alt.web_until ?? 0) > new Date()) return json({ schon: true });
+        if (alt?.web_abo && new Date(alt.web_until ?? 0) > new Date()) return json({ schon: true });
         const art = pm.card ? `${pm.card.brand} ••${pm.card.last4}` : pm.sepa_debit ? `Lastschrift ••${pm.sepa_debit.last4}` : pm.type === "paypal" ? "PayPal" : pm.type;
         return json({ art, mail, preis: TARIF[b.plan].text, probe: probe ? PROBE : 0, ab: tag(Date.now() + (probe ? PROBE * TAG : 0)) });
       }
@@ -230,8 +244,9 @@ Deno.serve(async (req) => {
           // Innerhalb der Frist geht das Geld zurück, nach einer Verlängerung der Rest ab einem Monat
           const erste = (s.trial_end ?? s.created) * 1000;
           if (Date.now() <= erste + 15 * TAG) await erstatte(s, undefined, `wid-${s.id}`); else if (verlaengertesJahr(s) && !s.cancel_at) { const rest = restgeld(s, Math.min(Date.now() + 30 * TAG, ende(s))); if (rest > 50) await erstatte(s, rest, `kuend-${s.id}-${beginn(s)}`); }
-          await stripe("DELETE", `subscriptions/${s.id}`); await hole(s.id);
+          await beende(s.id); await hole(s.id);
         }
+        if (a && !a.web_abo) await admin.from("subscriptions").update({ web_kunde: null }).eq("user_id", user.id).is("web_abo", null);
         return json({ ok: true });
       }
       case "einrichten": { // nur Betreiber: Schlüssel prüfen, Produkt anlegen, Meldungen abonnieren, nach dem Testkauf öffnen
