@@ -782,3 +782,194 @@ grant execute on function ki_schranke(text), bump_ai_usage(uuid, int) to service
 grant execute on function kontakt_senden(text, text) to anon, authenticated;
 grant execute on function betreiber_post(), betreiber_erledigt(uuid) to authenticated;
 select cron.schedule('sichern', '41 2 * * *', 'select public.sichern()');
+
+-- v13: Schalter für die Eröffnung, Körperdaten nur auf dem Gerät, Kauf im Browser, Teilen nur eigener Rezepte
+alter table app_settings add column if not exists vertraege_ok boolean not null default false; -- setzt der Betreiber in der App, wenn seine Verträge stehen
+alter table app_settings add column if not exists ki_ok boolean not null default false;        -- setzt die KI-Funktion nach einem echten Test des Schlüssels
+alter table app_settings add column if not exists ki_at timestamptz not null default '2000-01-01';
+alter table app_settings add column if not exists kauf_ok boolean not null default false;      -- setzt die Kasse nach einem echten Test bei Stripe
+create or replace function offen() returns boolean language sql stable security definer set search_path = public as $$ select vertraege_ok from app_settings $$;
+-- Was darf die Oberfläche zeigen? Für alle lesbar, enthält keine Personen
+create or replace function stand() returns table (offen boolean, ki boolean, kauf boolean, ki_alt boolean)
+language sql stable security definer set search_path = public as $$
+  select vertraege_ok, ki_ok and (vertraege_ok or ist_betreiber()), kauf_ok and vertraege_ok, not ki_ok and ki_at < now() - interval '1 hour' from app_settings;
+$$;
+create or replace function betreiber_schalter(an boolean) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not ist_betreiber() then raise exception 'kein Zugriff'; end if;
+  update app_settings set vertraege_ok = an;
+end $$;
+
+-- Solange zu: nur wer eine echte Einladung in eine bestehende Küche hat, kann ein Konto anlegen
+create or replace function on_signup() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.email is null or new.email not like '%@kochfeld.gabrieleder.workers.dev' then raise exception 'Bitte einen Nutzernamen wählen.'; end if;
+  if not offen() and not exists (select 1 from households where invite_code = upper(coalesce(new.raw_user_meta_data->>'kueche', '-')) and length(invite_code) >= 16) then raise exception 'Tellerpaar öffnet bald.'; end if;
+  insert into accounts(user_id, username) values (new.id, split_part(new.email, '@', 1));
+  return new;
+end $$;
+
+-- Körperdaten, Ziele, Allergien und Notizen speichert der Server nur, wenn eröffnet ist UND die Person zugestimmt hat.
+-- Sonst bleiben sie auf dem Gerät. Neue Zeilen bekommen neutrale Werte, vorhandene Angaben bleiben unverändert.
+alter table profiles add column if not exists lokal boolean not null default false;
+create or replace function koerper_schutz() returns trigger language plpgsql security definer set search_path = public as $$
+declare wer uuid := coalesce(new.user_id, auth.uid());
+begin
+  if current_setting('app.vergessen', true) = '1' or auth.uid() is null then return new; end if;
+  if offen() and not new.lokal and exists (select 1 from consents where user_id = wer and kind = 'gesundheit') then return new; end if;
+  if tg_op = 'INSERT' then
+    new.sex := 'm'; new.birth_year := 1990; new.height_cm := 172; new.weight_kg := 72; new.activity := 1.45; new.goal := 'halten'; new.protein_per_kg := 1.2; new.meal_share := 0.4; new.satiety := 1; new.intolerances := '{}'; new.notes := '';
+    new.lokal := true;
+  else
+    new.sex := old.sex; new.birth_year := old.birth_year; new.height_cm := old.height_cm; new.weight_kg := old.weight_kg; new.activity := old.activity; new.goal := old.goal; new.protein_per_kg := old.protein_per_kg; new.meal_share := old.meal_share; new.satiety := old.satiety;
+    if new.intolerances <> '{}' then new.intolerances := old.intolerances; end if; if new.notes <> '' then new.notes := old.notes; end if; -- Löschen geht immer
+  end if;
+  return new;
+end $$;
+drop trigger if exists profiles_koerper on profiles;
+create trigger profiles_koerper before insert or update on profiles for each row execute function koerper_schutz();
+create or replace function forget_body() returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'not authenticated'; end if;
+  perform set_config('app.vergessen', '1', true);
+  update profiles set sex = 'm', birth_year = 1990, height_cm = 172, weight_kg = 72, activity = 1.45, goal = 'halten', style = 'ausgewogen', protein_per_kg = 1.2, meal_share = 0.4, satiety = 1, intolerances = '{}', dislikes = '{}', likes = '{}', notes = '', lokal = true where user_id = auth.uid();
+  perform set_config('app.vergessen', '', true);
+  delete from consents where user_id = auth.uid() and kind = 'gesundheit';
+end $$;
+
+-- Eingelesene und fremde Rezepte bleiben privat: Geteilt wird nur, was in der eigenen Küche als eigenes Rezept oder KI-Idee gespeichert ist, oder ein Kochbuch-Gericht
+create or replace function quelle_fest() returns trigger language plpgsql set search_path = public as $$
+begin
+  if old.quelle not in ('', 'eigen') and new.quelle in ('', 'eigen') then new.quelle := old.quelle; end if;
+  return new;
+end $$;
+drop trigger if exists recipes_quelle on recipes;
+create trigger recipes_quelle before update on recipes for each row execute function quelle_fest();
+create or replace function share_recipe(fid uuid, rec jsonb, msg text default '') returns void
+language plpgsql security definer set search_path = public as $$
+declare o uuid; r recipes; x jsonb;
+begin
+  select case when from_user = auth.uid() then to_user else from_user end into o from friendships where id = fid and accepted and auth.uid() in (from_user, to_user);
+  if o is null then raise exception 'Ihr seid nicht befreundet.'; end if;
+  if jsonb_typeof(rec) <> 'object' or length(rec::text) > 30000 then raise exception 'Rezept ist zu groß.'; end if;
+  if coalesce(rec->>'catalog_key', '') ~ '^[a-z0-9-]{2,120}$' then x := jsonb_build_object('catalog_key', rec->>'catalog_key', 'title', left(rec->>'title', 120));
+  else
+    if coalesce(rec->>'id', '') !~ '^[0-9a-f-]{36}$' then raise exception 'Bitte die App neu laden.'; end if;
+    select * into r from recipes where id = (rec->>'id')::uuid and is_member(household_id);
+    if r.id is null then raise exception 'Dieses Rezept gibt es nicht mehr.'; end if;
+    if not (r.quelle = 'eigen' or (r.quelle = '' and r.source = 'ki')) then raise exception 'Eingelesene Rezepte bleiben in eurer Küche.'; end if;
+    x := jsonb_build_object('title', r.title, 'emoji', r.emoji, 'time_min', r.time_min, 'keep_days', r.keep_days, 'tags', r.tags, 'steps', r.steps, 'ingredients', r.ingredients);
+  end if;
+  if (select count(*) from shares where from_user = auth.uid() and created_at > now() - interval '1 day') >= 50 then raise exception 'Heute schon sehr viel geteilt. Morgen geht es weiter.'; end if;
+  insert into shares(from_user, to_user, recipe, note) values (auth.uid(), o, x, left(coalesce(msg, ''), 200));
+end $$;
+
+-- Kauf im Browser (Stripe). Alles schreibt nur die Funktion kochfeld-kasse.
+alter table subscriptions alter column plus_until drop not null;
+alter table subscriptions add column if not exists web_until timestamptz;
+alter table subscriptions add column if not exists web_kunde text;
+alter table subscriptions add column if not exists web_abo text;
+alter table subscriptions add column if not exists web_start timestamptz;
+alter table subscriptions add column if not exists web_ende boolean not null default false; -- gekündigt, läuft noch bis web_until
+create or replace function has_plus(hid uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from households where id = hid and plan = 'betreiber')
+      or exists (select 1 from household_members m join subscriptions s using (user_id) where m.household_id = hid and greatest(s.plus_until, s.web_until) > now());
+$$;
+drop function if exists my_plus(uuid);
+create function my_plus(hid uuid) returns table(abo_on boolean, plus boolean, own_until timestamptz, web boolean, gekuendigt boolean, start timestamptz)
+language sql stable security definer set search_path = public as $$
+  select a.abo_on, has_plus(hid), greatest(s.plus_until, s.web_until), coalesce(s.web_until > now(), false), coalesce(s.web_ende, false), s.web_start
+  from app_settings a left join subscriptions s on s.user_id = auth.uid() where is_member(hid);
+$$;
+-- Kündigungen und Widerrufe, auch ohne Anmeldung (§ 312k, § 356a BGB)
+create table if not exists vertrag_antraege (id uuid primary key default gen_random_uuid(), created_at timestamptz not null default now(), art text not null check (art in ('kuendigung', 'widerruf')), name text not null check (length(name) <= 120), konto text not null check (length(konto) <= 60), mail text not null check (length(mail) <= 200), grund text not null default '' check (length(grund) <= 1000), erledigt boolean not null default false);
+alter table vertrag_antraege enable row level security;
+revoke all on vertrag_antraege from anon, authenticated;
+create or replace function betreiber_post() returns table (id uuid, art text, created_at timestamptz, wer text, txt text)
+language sql stable security definer set search_path = public as $$
+  select * from (
+    select r.id, 'meldung', r.created_at, '@' || r.reported_name, left(coalesce(r.note, '') || coalesce(' Rezept: ' || (r.recipe->>'title') || ' ' || (r.recipe->>'steps'), ''), 3000) from reports r
+    union all select k.id, 'nachricht', k.created_at, k.antwort, k.nachricht from kontakt k
+    union all select v.id, v.art, v.created_at, v.mail, 'Name: ' || v.name || ', Konto: ' || v.konto || ' ' || v.grund from vertrag_antraege v where not v.erledigt) x
+  where ist_betreiber() order by 3 desc limit 50;
+$$;
+create or replace function betreiber_erledigt(pid uuid) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not ist_betreiber() then raise exception 'kein Zugriff'; end if;
+  delete from kontakt where id = pid; delete from reports where id = pid; update vertrag_antraege set erledigt = true where id = pid;
+end $$;
+-- Zahlen für den Betreiber: nur Summen, keine Personen
+create table if not exists zaehler (tag date not null default current_date, was text not null check (was in ('besuch', 'kaufklick', 'kauf', 'erstattung')), n int not null default 0, primary key (tag, was));
+alter table zaehler enable row level security;
+revoke all on zaehler from anon, authenticated;
+create or replace function zaehle(w text) returns void language sql security definer set search_path = public as $$
+  insert into zaehler(was, n) select w, 1 where w in ('besuch', 'kaufklick') and coalesce((select n from zaehler where tag = current_date and was = w), 0) < 100000 on conflict (tag, was) do update set n = zaehler.n + 1;
+$$;
+create or replace function zaehle_kauf(w text) returns void language sql security definer set search_path = public as $$
+  insert into zaehler(was, n) values (w, 1) on conflict (tag, was) do update set n = zaehler.n + 1;
+$$;
+create or replace function betreiber_zahlen() returns jsonb language sql stable security definer set search_path = public as $$
+  select case when ist_betreiber() then jsonb_build_object('offen', a.vertraege_ok, 'ki', a.ki_ok, 'kauf', a.kauf_ok,
+    'konten', (select count(*) from accounts), 'plus', (select count(*) from subscriptions where greatest(plus_until, web_until) > now()),
+    'zaehler', (select coalesce(jsonb_object_agg(was, n), '{}') from (select was, sum(n) n from zaehler where tag > current_date - 30 group by was) z)) end from app_settings a;
+$$;
+
+-- KI: nur wenn der Schlüssel geht, und vor der Eröffnung nur für den Betreiber. Wer zahlt, hat ein eigenes Budget.
+create or replace function bump_ai_usage(hid uuid, max_per_day int) returns int
+language plpgsql security definer set search_path = public as $$
+declare n int; own boolean; abo boolean; mon date := date_trunc('month', current_date);
+begin
+  perform pg_advisory_xact_lock(4711);
+  select plan = 'betreiber' into own from households where id = hid;
+  select abo_on into abo from app_settings;
+  if not own and not offen() then raise exception 'Die KI startet, sobald Tellerpaar öffnet.'; end if;
+  if not own and has_plus(hid) then
+    if (select coalesce(sum(cost_usd), 0) from ai_usage where household_id = hid and day >= mon) + 0.02 > 0.8
+      then raise exception 'Euer KI-Kontingent für diesen Monat ist aufgebraucht. Am Monatsersten geht es weiter.'; end if;
+  elsif not own and abo then raise exception 'Das gehört zu Tellerpaar Plus.';
+  elsif not own and (select coalesce(sum(u.cost_usd), 0) from ai_usage u where u.day >= mon and not has_plus(u.household_id)) + 0.02 > 3
+    then raise exception 'Das KI-Kontingent für diesen Monat ist aufgebraucht. Das Kochbuch geht weiter.'; end if;
+  insert into ai_usage(household_id, count, cost_usd) values (hid, 1, 0.02)
+    on conflict (household_id, day) do update set count = ai_usage.count + 1, cost_usd = ai_usage.cost_usd + 0.02 returning count into n;
+  if n > ai_limit(hid) then raise exception 'Tageslimit für die KI erreicht. Morgen geht es weiter, das Kochbuch ist unbegrenzt.'; end if;
+  return n;
+end $$;
+-- Löschfristen: Zähler 400 Tage, erledigte Verträge 3 Jahre nach Jahresende (Verjährung), Sicherungen enthalten auch die neuen Tabellen
+create or replace function sichern() returns void language plpgsql security definer set search_path = public as $$
+declare t text; d int := extract(isodow from now());
+begin
+  foreach t in array array['households','household_members','profiles','staples','pantry','recipes','cooked','feedback','plans','accounts','friendships','subscriptions','consents','vertrag_antraege'] loop
+    execute format('drop table if exists sicherung.%I', t || '_' || d);
+    execute format('create table sicherung.%I as table public.%I', t || '_' || d, t);
+  end loop;
+  delete from ki_anschluss where day < current_date;
+  delete from kontakt where created_at < now() - interval '6 months';
+  delete from zaehler where tag < current_date - 400;
+  delete from vertrag_antraege where erledigt and created_at < date_trunc('year', now()) - interval '3 years';
+end $$;
+-- Eine Sicherung wirklich zurückspielen: fehlende Zeilen einer Küche oder aller Küchen aus dem Stand eines Wochentags (1 = Montag). Vorhandenes bleibt unangetastet.
+create or replace function zurueckholen(wochentag int, nur uuid default null) returns jsonb language plpgsql security definer set search_path = public as $$
+declare t text; n int; erg jsonb := '{}'; sp text; wo text;
+begin
+  if wochentag not between 1 and 7 then raise exception 'Wochentag 1 bis 7'; end if;
+  perform set_config('app.vergessen', '1', true);
+  foreach t in array array['households','household_members','profiles','staples','pantry','recipes','cooked','feedback','plans'] loop
+    select string_agg(quote_ident(c.column_name), ',') into sp from information_schema.columns c where c.table_schema = 'public' and c.table_name = t
+      and exists (select 1 from information_schema.columns s where s.table_schema = 'sicherung' and s.table_name = t || '_' || wochentag and s.column_name = c.column_name);
+    wo := case when nur is null then 'true' when t = 'households' then format('id = %L', nur) else format('household_id = %L', nur) end;
+    if t = 'household_members' then wo := wo || ' and user_id in (select id from auth.users)'; end if;
+    if t = 'profiles' then wo := wo || ' and (user_id is null or user_id in (select id from auth.users))'; end if;
+    execute format('insert into public.%I(%s) select %s from sicherung.%I where %s on conflict do nothing', t, sp, sp, t || '_' || wochentag, wo);
+    get diagnostics n = row_count; erg := erg || jsonb_build_object(t, n);
+  end loop;
+  perform set_config('app.vergessen', '', true);
+  return erg;
+end $$;
+
+revoke execute on function offen(), stand(), betreiber_schalter(boolean), on_signup(), koerper_schutz(), forget_body(), quelle_fest(), share_recipe(uuid, jsonb, text), has_plus(uuid), my_plus(uuid), betreiber_post(), betreiber_erledigt(uuid), zaehle(text), zaehle_kauf(text), betreiber_zahlen(), bump_ai_usage(uuid, int), sichern(), zurueckholen(int, uuid) from public, anon, authenticated;
+grant execute on function stand(), zaehle(text) to anon, authenticated;
+grant execute on function betreiber_schalter(boolean), forget_body(), share_recipe(uuid, jsonb, text), my_plus(uuid), betreiber_post(), betreiber_erledigt(uuid), betreiber_zahlen() to authenticated;
+grant execute on function bump_ai_usage(uuid, int), has_plus(uuid), zaehle_kauf(text), offen() to service_role;
