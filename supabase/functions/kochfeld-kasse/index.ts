@@ -33,14 +33,22 @@ const ende = (s: any) => ((s.items?.data?.[0]?.current_period_end ?? s.current_p
 const beginn = (s: any) => ((s.items?.data?.[0]?.current_period_start ?? s.current_period_start) || 0) * 1000;
 
 // Der einzige Ort, der Plus für Browser-Käufe schreibt: immer aus dem echten Stand bei Stripe
+const ECHT = /^(sk|rk)_live_/.test(KEY), weg = (e: unknown) => e instanceof Stripe && e.code === "resource_missing";
 async function hole(abo: string) {
-  const s = await stripe("GET", `subscriptions/${abo}`), uid = s.metadata?.uid;
+  let s: any;
+  try { s = await stripe("GET", `subscriptions/${abo}`); }
+  catch (e) {
+    // Abo aus der Testzeit, das der echte Schlüssel nicht kennt: vergessen, sonst blockiert es Kauf und Löschen
+    if (!weg(e) || !ECHT) throw e;
+    gut(await admin.from("subscriptions").update({ web_abo: null, web_kunde: null, web_until: null, web_start: null, web_ende: false }).eq("web_abo", abo)); return null;
+  }
+  const uid = s.metadata?.uid;
   if (!uid) return null;
   const alt = await zeile(uid);
   // Ein altes, beendetes Abo überschreibt nie ein neueres
   if (alt?.web_abo && alt.web_abo !== s.id && new Date(alt.web_start) >= new Date(s.created * 1000)) return null;
   const bis = ["active", "trialing"].includes(s.status) ? (s.cancel_at ? Math.min(s.cancel_at * 1000, ende(s)) : s.cancel_at_period_end ? ende(s) : ende(s) + 2 * TAG) : s.status === "past_due" ? beginn(s) + 7 * TAG : 0;
-  const row = { user_id: uid, web_until: bis ? new Date(bis).toISOString() : null, web_kunde: s.customer, web_abo: s.id, web_start: new Date(s.created * 1000).toISOString(), web_ende: !!s.cancel_at_period_end || !!s.cancel_at || !bis };
+  const row = { user_id: uid, web_until: bis ? new Date(bis).toISOString() : null, /* ein beendetes Abo verdrängt nie den gerade gemerkten Käufer */ web_kunde: ["active", "trialing"].includes(s.status) || !alt?.web_kunde ? s.customer : alt.web_kunde, web_abo: s.id, web_start: new Date(s.created * 1000).toISOString(), web_ende: !!s.cancel_at_period_end || !!s.cancel_at || !bis };
   const { error } = await admin.from("subscriptions").upsert(row, { onConflict: "user_id" });
   if (error && error.code !== "23503") throw new Error(error.message); // 23503: Konto inzwischen gelöscht
   return { ...row, status: s.status, laeuft: ende(s) };
@@ -49,19 +57,20 @@ async function hole(abo: string) {
 const FERTIG = ["canceled", "incomplete_expired"];
 async function laufende(uid: string, kunden: (string | null | undefined)[]) {
   const l: any[] = [];
-  for (const k of new Set(kunden.filter(Boolean))) l.push(...(await stripe("GET", "subscriptions", { customer: k, status: "all", limit: 20 })).data);
+  for (const k of new Set(kunden.filter(Boolean))) try { l.push(...(await stripe("GET", "subscriptions", { customer: k, status: "all", limit: 20 })).data); } catch (e) { if (!weg(e) || !ECHT) throw e; }
   return l.filter((s) => s.metadata?.uid === uid && !FERTIG.includes(s.status)).sort((a, b) => b.created - a.created);
 }
 // Sofort beenden. Zuerst werden offene Rechnungen storniert (klemmt es dabei, holt der nächste Versuch beides nach), damit Stripe sie nicht doch noch einzieht.
 async function beende(id: string) {
-  for (const i of (await stripe("GET", "invoices", { subscription: id, status: "open", limit: 20 })).data) await stripe("POST", `invoices/${i.id}/void`);
+  for (const i of (await stripe("GET", "invoices", { subscription: id, status: "open", limit: 20 })).data) try { await stripe("POST", `invoices/${i.id}/void`); } catch (e) { if (!(e instanceof Stripe && e.status < 500)) throw e; console.error("Storno", e); } // lehnt Stripe das Storno ab, endet das Abo trotzdem
   await stripe("DELETE", `subscriptions/${id}`);
 }
 const gekuendigt = (s: any) => !!s.cancel_at_period_end || !!s.cancel_at;
 const nochDa = (bis: number) => new Hinweis(`Dein gekündigtes Plus läuft noch bis ${tag(bis)}. Danach kannst du neu kaufen.`);
 // Stand des Kontos. Kennt die Datenbank zu einem Kunden kein laufendes Abo, wird bei Stripe nachgesehen.
-async function aktuell(uid: string) {
-  const a = await zeile(uid);
+async function aktuell(uid: string, frisch = false) {
+  let a = await zeile(uid);
+  if (frisch && KEY && a?.web_abo) { await hole(a.web_abo); a = await zeile(uid); }
   if (KEY && a?.web_kunde && (!a.web_abo || a.web_ende)) { const [s] = await laufende(uid, [a.web_kunde]); if (s && s.id !== a.web_abo) { await hole(s.id); return await zeile(uid); } }
   return a;
 }
@@ -143,7 +152,10 @@ async function bestelle(uid: string, plan: string, cs: string) {
   const probe = !alt?.web_start, neu = { customer: k, default_payment_method: pm.id, metadata: { uid }, trial_period_days: probe ? PROBE : undefined, payment_behavior: "error_if_incomplete", off_session: true, items: [{ price_data: { currency: "eur", product: PRODUKT, unit_amount: TARIF[plan].cent, recurring: { interval: TARIF[plan].takt } } }] };
   let s;
   try { s = await stripe("POST", "subscriptions", neu, `best-${cs}-${plan}`); }
-  catch (e) { if (e instanceof Stripe && (e.status === 402 || e.code === "subscription_payment_intent_requires_action")) throw new Hinweis("Deine Bank hat die Zahlung abgelehnt. Es wurde nichts abgebucht. Versuch es mit einer anderen Zahlungsart."); if (e instanceof Stripe && e.status < 500) throw e; console.error(e); throw new Hinweis("Wir wissen gerade nicht, ob deine Bestellung angekommen ist. Tippe hier noch einmal auf Bestellen, dabei entsteht kein zweites Abo. Fang den Kauf bitte nicht neu an."); }
+  catch (e) { if (e instanceof Stripe && (e.status === 402 || e.code === "subscription_payment_intent_requires_action")) throw new Hinweis("Deine Bank hat die Zahlung abgelehnt. Es wurde nichts abgebucht. Versuch es mit einer anderen Zahlungsart."); if (e instanceof Stripe && e.status < 500) throw e; console.error(e);
+    // Stripe hat eindeutig mit einem Fehler geantwortet: nachsehen, statt dieselbe gespeicherte Antwort immer wieder zu bekommen
+    if (e instanceof Stripe) { const [da] = await laufende(uid, [k]); if (da) { await hole(da.id); return { ok: true }; } throw new Hinweis("Der Zahlungsdienst hat gerade eine Störung. Es wurde kein Abo angelegt und nichts abgebucht. Bitte fang den Kauf in ein paar Minuten neu an."); }
+    throw new Hinweis("Wir wissen gerade nicht, ob deine Bestellung angekommen ist. Tippe hier noch einmal auf Bestellen, dabei entsteht kein zweites Abo. Fang den Kauf bitte nicht neu an."); }
   try {
     // Zwei Käufe gleichzeitig in zwei Fenstern: Nur der zuletzt gemerkte bleibt
     if ((await zeile(uid))?.web_kunde !== k) { await stripe("DELETE", `subscriptions/${s.id}`); if (!s.trial_end) await erstatte(s, undefined, `wid-${s.id}`); throw new Hinweis("In einem anderen Fenster lief gleichzeitig ein Kauf. Dieser hier ist beendet und kostet nichts."); }
@@ -157,6 +169,7 @@ async function kasse(uid: string, cs: string) {
   if (!/^cs_[A-Za-z0-9_]{10,200}$/.test(cs ?? "")) throw new Hinweis("Bitte fang den Kauf nochmal an.");
   const c = await stripe("GET", `checkout/sessions/${cs}`, { expand: ["setup_intent.payment_method"] });
   if (c.client_reference_id !== uid || c.status !== "complete" || !c.customer || !c.setup_intent?.payment_method) throw new Hinweis("Die Zahlungsart fehlt noch. Bitte fang den Kauf nochmal an.");
+  if (c.setup_intent.payment_method.type === "sepa_debit") throw new Hinweis("Lastschrift geht bei uns noch nicht. Bitte nimm Karte oder PayPal."); // ihre Bestätigung dauert Tage, ein Widerruf wäre dann nicht sofort möglich
   const land = c.customer_details?.address?.country; if (land && !EU.includes(land)) throw new Hinweis("Tellerpaar Plus gibt es im Browser gerade nur in der EU.");
   return { k: c.customer as string, pm: c.setup_intent.payment_method, mail: c.customer_details?.email ?? "" };
 }
@@ -173,7 +186,7 @@ Deno.serve(async (req) => {
     // Meldung von Stripe: Inhalt wird nicht geglaubt, nur der Stand dieses Kunden neu geholt
     if (b?.object === "event") {
       const o = b.data?.object ?? {}, k = o.object === "customer" ? o.id : o.customer;
-      if (KEY && typeof k === "string" && /^cus_\w{6,60}$/.test(k)) { const r = gut(await admin.from("subscriptions").select("user_id, web_abo").eq("web_kunde", k).maybeSingle()) as any; if (r?.web_abo) await hole(r.web_abo); if (r) await aktuell(r.user_id); }
+      if (KEY && typeof k === "string" && /^cus_\w{6,60}$/.test(k)) { const r = gut(await admin.from("subscriptions").select("user_id, web_abo").eq("web_kunde", k).maybeSingle()) as any; if (r) await aktuell(r.user_id, true); }
       return json({ ok: true });
     }
     // Kündigen und widerrufen ohne Anmeldung (§ 312k, § 356a BGB)
@@ -223,7 +236,7 @@ Deno.serve(async (req) => {
         await kaufen(); if (!TARIF[b.plan]) throw new Hinweis("Bitte wähle eine Laufzeit.");
         const acc = gut(await admin.from("accounts").select("username").eq("user_id", user.id).maybeSingle()) as any;
         if (!acc || acc.username.startsWith("gast.")) throw new Hinweis("Bitte sichere zuerst dein Konto. Sonst wäre Plus bei einem Handywechsel weg.");
-        const alt = await aktuell(user.id); if (alt?.web_abo && new Date(alt.web_until ?? 0) > new Date()) throw alt.web_ende ? nochDa(+new Date(alt.web_until)) : new Hinweis("Du hast schon Plus.");
+        const alt = await aktuell(user.id, true); if (alt?.web_abo && new Date(alt.web_until ?? 0) > new Date()) throw alt.web_ende ? nochDa(+new Date(alt.web_until)) : new Hinweis("Du hast schon Plus.");
         const c = await stripe("POST", "checkout/sessions", { mode: "setup", currency: "eur", locale: "de", customer_creation: "always", billing_address_collection: "required", client_reference_id: user.id, success_url: `${WEB}/?kasse={CHECKOUT_SESSION_ID}&plan=${b.plan}`, cancel_url: `${WEB}/?kasse=ab`, custom_text: { submit: { message: "Noch kein Kauf. Du siehst danach alles im Überblick und bestellst dann erst." } } });
         return json({ url: c.url });
       }
@@ -235,7 +248,7 @@ Deno.serve(async (req) => {
         return json({ art, mail, preis: TARIF[b.plan].text, probe: probe ? PROBE : 0, ab: tag(Date.now() + (probe ? PROBE * TAG : 0)) });
       }
       case "bestellen": await kaufen(); return json(await bestelle(user.id, b.plan, b.cs));
-      case "status": { const a = await aktuell(user.id); if (a?.web_abo) await hole(a.web_abo); return json({ ok: true }); }
+      case "status": { await aktuell(user.id, true); return json({ ok: true }); }
       case "kuendigen": return json(await kuendige(user.id));
       case "widerrufen": return json(await widerrufe(user.id));
       case "loeschen": { // vor dem Löschen des Kontos: sofort beenden, damit nie wieder abgebucht wird
@@ -243,7 +256,7 @@ Deno.serve(async (req) => {
         for (const s of await laufende(user.id, [a?.web_kunde])) {
           // Innerhalb der Frist geht das Geld zurück, nach einer Verlängerung der Rest ab einem Monat
           const erste = (s.trial_end ?? s.created) * 1000;
-          if (Date.now() <= erste + 15 * TAG) await erstatte(s, undefined, `wid-${s.id}`); else if (verlaengertesJahr(s) && !s.cancel_at) { const rest = restgeld(s, Math.min(Date.now() + 30 * TAG, ende(s))); if (rest > 50) await erstatte(s, rest, `kuend-${s.id}-${beginn(s)}`); }
+          if (Date.now() <= erste + 15 * TAG) await erstatte(s, undefined, `wid-${s.id}`); else if (verlaengertesJahr(s)) { const rest = restgeld(s, s.cancel_at ? s.cancel_at * 1000 : Math.min(Date.now() + 30 * TAG, ende(s))); if (rest > 50) await erstatte(s, rest, `kuend-${s.id}-${beginn(s)}`); }
           await beende(s.id); await hole(s.id);
         }
         if (a?.web_abo) await hole(a.web_abo).catch((e) => { if (!(e instanceof Stripe && e.status === 404)) throw e; }); // verpasste Meldung nachholen, sonst bliebe das Löschen gesperrt
@@ -252,10 +265,10 @@ Deno.serve(async (req) => {
       }
       case "einrichten": { // nur Betreiber: Schlüssel prüfen, Produkt anlegen, Meldungen abonnieren, nach dem Testkauf öffnen
         if (!await chef()) return json({ error: "kein Zugriff" }, 403);
-        const echt = /^(sk|rk)_live_/.test(KEY), konto = await stripe("GET", "account"); await produkt();
+        const echt = ECHT, konto = await stripe("GET", "account"); await produkt();
         const ziel = `${URL_}/functions/v1/kochfeld-kasse`, da = (await stripe("GET", "webhook_endpoints", { limit: 100 })).data.some((x: any) => x.url === ziel && x.status === "enabled");
         if (!da) await stripe("POST", "webhook_endpoints", { url: ziel, enabled_events: ["customer.subscription.updated", "customer.subscription.deleted", "invoice.paid", "invoice.payment_failed", "charge.refunded"] });
-        const getestet = !!(await zeile(user.id))?.web_start, fertig = echt && konto.charges_enabled && getestet && set.ki_ok;
+        const getestet = !!(await aktuell(user.id, true))?.web_start, fertig = echt && konto.charges_enabled && getestet && set.ki_ok;
         if (b.oeffnen && fertig) gut(await admin.from("app_settings").update({ kauf_ok: true }).eq("id", true));
         if (b.oeffnen === false) gut(await admin.from("app_settings").update({ kauf_ok: false }).eq("id", true));
         return json({ echt, konto: !!konto.charges_enabled, getestet, ki: !!set.ki_ok, offen: (b.oeffnen && fertig) || (b.oeffnen !== false && set.kauf_ok) });

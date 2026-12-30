@@ -288,5 +288,5 @@ export function mische(p, l, ich, server) {
   const { fehlt: _, ...x } = l, gilt = !p.lokal && (fremd || server), alle = [...new Set([...(p.intolerances || []), ...(x.intolerances || [])])];
   return { ...p, ...(gilt ? {} : x), intolerances: p.lokal && !fremd ? x.intolerances || p.intolerances : alle, ...(gilt ? {} : { hier: true }), ...(fehlt ? { fehlt } : {}) };
 }
-// Gelten die Allergien nach dem Speichern als bekannt? Nicht, wenn sie gar nicht im Formular standen oder unbekannt waren und leer geblieben sind.
-export const geklaert = (alt, neu, ich) => Array.isArray(neu.intolerances) && !(alt?.fehlt && !neu.intolerances.length && !(ich && alt.user_id === ich)); // über sich selbst darf man „keine“ sagen
+// Gelten die Allergien nach dem Speichern als bekannt? Waren sie hier unbekannt, dann nur, wenn jemand die Liste ausdrücklich als vollständig bestätigt hat.
+export const geklaert = (alt, neu, sicher) => Array.isArray(neu.intolerances) && (!alt?.fehlt || !!sicher);

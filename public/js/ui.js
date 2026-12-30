@@ -1,7 +1,7 @@
 // Kleine UI-Helfer: Escaping, Toast, Sheet, Klick-Verteiler
 export const $ = (s, r = document) => r.querySelector(s);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-export const list = s => s.split(/[,;\n/+&]|\s(?:und|oder|sowie)\s/i).map(x => x.trim()).filter(Boolean);
+export const list = s => s.split(/[,\n]/).map(x => x.trim()).filter(Boolean);
 export const chip = (label, on, act, data = {}, cls = '') => `<button type="button" class="chip ${on ? 'on' : ''} ${cls}" ${on === undefined ? '' : `aria-pressed="${!!on}"`} data-act="${act}" ${Object.entries(data).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')}>${esc(label)}</button>`;
 
 export const toast = (t, ms = 2800) => { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, ms); };

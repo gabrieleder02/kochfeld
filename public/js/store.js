@@ -22,13 +22,13 @@ export const nurHier = () => hier.get();
 // Was davon darf und kann hochgeladen werden?
 export const wartet = () => Object.entries(hier.get()).filter(([id, k]) => { const p = D.profiles.find(x => x.id === id); return p && !k.fehlt && (!p.user_id || p.user_id === S.me?.id); }).length;
 export const vergiss = id => { const h = hier.get(); if (id) delete h[id]; id && Object.keys(h).length ? hier.set(h) : localStorage.removeItem('kf2.koerper'); };
-export async function saveProfile(id, row) {
+export async function saveProfile(id, row, sicher) {
   const k = nimm(row), alt = D.profiles.find(p => p.id === id), neuAll = alt && k.intolerances && k.intolerances.join() !== alt.intolerances.join();
-  const rest = hoch() ? { ...row, ...(geklaert(alt, k, S.me?.id) ? { lokal: false } : {}) } : { ...Object.fromEntries(Object.entries(row).filter(([x]) => !(x in k))), ...(!id || neuAll ? { lokal: true } : {}) };
+  const rest = hoch() ? { ...row, ...(geklaert(alt, k, sicher) ? { lokal: false } : {}) } : { ...Object.fromEntries(Object.entries(row).filter(([x]) => !(x in k))), ...(!id || neuAll ? { lokal: true } : {}) };
   if (!hoch() && k.intolerances && !k.intolerances.length) rest.intolerances = []; // Löschen geht auch auf dem Server immer
   // Erst wenn der Server die Angaben wirklich genommen hat, verschwindet die Kopie auf diesem Gerät
   const [neu] = !id ? await add('profiles', rest) : Object.keys(rest).length ? await q(sb.from('profiles').update(rest).eq('id', id).select()) : []; id ||= neu.id;
-  const h = hier.get(), offen = alt?.fehlt && !geklaert(alt, k, S.me?.id);
+  const h = hier.get(), offen = alt?.fehlt && !geklaert(alt, k, sicher);
   if (hoch() && neu && !neu.lokal) delete h[id]; else if (Object.keys(k).length) h[id] = { ...(alt ? nimm(alt) : {}), ...h[id], ...k, ...(offen ? { fehlt: true } : { fehlt: undefined }) }; hier.set(h);
   return id;
 }
