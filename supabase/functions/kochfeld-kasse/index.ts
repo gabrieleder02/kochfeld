@@ -150,7 +150,7 @@ async function bestelle(uid: string, plan: string, cs: string) {
   const { k, pm } = await kasse(uid, cs), alt = await zeile(uid);
   // Doppelt getippt, neu geladen oder nach einem Ausfall: dasselbe Abo, nie ein zweites. Klemmt die Zahlung beim alten, endet es vor dem neuen.
   for (const s of await laufende(uid, [k, alt?.web_kunde])) {
-    if (["active", "trialing"].includes(s.status)) { if (gekuendigt(s)) throw nochDa(s.cancel_at ? s.cancel_at * 1000 : ende(s)); await hole(s.id); return { ok: true }; }
+    if (["active", "trialing"].includes(s.status)) { if (gekuendigt(s)) throw nochDa(s.cancel_at ? s.cancel_at * 1000 : ende(s)); await hole(s.id); if (s.customer !== k) return { ok: true }; return fertig(s, k); /* gleicher Kauf, erste Antwort ging verloren: Vertrag nachreichen */ }
     await beende(s.id); await hole(s.id);
   }
   // Erst merken, wer kauft. Fällt danach etwas aus, findet sich das Abo über diesen Kunden wieder.
@@ -169,7 +169,10 @@ async function bestelle(uid: string, plan: string, cs: string) {
     await hole(s.id);
   } catch (e) { if (e instanceof Hinweis) throw e; console.error("Freischalten", e); throw new Hinweis("Deine Bestellung ist angekommen, die Freischaltung hakt gerade. Bitte kauf nicht noch einmal. Lade die App in ein paar Minuten neu, dann ist Plus da."); }
   await admin.rpc("zaehle_kauf", { w: "kauf" });
-  const text = await vertrag(plan, probe, (s.trial_end ?? s.created) * 1000, new Date(s.created * 1000));
+  return fertig(s, k);
+}
+async function fertig(s: any, k: string) {
+  const text = await vertrag(s.items.data[0].price.recurring.interval === "year" ? "jahr" : "monat", !!s.trial_end, (s.trial_end ?? s.created) * 1000, new Date(s.created * 1000));
   return { ok: true, text, mail: await beleg(k, "Bestätigung deines Vertrags", text, `vb-${s.id}`) };
 }
 async function kasse(uid: string, cs: string) {
@@ -185,6 +188,7 @@ async function produkt() { try { await stripe("GET", `products/${PRODUKT}`); } c
 const istChef = async (uid: string) => !!(gut(await admin.from("household_members").select("households!inner(plan)").eq("user_id", uid).eq("households.plan", "betreiber")) as any[]).length;
 
 Deno.serve(async (req) => {
+  let kauf = false;
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "POST" }, 405);
   try {
@@ -247,14 +251,14 @@ Deno.serve(async (req) => {
         const c = await stripe("POST", "checkout/sessions", { mode: "setup", currency: "eur", locale: "de", customer_creation: "always", billing_address_collection: "required", client_reference_id: user.id, success_url: `${WEB}/?kasse={CHECKOUT_SESSION_ID}&plan=${b.plan}`, cancel_url: `${WEB}/?kasse=ab`, custom_text: { submit: { message: "Noch kein Kauf. Du siehst danach alles im Überblick und bestellst dann erst." } } });
         return json({ url: c.url });
       }
-      case "pruefen": {
+      case "pruefen": { kauf = true;
         await kaufen(); if (!TARIF[b.plan]) throw new Hinweis("Bitte wähle eine Laufzeit.");
         const { pm, mail } = await kasse(user.id, b.cs), alt = await aktuell(user.id), probe = !alt?.web_start;
         if (alt?.web_abo && new Date(alt.web_until ?? 0) > new Date()) return json({ schon: true });
         const art = pm.card ? `${pm.card.brand} ••${pm.card.last4}` : pm.sepa_debit ? `Lastschrift ••${pm.sepa_debit.last4}` : pm.type === "paypal" ? "PayPal" : pm.type;
         return json({ art, mail, preis: TARIF[b.plan].text, probe: probe ? PROBE : 0, ab: tag(Date.now() + (probe ? PROBE * TAG : 0)) });
       }
-      case "bestellen": await kaufen(); return json(await bestelle(user.id, b.plan, b.cs));
+      case "bestellen": kauf = true; await kaufen(); return json(await bestelle(user.id, b.plan, b.cs));
       case "status": { await aktuell(user.id, true); return json({ ok: true }); }
       case "kuendigen": return json(await kuendige(user.id));
       case "widerrufen": return json(await widerrufe(user.id));
@@ -285,6 +289,6 @@ Deno.serve(async (req) => {
   } catch (e) {
     if (e instanceof Hinweis) return json({ error: e.message }, 422);
     console.error(e);
-    return json({ error: "Die Kasse ist gerade nicht erreichbar. Es wurde nichts abgebucht. Bitte versuch es gleich nochmal." }, 500);
+    return json({ error: `Die Kasse ist gerade nicht erreichbar. ${kauf ? "Es wurde nichts abgebucht. " : ""}Bitte versuch es gleich nochmal.` }, 500);
   }
 });

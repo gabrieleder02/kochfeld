@@ -9,8 +9,9 @@ export const canBuy = () => NATIVE ? !!RC_KEY : ST.kauf;
 // Im Browser läuft der Kauf über unsere Kasse (Stripe). Preise stehen auch auf dem Server, dort zählen sie.
 export const PREIS = { jahr: { cent: 2999, text: '29,99 €', je: 'Jahr' }, monat: { cent: 399, text: '3,99 €', je: 'Monat' } };
 export async function kasse(action, body = {}) {
-  const { data, error } = await sb.functions.invoke('kochfeld-kasse', { body: { action, ...body } });
-  if (error) throw new Error((await error.context?.json?.().catch(() => null))?.error || 'Die Kasse ist gerade nicht erreichbar. Es wurde nichts abgebucht. Bitte versuch es gleich nochmal.');
+  const { data, error } = await Promise.race([sb.functions.invoke('kochfeld-kasse', { body: { action, ...body } }), new Promise(r => setTimeout(r, 60000, { error: {} }))]);
+  // Ohne Antwort vom Server weiß die App nicht, was angekommen ist. Dann nichts behaupten.
+  if (error) throw new Error((await error.context?.json?.().catch(() => null))?.error || (action === 'bestellen' ? 'Keine Antwort. Wir wissen nicht, ob deine Bestellung angekommen ist. Prüf dein Netz und tippe nochmal auf Bestellen, dabei entsteht kein zweites Abo.' : 'Keine Antwort von der Kasse. Prüf dein Netz und versuch es nochmal.'));
   return data;
 }
 export async function loadPlus() {
