@@ -1,11 +1,11 @@
 import { hinweise, QUELLEN } from './sicher.js';
-import { $, esc, list, chip, toast, message, fail, sheet, close, isOpen, ACT, shrink } from './ui.js';
+import { $, esc, chip, toast, message, fail, sheet, close, isOpen, ACT, shrink } from './ui.js';
 import { LINK, sb, S, D, q, load, loadAll, add, upd, del, live, ai, bls, P, loadSocial, agree, ST, loadStand, saveProfile, hoch, hochladen, nurHier, wartet, vergiss } from './store.js';
 import { NATIVE, WEB, remind, forget, syncReminders, shareText } from './native.js';
 import { A, locked, canBuy, loadPlus, syncPlus, offers, buy, restore, seen, kasse, PREIS } from './abo.js';
 import { artImg } from './art.js';
 import LEGAL from './legal-data.js';
-import { FOODS, canon, same, blocks, amount, label, stockIndex, thawHours, isFrozen, thawedName, inStep, knows, teile, packung, stepIngs, doneHint, roundGrams } from './foods.js';
+import { FOODS, canon, same, blocks, amount, label, stockIndex, thawHours, isFrozen, thawedName, inStep, knows, teile, sachen, packung, stepIngs, doneHint, roundGrams } from './foods.js';
 import { beispiel, BOOK, MEALS, mealTarget, nextSatiety, allRecipes, rank, check, plate, normalize, toDb, fromDb, zeile, totals, boost, learned, weekNotes, cookedTags, moodHits, meetsGoal } from './logic.js';
 
 // ---------- Zustand ----------
@@ -298,7 +298,7 @@ function mustSheet() {
   const cand = D.pantry.filter(p => isFrozen(p) || (!p.must_go && !soon(p))).slice(0, 12);
   sheet(`<h2>Was muss weg?</h2><p class="muted small">Kommt bevorzugt in die Vorschläge, wenn es passt.</p><div class="row"><input id="mg" placeholder="z. B. Schinken, Sahne" enterkeyhint="done"><button class="btn small" data-act="mustSave">OK</button></div><div class="chips sug" id="mgs"></div>${cand.length ? `<h3>Schon im Vorrat</h3><div class="chips">${cand.map(p => chip(p.name, undefined, 'mustPick', { n: p.name })).join('')}</div>` : ''}`);
   suggestFoods($('#mg'), $('#mgs')); $('#mg').onkeydown = e => { if (e.key === 'Enter') ACT.mustSave().catch(fail); }; $('#mg').focus();
-  ACT.mustSave = async () => { const v = list($('#mg').value); if (!v.length) return close(); await addPantry(v, { must_go: true, frozen: false }); close(); render(); };
+  ACT.mustSave = async () => { const v = sachen($('#mg').value); if (!v.length) return close(); await addPantry(v, { must_go: true, frozen: false }); close(); render(); };
   ACT.mustPick = async d => { await addPantry([d.n], { must_go: true, frozen: false }); close(); render(); };
 }
 
@@ -638,7 +638,7 @@ function vorratView() {
 }
 Object.assign(ACT, {
   vt: d => { VT = d.k; const v = $('#vn').value; vorratView(); $('#vn').value = v; },
-  vadd: async () => { const v = list($('#vn').value); if (!v.length) return; await putFood(v, VT); render(); toast(`${v.length > 1 ? v.length + ' Sachen' : cap(v[0])} bei „${VTARGET[VT]}“`); },
+  vadd: async () => { const v = sachen($('#vn').value); if (!v.length) return; await putFood(v, VT); render(); toast(`${v.length > 1 ? v.length + ' Sachen' : cap(v[0])} bei „${VTARGET[VT]}“`); },
   quick: async d => { await putFood([d.n], VT); vorratView(); },
   item: d => { const x = D[d.t].find(i => i.id === d.id); if (!x) return; const cur = d.t === 'staples' ? (x.level === 'meistens' ? 'meistens' : 'immer') : x.frozen ? 'eis' : x.must_go ? 'weg' : 'da';
     sheet(`<h2>${esc(x.name)}</h2><div class="chips">${Object.entries(VTARGET).map(([k, l]) => chip(l, k === cur, 'mv', { k })).join('')}</div>${d.t === 'staples' ? `<h3>Lagerung</h3><div class="chips">${chip('Liegt gefroren', !!x.frozen, 'ice')}</div>` : ''}${cur === 'eis' ? '<button class="btn" data-act="thawed">Ist aufgetaut → Muss weg</button>' : d.t === 'pantry' ? `<label for="ex">Haltbar bis (optional)</label><input id="ex" type="date" value="${x.expires || ''}">` : ''}<button class="btn sec" data-act="rmItem">Aus dem Vorrat löschen</button>`);
@@ -694,7 +694,7 @@ Object.assign(ACT, {
 const ALLER = ['Gluten', 'Laktose', 'Milch', 'Nüsse', 'Erdnüsse', 'Ei', 'Soja', 'Fisch', 'Krebstiere', 'Weichtiere', 'Sellerie', 'Senf', 'Sesam', 'Lupine', 'Sulfite'];
 // Andere Erwachsene geben Körperdaten und Allergien selbst an (Einladung). Bis dahin reichen Name und Portionsgröße.
 const GROSS = { klein: { sex: 'w', height_cm: 163, weight_kg: 58 }, normal: { sex: 'm', height_cm: 172, weight_kg: 70 }, gross: { sex: 'm', height_cm: 184, weight_kg: 86 } };
-const SICHER = (p, t) => p?.fehlt && (!p.user_id || isMe(p)) ? `<label class="check"><input type="checkbox" id="f_si"><span>${t}</span></label>` : ''; // räumt die Warnung „nicht geprüft“ weg
+const SICHER = (p, t, pflicht) => p?.fehlt && (!p.user_id || isMe(p)) ? `<label class="check"><input type="checkbox" id="f_si" ${pflicht}><span>${t}</span></label>` : ''; // räumt die Warnung „nicht geprüft“ weg
 function gastProfil(p) {
   sheet(`<form id="gf"><h2>${p ? esc(p.name) : 'Wer isst noch mit?'}</h2><div class="note"><b>Hat die Person eigene Ziele oder Allergien?</b><br>Dann lade sie ein. Diese Angaben darf nur sie selbst machen.<button type="button" class="btn small" data-act="copy">Einladen</button></div>
   <label for="g_n">Name</label><input id="g_n" value="${esc(p?.name || '')}" required maxlength="40"><h3>Portion</h3><div class="seg">${[...(p ? [['', 'wie bisher']] : []), ['klein', 'klein'], ['normal', 'normal'], ['gross', 'groß']].map(([k, t]) => `<button type="button" data-act="gg" data-k="${k}" class="${k === (p ? '' : 'normal') ? 'on' : ''}" aria-pressed="${k === (p ? '' : 'normal')}">${t}</button>`).join('')}</div>
@@ -704,7 +704,7 @@ function gastProfil(p) {
   let g = p ? '' : 'normal'; ACT.gg = (d, b) => { g = d.k; b.parentNode.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); };
   ACT.kind = () => editProfile(null, false, true); ACT.delP = () => delPerson(p);
   $('#gf').onsubmit = async e => { e.preventDefault(); const b = e.submitter; if (b) b.disabled = true;
-    const row = { name: $('#g_n').value.trim(), dislikes: list($('#g_d').value), likes: list($('#g_l').value), ...(g ? { ...GROSS[g], birth_year: 1990, activity: 1.5, goal: 'halten' } : {}), ...($('#g_i') && !$('#g_i').checked ? { intolerances: [] } : $('#f_si')?.checked ? { intolerances: p.intolerances } : {}) };
+    const row = { name: $('#g_n').value.trim(), dislikes: teile($('#g_d').value), likes: teile($('#g_l').value), ...(g ? { ...GROSS[g], birth_year: 1990, activity: 1.5, goal: 'halten' } : {}), ...($('#g_i') && !$('#g_i').checked ? { intolerances: [] } : $('#f_si')?.checked ? { intolerances: p.intolerances } : {}) };
     try { if (p) await saveProfile(p.id, row, $('#f_si')?.checked); else { const id = await saveProfile(null, { style: 'ausgewogen', protein_per_kg: 1.2, meal_share: 0.4, satiety: 1, intolerances: [], notes: '', ...row, user_id: null }); F.who.add(id); ls.set('who', [...F.who]); } await load('profiles'); close(); render(); } catch (x) { fail(x); if (b) b.disabled = false; } };
 }
 let weg = false;
@@ -721,7 +721,7 @@ function editProfile(p, first = false, kind = !!p && !p.user_id && +today.slice(
   ${sel('f_act', 'Alltag und Sport', near(d.activity, [1.3, 1.45, 1.55, 1.7, 1.85]), [[1.3, 'wenig Bewegung'], [1.45, 'leicht aktiv (1–2× Sport)'], [1.55, 'aktiv (3–4× Sport)'], [1.7, 'sehr aktiv (5+× Sport)'], [1.85, 'extrem (2× täglich)']])}
   <div class="row">${sel('f_goal', 'Ziel', d.goal, [['halten', 'Gewicht halten'], ['aufbau', 'Muskelaufbau'], ['abnehmen', 'Abnehmen']])}${sel('f_style', 'Essstil', d.style, [['sportlich', 'sportlich'], ['ausgewogen', 'ausgewogen'], ['genuss', 'Genuss']])}</div>
   ${sel('f_sat', 'Wie viel isst die Person?', near(d.satiety, [0.85, 1, 1.15, 1.3]), [[0.85, 'eher wenig'], [1, 'normal'], [1.15, 'viel'], [1.3, 'sehr viel']])}<p class="muted small">Passt sich über „Satt geworden?“ von selbst an.</p>
-  <label for="f_int">Allergien und Unverträglichkeiten</label><input id="f_int" value="${esc(d.intolerances.join(', '))}" placeholder="z. B. Laktose, Nüsse" autocomplete="off" aria-describedby="f_inh"><div class="chips sug">${ALLER.map(n => chip(n, false, 'aller', { n })).join('')}</div><p class="small" id="f_inh" aria-live="polite"></p>${SICHER(p, 'Die Liste ist vollständig. Leer heißt: keine Allergien.')}<label for="f_dis">Mag nicht (kommt nie vor)</label><input id="f_dis" value="${esc(d.dislikes.join(', '))}" placeholder="z. B. Pilze, Oliven, Koriander"><label for="f_lik">Mag besonders</label><input id="f_lik" value="${esc(d.likes.join(', '))}" placeholder="z. B. Sahne, Käse, Pasta">
+  <label for="f_int">Allergien und Unverträglichkeiten</label><input id="f_int" value="${esc(d.intolerances.join(', '))}" placeholder="z. B. Laktose, Nüsse" autocomplete="off" aria-describedby="f_inh"><div class="chips sug">${ALLER.map(n => chip(n, false, 'aller', { n })).join('')}</div><p class="small" id="f_inh" aria-live="polite"></p>${SICHER(p, 'Die Liste ist vollständig. Leer heißt: keine Allergien.', 'required')}<label for="f_dis">Mag nicht (kommt nie vor)</label><input id="f_dis" value="${esc(d.dislikes.join(', '))}" placeholder="z. B. Pilze, Oliven, Koriander"><label for="f_lik">Mag besonders</label><input id="f_lik" value="${esc(d.likes.join(', '))}" placeholder="z. B. Sahne, Käse, Pasta">
   <details><summary>Feineinstellung</summary><div class="row">${sel('f_pk', 'Eiweiß pro kg', near(d.protein_per_kg, [1, 1.2, 1.4, 1.6, 1.8, 2, 2.2]), [1, 1.2, 1.4, 1.6, 1.8, 2, 2.2].map(v => [v, `${String(v).replace('.', ',')} g`]))}${sel('f_ms', 'Hauptmahlzeit', near(d.meal_share, [0.3, 0.35, 0.4, 0.45, 0.5]), [0.3, 0.35, 0.4, 0.45, 0.5].map(v => [v, `${Math.round(v * 100)} % vom Tag`]))}</div><label for="f_nt">Notizen für die KI</label><textarea id="f_nt">${esc(d.notes)}</textarea></details>
   ${!ST.offen ? '<p class="note">Körperdaten, Ziele und Allergien bleiben <b>nur auf diesem Handy</b>. Auf anderen Geräten eurer Küche prüft Tellerpaar deine Allergien nicht. Sag also Bescheid, wenn jemand anderes kocht.</p>' : P.consents?.has('gesundheit') ? '' : `<label class="check"><input type="checkbox" id="f_ok" required><span>Ich bin mindestens 16 und einverstanden, dass Tellerpaar Körperdaten, Ziele und Unverträglichkeiten speichert, um Portionen und Gerichte anzupassen. Widerruf jederzeit unter Profile.</span></label>`}${p || first ? '' : '<label class="check"><input type="checkbox" id="f_and" required><span>Ich bin für das Kind sorgeberechtigt und einverstanden, dass Tellerpaar diese Angaben speichert.</span></label>'}
   <button class="btn">Speichern</button>${p && !p.user_id ? '<button type="button" class="btn sec" data-act="delP">Person löschen</button>' : ''}</form>`);
@@ -733,7 +733,7 @@ function editProfile(p, first = false, kind = !!p && !p.user_id && +today.slice(
   ACT.aller = d => { const l = teile($('#f_int').value), i = l.findIndex(x => low(x) === low(d.n)); i < 0 ? l.push(d.n) : l.splice(i, 1); $('#f_int').value = l.join(', '); zeig(); };
   $('#pf').onsubmit = async e => {
     e.preventDefault(); if (fremd().length && !confirm(`${fremd().join(', ')}: Das kann Tellerpaar nicht prüfen, solche Gerichte werden weiter vorgeschlagen. Trotzdem speichern?`)) return; const btn = e.submitter; if (btn) btn.disabled = true;
-    const sat = +$('#f_sat').value, row = { name: $('#f_name').value.trim(), sex: $('#f_sex').value, birth_year: +$('#f_by').value, height_cm: +$('#f_h').value, weight_kg: +$('#f_w').value, activity: +$('#f_act').value, goal: $('#f_goal').value, style: $('#f_style').value, protein_per_kg: +$('#f_pk').value, meal_share: +$('#f_ms').value, satiety: p && near(p.satiety, [0.85, 1, 1.15, 1.3]) === sat ? p.satiety : sat, intolerances: teile($('#f_int').value), dislikes: list($('#f_dis').value), likes: list($('#f_lik').value), notes: $('#f_nt').value.trim() };
+    const sat = +$('#f_sat').value, row = { name: $('#f_name').value.trim(), sex: $('#f_sex').value, birth_year: +$('#f_by').value, height_cm: +$('#f_h').value, weight_kg: +$('#f_w').value, activity: +$('#f_act').value, goal: $('#f_goal').value, style: $('#f_style').value, protein_per_kg: +$('#f_pk').value, meal_share: +$('#f_ms').value, satiety: p && near(p.satiety, [0.85, 1, 1.15, 1.3]) === sat ? p.satiety : sat, intolerances: teile($('#f_int').value), dislikes: teile($('#f_dis').value), likes: teile($('#f_lik').value), notes: $('#f_nt').value.trim() };
     try { if ($('#f_ok')) await agree('gesundheit'); if (p) await saveProfile(p.id, row, $('#f_si')?.checked); else { const id = await saveProfile(null, { ...row, user_id: first ? S.me.id : null }); F.who.add(id); ls.set('who', [...F.who]); } await load('profiles'); close(); render(); if (first && D.staples.length < 10) ACT.starter(); } catch (x) { fail(x); if (btn) btn.disabled = false; }
   };
   ACT.delP = () => delPerson(p);

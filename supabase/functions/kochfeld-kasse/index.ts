@@ -62,7 +62,11 @@ async function laufende(uid: string, kunden: (string | null | undefined)[]) {
 }
 // Sofort beenden. Zuerst werden offene Rechnungen storniert (klemmt es dabei, holt der nächste Versuch beides nach), damit Stripe sie nicht doch noch einzieht.
 async function beende(id: string) {
-  for (const i of (await stripe("GET", "invoices", { subscription: id, status: "open", limit: 20 })).data) try { await stripe("POST", `invoices/${i.id}/void`); } catch (e) { if (!(e instanceof Stripe && e.status < 500)) throw e; console.error("Storno", e); } // lehnt Stripe das Storno ab, endet das Abo trotzdem
+  for (const i of (await stripe("GET", "invoices", { subscription: id, status: "open", limit: 20 })).data) try { await stripe("POST", `invoices/${i.id}/void`); } catch (e) {
+    // Gerade eben doch bezahlt? Dann ist das Abo wieder aktiv und der nächste Versuch nimmt den normalen Weg
+    if ((await stripe("GET", `invoices/${i.id}`)).status === "paid") throw new Hinweis("Die offene Zahlung ist gerade doch durchgegangen. Bitte tippe noch einmal darauf.");
+    throw e;
+  }
   await stripe("DELETE", `subscriptions/${id}`);
 }
 const gekuendigt = (s: any) => !!s.cancel_at_period_end || !!s.cancel_at;
@@ -107,7 +111,7 @@ async function kuendige(uid: string) {
   }
   if (verlaengertesJahr(s)) {
     // Schon gekündigt? Dann nur nachholen, was beim ersten Mal nicht mehr geklappt hat. Datum und Betrag bleiben gleich.
-    const bis = s.cancel_at ? s.cancel_at * 1000 : Math.min(+jetzt + 30 * TAG, ende(s)); if (!s.cancel_at) await stripe("POST", `subscriptions/${s.id}`, { cancel_at: Math.round(bis / 1000), proration_behavior: "none" });
+    const bis = s.cancel_at ? s.cancel_at * 1000 : Math.round(Math.min(+jetzt + 30 * TAG, ende(s)) / 1000) * 1000; if (!s.cancel_at) await stripe("POST", `subscriptions/${s.id}`, { cancel_at: Math.round(bis / 1000), proration_behavior: "none" });
     const rest = restgeld(s, bis);
     if (rest > 50) await erstatte(s, rest, `kuend-${s.id}-${beginn(s)}`);
     await hole(s.id);
@@ -126,7 +130,8 @@ async function erstatte(s: any, cent: number | undefined, einmal: string) {
   if (!pi) return 0;
   // Teilbetrag nur einmal, auch wenn Tage später nochmal gekündigt wird
   if (cent) { const da = (await stripe("GET", "refunds", { payment_intent: typeof pi === "string" ? pi : pi.id, limit: 10 })).data; if (da.length) return da.reduce((x: number, y: any) => x + y.amount, 0); }
-  try { const e = await stripe("POST", "refunds", { payment_intent: typeof pi === "string" ? pi : pi.id, amount: cent, reason: "requested_by_customer" }, einmal); await admin.rpc("zaehle_kauf", { w: "erstattung" }); return e.amount; }
+  try { const e = await stripe("POST", "refunds", { payment_intent: typeof pi === "string" ? pi : pi.id, amount: cent, reason: "requested_by_customer" }, `${einmal}-${Math.floor(Date.now() / 6e5)}`); // Schlüssel gilt 10 Minuten: schützt vor Doppeltippen, blockiert aber keinen späteren Versuch
+    await admin.rpc("zaehle_kauf", { w: "erstattung" }); return e.amount; }
   catch (e) { if (e instanceof Stripe && e.code === "charge_already_refunded") return x.amount_paid; throw e; }
 }
 async function widerrufe(uid: string, am = new Date()) {
@@ -154,8 +159,9 @@ async function bestelle(uid: string, plan: string, cs: string) {
   try { s = await stripe("POST", "subscriptions", neu, `best-${cs}-${plan}`); }
   catch (e) { if (e instanceof Stripe && (e.status === 402 || e.code === "subscription_payment_intent_requires_action")) throw new Hinweis("Deine Bank hat die Zahlung abgelehnt. Es wurde nichts abgebucht. Versuch es mit einer anderen Zahlungsart."); if (e instanceof Stripe && e.status < 500) throw e; console.error(e);
     // Stripe hat eindeutig mit einem Fehler geantwortet: nachsehen, statt dieselbe gespeicherte Antwort immer wieder zu bekommen
-    if (e instanceof Stripe) { const [da] = await laufende(uid, [k]); if (da) { await hole(da.id); return { ok: true }; } throw new Hinweis("Der Zahlungsdienst hat gerade eine Störung. Es wurde kein Abo angelegt und nichts abgebucht. Bitte fang den Kauf in ein paar Minuten neu an."); }
-    throw new Hinweis("Wir wissen gerade nicht, ob deine Bestellung angekommen ist. Tippe hier noch einmal auf Bestellen, dabei entsteht kein zweites Abo. Fang den Kauf bitte nicht neu an."); }
+    let da: any; const nachgesehen = e instanceof Stripe && await laufende(uid, [k]).then((l) => { da = l[0]; return true; }, () => false);
+    if (da) s = da; else if (nachgesehen) throw new Hinweis("Der Zahlungsdienst hat gerade eine Störung. Es wurde kein Abo angelegt und nichts abgebucht. Bitte fang den Kauf in ein paar Minuten neu an.");
+    else throw new Hinweis("Wir wissen gerade nicht, ob deine Bestellung angekommen ist. Tippe hier noch einmal auf Bestellen, dabei entsteht kein zweites Abo. Fang den Kauf bitte nicht neu an."); }
   try {
     // Zwei Käufe gleichzeitig in zwei Fenstern: Nur der zuletzt gemerkte bleibt
     if ((await zeile(uid))?.web_kunde !== k) { await stripe("DELETE", `subscriptions/${s.id}`); if (!s.trial_end) await erstatte(s, undefined, `wid-${s.id}`); throw new Hinweis("In einem anderen Fenster lief gleichzeitig ein Kauf. Dieser hier ist beendet und kostet nichts."); }

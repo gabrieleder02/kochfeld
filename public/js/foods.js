@@ -82,14 +82,14 @@ const TERMS = {
 };
 // Freie Angaben („Nussallergie“, „glutenfrei“, „kein Schwein“) → Gruppen. Lieber zu viel sperren als zu wenig.
 const ART = [
-  [/erdn[uü]|peanut|arachi[ds]/, ['erdnuss', 'nuss']], [/nuss|nüss|nüß|nuß|schalenfr|mandel|cashew|pistaz|pekan|macadam|marzipan|nougat|nusal|walnu[ts]|\bnuts?\b|almond|hazelnut/, ['nuss']],
+  [/erdn[uü]|peanut|arachi[ds]/, ['erdnuss', 'nuss']], [/nuss|nüss|nüß|nuß|schalenfr|^schalen$|mandel|cashew|pistaz|pekan|macadam|marzipan|nougat|nusal|walnu[ts]|\bnuts?\b|almond|hazelnut/, ['nuss']],
   [/la[ck]tos/, ['laktose']], [/milch|molke|[kc]asein|butter|sahne|rahm|jogh?urt|yogh?urt|quark|schmand|whey|käse|kaese|\bmilk|dairy|cream|cheese|\bmilh/, ['laktose', 'milch']],
   [/glut+en|weizen|waizen|zöliak|zoeliak|zölliak|coeliac|celiac|wheat|barley|\brye\b|sprue|dinkel|roggen|gerste/, ['gluten']], [/hafer|getreide|\boats?\b/, ['gluten', 'hafer']],
   [/(^|\s)ei(er)?(?=\s|-|$|allerg|unver|klar|gelb|weiß)|hühnerei|huehnerei|eigelb|eiklar|mayo|\beggs?\b/, ['ei']], [/so[jy]a|\bsoy\b|tofu|edamame/, ['soja']],
   [/tintenfisch|muschel|weichtier|[kc]alamar|auster|mollus[kc]|mussel|squid|oyster|clam/, ['meeresfruechte']], [/krebs|krust|schalentier|meeresfr|meerestier|garnel|granat(?!apf)|shrimp|scampi|hummer|prawn|lobster|crab|shellfish/, ['meeresfruechte']], [/(?<!tinten)fisch|(?<!shell)\bfish/, ['fisch']],
   [/sell?erie|celery|zeller/, ['sellerie']], [/senf|mustard|mostrich/, ['senf']], [/sesam|tahin/, ['sesam']], [/lupin/, ['lupine']], [/sulfit|sulphit|schwefel|e ?22[0-8]/, ['sulfite']], [/tomate/, ['tomate']],
   [/halal|koscher|muslim/, ['schwein', 'alkohol', 'meeresfruechte']], [/schwein/, ['schwein']], [/rind/, ['rind']], [/geflügel|huhn|hähnchen|hühnchen|pute/, ['gefluegel']], [/rotes fleisch/, ['rind', 'schwein']],
-  [/\breis(?!e)|[a-zäöü]reis\b|risotto|paella/, ['reis']], [/\bmais|[a-zäöü]mais\b|polenta|popcorn|corn ?flakes|\bcorn\b/, ['mais']], [/hülsen(fr|-)|huelsenfr|legumin|\blegum/, ['huelse', 'soja', 'erdnuss']],
+  [/\breis(?!e)|[a-zäöü]reis\b|risotto|paella/, ['reis']], [/\bmais|[a-zäöü]mais\b|polenta|popcorn|corn ?flakes|\bcorn\b/, ['mais']], [/hülsen|huelsen|legumin|\blegum/, ['huelse', 'soja', 'erdnuss']],
   [/vegetar/, TERMS.vegetarisch], [/vegan/, TERMS.vegan], [/pes[ck]etar/, ['fleisch']], [/alkohol/, ['alkohol']], [/pilz/, ['pilz']],
 ];
 const artMemo = new Map();
@@ -103,7 +103,9 @@ export function allergens(text) {
 // Versteht Tellerpaar diese Angabe überhaupt? Sonst muss die App es sagen, statt still nichts zu tun.
 const kennt = t => !!TERMS[clean(t)] || allergens(t).length > 0 || !!canon(t);
 // „Nüsse und Kiwi“ sind zwei Angaben. Jede muss für sich gelten.
-export const teile = t => String(t || '').split(/[,;\n/+&]|(?<!-)\s(?:und|oder|sowie|u\.|and)\s/i).map(x => x.trim()).filter(Boolean);
+export const teile = t => String(t || '').split(/[,;\n/+&]|\s(?:und|oder|sowie|u\.|and)\s/i).map(x => x.trim().replace(/[\s-]*(allergie|allergiker(in)?|allergisch|unverträglichkeit|intoleranz)$/i, '').replace(/^(?:allergisch |allergie )?(gegen|auf|kein[e]?|ohne)\s+/i, '').replace(/\s*-$/, '')).filter(Boolean);
+// Vorrat: „Milch und Eier“ sind zwei Sachen, „rote und gelbe Paprika“ oder „1/2 Zwiebel“ nicht
+export const sachen = t => String(t || '').split(/[,;\n]/).map(x => x.trim()).filter(Boolean).flatMap(x => { const l = teile(x); return l.length > 1 && l.every(y => exact(y)) ? l : [x]; });
 export const knows = term => { const l = teile(term); return l.length > 0 && l.every(kennt); };
 // Einzelne Lebensmittel, die in Gemischtem stecken. Ohne Gewähr auf Vollständigkeit, deshalb bleibt der Hinweis auf die Packung.
 const DRIN = { ...Object.fromEntries(['Speisestärke', 'Backpulver', 'Glutenfreies Backpulver', 'Glutenfreies Mehl', 'Glutenfreie Nudeln', 'Glutenfreie Lasagneplatten', 'Glutenfreie Spätzle', 'Glutenfreies Brot', 'Glutenfreier Pizzateig', 'Glutenfreie Semmelbrösel'].map(n => [n, ['Kartoffeln']])), Gnocchi: ['Kartoffeln'], Schupfnudeln: ['Kartoffeln'], 'TK-Pommes': ['Kartoffeln'], 'Glutenfreie Gnocchi': ['Kartoffeln'], Pesto: ['Basilikum', 'Knoblauch'], Suppengrün: ['Karotten', 'Lauch', 'Petersilie'], 'TK-Gemüse': ['Karotten', 'Paprika', 'Zwiebeln', 'Brokkoli', 'Erbsen', 'Lauch', 'Champignons'],
@@ -165,7 +167,7 @@ export function ersatz(name, g, ings, darf) {
 }
 // Allergie: Was die App nicht ganz sicher kennt, gilt als nicht erlaubt. → '' (geht), 'enthält' oder 'unklar'
 export function risiko(term, name) {
-  const l = teile(term); if (l.length > 1) { const s = l.map(t => risiko(t, name)); return s.find(x => x === 'enthält') || s.find(Boolean) || ''; }
+  const l = teile(term); if (l.length > 1 || (l[0] && l[0] !== String(term).trim())) { const s = l.map(t => risiko(t, name)); return s.find(x => x === 'enthält') || s.find(Boolean) || ''; }
   if (!clean(term)) return '';
   const pur = !exact(name) && variants(clean(String(name).replace(/[()]/g, ' '))).some(v => PUR.has(v));
   if (pur && !variants(clean(term)).some(v => variants(clean(name)).includes(v) || (v.length > 3 && clean(name).includes(v))) && !inhalt(name).some(x => allergens(term).includes(x))) return '';

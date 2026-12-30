@@ -203,7 +203,10 @@ test('Allergie: Reis, Mais, Hülsenfrüchte sperren alles, was dazugehört', () 
 });
 test('Allergie: „und“, „/“ und „&“ trennen Angaben, jeder Teil zählt', () => {
   for (const [t, z] of [['Nüsse und Kiwi', 'Kiwi'], ['Eier und Erdbeeren', 'Erdbeeren'], ['Milch und Karotten', 'Karotten'], ['Zwiebeln und Knoblauch', 'Knoblauch'], ['Nüsse/Äpfel', 'Äpfel'], ['Ei & Senf', 'Senf']]) { assert.ok(F1.risiko(t, z), `${t}: ${z}`); assert.ok(F1.risiko(t, t.split(/ und |\/| & /)[0]), t); }
-  assert.ok(F1.risiko('Hülsen- und Schalenfrüchte', 'Linsen') && F1.risiko('Hülsen- und Schalenfrüchte', 'Walnüsse')); assert.ok(F1.knows('Eier und Erdbeeren')); assert.ok(!F1.knows('Milch und Xyzbeere'), 'unbekannter Teil muss gemeldet werden');
+  assert.ok(F1.risiko('Hülsen- und Schalenfrüchte', 'Linsen') && F1.risiko('Hülsen- und Schalenfrüchte', 'Walnüsse')); for (const [t, a, b] of [['Kartoffel- und Nussallergie', 'Kartoffeln', 'Walnüsse'], ['Milch- und Tomatenallergie', 'Milch', 'Tomaten'], ['Fisch- und Knoblauchallergie', 'Lachs', 'Knoblauch'], ['huelsen- und Schalenfrüchte', 'Linsen', 'Mandeln'], ['Schalen- und Hülsenfrüchte', 'Mandeln', 'Linsen'], ['Nüsse - und Milch', 'Walnüsse', 'Milch']]) { assert.ok(F1.risiko(t, a) && F1.risiko(t, b) && F1.knows(t), t); }
+  for (const [t, z] of [['Tomatenallergie', 'Tomaten'], ['Zwiebelunverträglichkeit', 'Zwiebeln'], ['allergisch auf Kiwi', 'Kiwi'], ['keine Paprika', 'Paprika'], ['Ei-Allergie', 'Eier'], ['Histaminintoleranz und Milch', 'Milch']]) assert.ok(F1.risiko(t, z), t);
+  assert.deepEqual(F1.sachen('Milch und Eier, 1/2 Zwiebel; rote und gelbe Paprika'), ['Milch', 'Eier', '1/2 Zwiebel', 'rote und gelbe Paprika']);
+  assert.ok(F1.knows('Eier und Erdbeeren')); assert.ok(!F1.knows('Milch und Xyzbeere'), 'unbekannter Teil muss gemeldet werden');
 });
 test('Allergie: Bewerten oder leeres Formular löscht nie die Warnung „nicht geprüft“', async () => {
   const { geklaert } = await import('../public/js/logic.js'), kind = { id: 'x', fehlt: true, intolerances: [] };
