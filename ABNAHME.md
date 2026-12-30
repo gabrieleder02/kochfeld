@@ -13,10 +13,10 @@ KI-Prüfung vom 30.12.2026. „Offen“ heißt: nicht belegt.
 | **K5 Budget** | bestanden | 50 gleichzeitige Anfragen, `tests/db.mjs:74` |
 | **K5 KI-Schlüssel ungültig** | KI-Knöpfe weg | `tests/oeffnung.cjs`, `tests/funktion/koch.mjs` |
 | **K6 Lebensmittelsicherheit** | Regeln mit Quelle auf alle Gerichte angewendet | `public/js/sicher.js`, `npm test`. Kein Mensch hat die Gerichte dafür nachgekocht, das behauptet die App auch nicht |
-| **K6 Auftauwasser** | offen | keine amtliche Quelle für den genauen Wortlaut gefunden, steht als Vorsicht da |
+| **K6 Auftauen** | Hinweis mit BfR-Quelle in Wochenplan und Einplanen | `public/js/app.js` (`tauHinweis`), `tests/zustaende.cjs` |
 | **K7 Bilder** | Zeichnungen verfeinert, keine Fotos | Startseite, `store/bilder/`, `public/icons/teilen.png` angesehen. Zeigen die echte App |
 | **K8 Fremde Rezepte** | bestanden | `npm run test:db`: Server lehnt Teilen ab |
-| **Ansichten** | bestanden | `tests/seiten.cjs`: 112 Ansichten, `tests/zustaende.cjs`: 226 Prüfungen. 320, 390, 768, 1280 px, hell und dunkel, leer, Fehler, lang, offline |
+| **Ansichten** | bestanden | `tests/seiten.cjs`: 112 Ansichten, `tests/zustaende.cjs`: 227 Prüfungen. 320, 390, 768, 1280 px, hell und dunkel, leer, Fehler, lang, offline |
 | **Barrierefreiheit** | axe ohne Verstoß, Tastatur, Fokus, 200 % Schrift, 44 px | dieselben Tests |
 | **Vorlesen mit echtem Gerät** | offen | nur mit Handy prüfbar |
 | **BFSG** | gilt nicht für Kleinstunternehmen mit Dienstleistung | `store/RECHT.md` |

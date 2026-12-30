@@ -9,6 +9,7 @@ export const QUELLEN = {
   nuss: ['BfR: Erstickungsgefahr von Kleinkindern durch Nüsse', BFR + 'presseinformation/erstickungsgefahr-von-kleinkindern-durch-nuesse/'],
   bohnen: ['BfR: Bohnen nur gegart genießen', BFR + 'en/press-release/only-enjoy-cooked-beans/'],
   reste: ['BfR: Vorkochen für mehrere Tage', BFR + 'presseinformation/vorkochen-fuer-mehrere-tage'],
+  tau: ['BfR: Geflügel sicher zubereiten', BFR + 'presseinformation/mehr-salmonellen-infektionen-in-europa-hygieneregeln-helfen-gefluegel-sicher-zuzubereiten/'],
   reis: ['BfR: Schutz vor Erkrankungen durch bakterielle Toxine', BFR + 'cm/350/verbrauchertipps-schutz-vor-lebensmittelbedingten-erkrankungen-durch-bakterielle-toxine.pdf'],
 };
 const RISIKO = 'Schwangere, kleine Kinder, ältere und kranke Menschen';

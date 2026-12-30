@@ -34,6 +34,7 @@ Jeder Fund ab der unabhängigen Prüfung hat einen Test (`tests/`, `tools/logic.
 | `schema.sql` | Kostenzähler der KI war von außen aufrufbar | hoch | nur noch der Server |
 | `schema.sql` | Fremde hätten vor den Verträgen Konten anlegen können | hoch | Schalter auf dem Server |
 | `schema.sql` | Eingelesene fremde Rezepte ließen sich teilen | hoch | Server lehnt ab |
+| `app.js` | Beim Auftauen fehlte der Hinweis aufs Auftauwasser, Knopf hieß „Liegt draußen“ | mittel | Hinweis mit BfR-Quelle, Knopf „Taut auf“ |
 | `app.css` | Lange Namen liefen aus dem Bild | niedrig | Umbruch |
 | Vorschau- und Store-Bilder | Nutzen nicht erkennbar | mittel | „Einmal kochen, zwei Ziele“ mit echter App |
 | `package-lock.json` | 2 Pakete mit kleinen Lücken (nur Bauwerkzeug) | niedrig | aktualisiert |

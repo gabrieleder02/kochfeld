@@ -744,6 +744,8 @@ const HOUR = { 'Frühstück': 8, 'Mittag': 12, 'Snack': 15, 'Abend': 18 };
 const dayTxt = d => { const n = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5); return n === 0 ? 'Heute' : n === 1 ? 'Morgen' : new Date(d).toLocaleDateString('de-DE', { weekday: 'long' }); };
 const clock = d => `${dayTxt(d).toLowerCase()} ${new Date(d).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`;
 // Große Stücke und lange Vorlaufzeit: Kühlschrank. Kurzfristig: kaltes Wasser, dann sofort garen.
+// Rohes Fleisch und Fisch: Auftauwasser ist voller Keime
+const tauHinweis = l => l.some(t => canon(t.name)?.groups.some(g => ['fleisch', '~fleisch', 'fisch', 'meeresfruechte'].includes(g))) ? `<p class="small">Fleisch und Fisch nie bei Zimmertemperatur auftauen. Auftauwasser sofort weggießen, nichts anderes damit berühren. <a href="${QUELLEN.tau[1]}" target="_blank" rel="noopener">Quelle</a></p>` : '';
 function thawTip(t, at) {
   const left = (new Date(at) - Date.now()) / 36e5, a = amount(t.name, t.g).a;
   const head = `<b>${esc(t.name)}</b>${t.g ? ` (${a})` : ''}: `;
@@ -770,7 +772,7 @@ function planSheet(r) {
   const ice = iceOf(R.c.ings);
   const draw = () => { const past = at() < Date.now(); sheet(`<h2>${esc(r.title)} einplanen</h2><div class="chips">${[0, 1, 2, 3, 4, 5, 6].map(d => { const x = new Date(); x.setDate(x.getDate() + d); return chip(dayTxt(x), T.d === d, 'pd', { d }); }).join('')}</div>
   <div class="seg">${Object.keys(HOUR).map(m => `<button data-act="pm" data-m="${m}" class="${T.m === m ? 'on' : ''}" aria-pressed="${!!(T.m === m)}">${m}</button>`).join('')}</div>
-  ${past ? '<p class="note err">Diese Zeit ist schon vorbei.</p>' : ice.length ? `<h3>Auftauen</h3><ul>${ice.map(t => `<li>${thawTip(t, at())}</li>`).join('')}</ul>` : '<p class="muted small">Dafür musst du nichts auftauen.</p>'}
+  ${past ? '<p class="note err">Diese Zeit ist schon vorbei.</p>' : ice.length ? `<h3>Auftauen</h3><ul>${ice.map(t => `<li>${thawTip(t, at())}</li>`).join('')}</ul>${tauHinweis(ice)}` : '<p class="muted small">Dafür musst du nichts auftauen.</p>'}
   <button class="btn" data-act="planOk" ${past ? 'disabled' : ''}>Einplanen</button>`, { keep: true }); };
   Object.assign(ACT, { pd: d => { T.d = +d.d; draw(); }, pm: d => { T.m = d.m; draw(); }, planOk: async () => {
     const { ings, ...rest } = r; await add('plans', { recipe: { ...rest, ings }, eat_at: at().toISOString(), meal: T.m, profile_ids: people().map(p => p.id), thaw: ice }); await load('plans'); close(); planReminders(true); view = 'kochen'; render(); scrollTo(0, 0); toast(ice.length ? 'Eingeplant. Auftauen steht oben.' : 'Eingeplant');
@@ -907,7 +909,7 @@ ACT.plusNote = () => { ls.set('plusNote', 1); stale = true; return plusSheet(); 
 const plusHtml = () => !A.on || (S.H.plan === 'betreiber' && !A.web) ? '' : `<h2>Tellerpaar Plus</h2><div class="card">${A.plus ? `<p>Eure Küche hat Plus.${A.own && new Date(A.own) > new Date() ? ` Aktuell bis ${date(A.own)}.` : ''}</p>${A.web ? `${A.ende ? '<p class="small">Gekündigt. Danach wird nichts mehr abgebucht.</p>' : '<button class="li" data-act="aboWeg">Abo kündigen</button>'}<button class="li" data-act="aboZurueck">Vertrag widerrufen</button>` : A.own ? '<p class="small"><a href="https://apps.apple.com/account/subscriptions" target="_blank" rel="noopener">Abo verwalten oder kündigen</a></p>' : ''}` : `${A.web ? '<p class="note err">Die letzte Zahlung hat nicht geklappt, deshalb ruht Plus. Kauf neu, dann endet das alte Abo von selbst, oder kündige.</p>' : ''}${PLUS()}<button class="btn" data-act="plus">Plus ansehen</button>${A.web ? '<button class="li" data-act="aboWeg">Abo kündigen</button>' : ''}`}</div>`;
 ACT.planOpen = d => {
   const p = D.plans.find(x => x.id === d.id); if (!p) return;
-  sheet(`<h2>${esc(p.recipe.title)}</h2><p class="muted">${dayTxt(p.eat_at)}, ${esc(p.meal)}</p>${p.thaw.length ? `<h3>Auftauen</h3>${p.thaw.map((t, i) => `<div class="card tight"><p>${t.done ? `<b>${esc(t.name)}</b> ist draußen` : thawTip(t, p.eat_at)}</p>${t.done ? '' : `<button class="btn small sec" data-act="thawDone" data-i="${i}">Liegt draußen</button>`}</div>`).join('')}` : ''}
+  sheet(`<h2>${esc(p.recipe.title)}</h2><p class="muted">${dayTxt(p.eat_at)}, ${esc(p.meal)}</p>${p.thaw.length ? `<h3>Auftauen</h3>${p.thaw.map((t, i) => `<div class="card tight"><p>${t.done ? `<b>${esc(t.name)}</b> taut auf` : thawTip(t, p.eat_at)}</p>${t.done ? '' : `<button class="btn small sec" data-act="thawDone" data-i="${i}">Taut auf</button>`}</div>`).join('')}${tauHinweis(p.thaw)}` : ''}
   <button class="btn" data-act="planGo">Rezept öffnen</button><button class="btn sec" data-act="planRm">Aus dem Plan nehmen</button>`);
   Object.assign(ACT, {
     thawDone: async x => { const t = p.thaw.map((y, i) => i === +x.i ? { ...y, done: true } : y); await thawOut(p.thaw[x.i].name); await upd('plans', p.id, { thaw: t }); await load('plans'); planReminders(); stale = true; ACT.planOpen(d); },
