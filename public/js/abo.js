@@ -1,19 +1,27 @@
 // Tellerpaar Plus. Kauf läuft über Apple (RevenueCat), ob Plus gilt, entscheidet allein der Server.
 import { NATIVE } from './native.js';
-import { sb, S, q } from './store.js';
+import { sb, S, q, ST } from './store.js';
 import { RC_KEY } from './config.js';
 import { Purchases, PURCHASES_ERROR_CODE } from '@revenuecat/purchases-capacitor';
-export const A = { on: false, plus: false, own: null };
+export const A = { on: false, plus: false, own: null, web: false, ende: false, start: null };
 export const locked = () => A.on && !A.plus;
-export const canBuy = () => NATIVE && !!RC_KEY;
+export const canBuy = () => NATIVE ? !!RC_KEY : ST.kauf;
+// Im Browser läuft der Kauf über unsere Kasse (Stripe). Preise stehen auch auf dem Server, dort zählen sie.
+export const PREIS = { jahr: { cent: 2999, text: '29,99 €', je: 'Jahr' }, monat: { cent: 399, text: '3,99 €', je: 'Monat' } };
+export async function kasse(action, body = {}) {
+  const { data, error } = await sb.functions.invoke('kochfeld-kasse', { body: { action, ...body } });
+  if (error) throw new Error((await error.context?.json?.().catch(() => null))?.error || 'Die Kasse ist gerade nicht erreichbar. Es wurde nichts abgebucht. Bitte versuch es gleich nochmal.');
+  return data;
+}
 export async function loadPlus() {
   const [r] = await q(sb.rpc('my_plus', { hid: S.H.id }));
-  Object.assign(A, { on: !!r?.abo_on, plus: !!r?.plus, own: r?.own_until || null });
+  Object.assign(A, { on: !!r?.abo_on, plus: !!r?.plus, own: r?.own_until || null, web: !!r?.web, ende: !!r?.gekuendigt, start: r?.start || null });
 }
 let ready;
 const setup = () => ready ??= Purchases.configure({ apiKey: RC_KEY, appUserID: S.me.id }).catch(e => { ready = null; throw e; });
 // Server neu fragen, z. B. nach Kauf oder wenn eine Verlängerung verpasst wurde
 export async function syncPlus() {
+  if (!NATIVE) { await kasse('status'); return loadPlus(); }
   const { error } = await sb.functions.invoke('kochfeld-abo', { body: {} });
   if (error) throw new Error((await error.context?.json?.().catch(() => null))?.error || error.message);
   await loadPlus();

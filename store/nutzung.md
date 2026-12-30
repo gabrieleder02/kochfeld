@@ -34,7 +34,22 @@ Beleidigungen, Hass, rechtswidrige oder jugendgefährdende Inhalte, Spam, automa
 
 ## Kosten
 
-Tellerpaar ist derzeit kostenlos.
+Kochbuch, Vorrat, Kochmodus und alle Allergie-Funktionen sind kostenlos.
+
+## Tellerpaar Plus
+
+Plus kostet 29,99 € im Jahr oder 3,99 € im Monat, Endpreise. Es umfasst Wochenplan mit Einkaufsliste, zwei Ziele auf Dauer, Rezepte einlesen und KI-Ideen (bis 10 Anfragen am Tag), für alle in deiner Küche. Fällt die KI aus, laufen alle anderen Funktionen weiter. Dauert ein Ausfall länger als eine Woche, erstatten wir auf Wunsch den Anteil für diese Zeit.
+
+- Vertragsschluss im Browser: Du wählst eine Laufzeit, gibst bei Stripe eine Zahlungsart an und siehst dann alles im Überblick. Mit „Zahlungspflichtig bestellen“ gibst du deine Bestellung ab. Der Vertrag kommt zustande, wenn Plus freigeschaltet ist. Fehler kannst du bis dahin mit „Abbrechen“ oder der Zurück-Taste korrigieren. Vertragssprache ist Deutsch. Den Vertragstext bekommst du per E-Mail und zum Speichern.
+- Vertragsschluss in der iPhone-App: über Apple, mit den Preisen und Regeln, die Apple beim Kauf anzeigt.
+- Probezeit: Beim ersten Abo sind 14 Tage gratis. Kündigst du vorher, wird nichts abgebucht.
+- Laufzeit: Das Monatsabo verlängert sich um je einen Monat, bis du kündigst. Das Jahresabo läuft nach dem ersten Jahr weiter, bis du kündigst. Dann gilt höchstens ein Monat Frist, zu viel Bezahltes bekommst du zurück.
+- Kündigen: im Browser unter Profile oder auf der Seite [Verträge hier kündigen](/kuendigen), beim iPhone-Abo in deinen Apple-Einstellungen.
+- Widerruf: 14 Tage, siehe [Vertrag widerrufen](/widerruf).
+- Klappt eine Abbuchung nicht, bleibt Plus noch 7 Tage an. Danach ruht es, bis die Zahlung geht.
+- Endet Plus, bleiben deine Daten, Rezepte und Pläne erhalten. Nur neue Pläne, die Einkaufsliste, Einlesen und KI sind dann aus.
+
+Eine Preiserhöhung gilt nur, wenn du ihr zustimmst. Ohne Zustimmung können wir den Vertrag zum Ende des bezahlten Zeitraums kündigen.
 
 ## Haftung
 

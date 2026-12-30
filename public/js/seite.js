@@ -51,3 +51,20 @@ if (kf) kf.onsubmit = async e => {
   } catch (x) { o.textContent = x.message || 'Das hat nicht geklappt. Bitte schreib eine E-Mail.'; }
   b.disabled = false;
 };
+
+// Kündigen und widerrufen
+const vf = $('#vform');
+if (vf) {
+  const gb = $('#v_gb'); vf.onchange = () => { if (gb) { gb.hidden = vf.v_a.value === 'ordentlich'; $('#v_g').required = !gb.hidden; } };
+  vf.onsubmit = async e => {
+    e.preventDefault(); const b = vf.querySelector('button'), o = $('#v_o'), w = vf.dataset.art === 'widerruf'; if (b.disabled) return; b.disabled = true; o.textContent = '';
+    try {
+      const { SUPABASE_URL, SUPABASE_ANON_KEY } = await import('./config.js'), grund = w ? '' : [vf.v_a.value, $('#v_g').value.trim(), $('#v_z').value && `gewünschtes Ende ${$('#v_z').value}`].filter(Boolean).join(', ');
+      const r = await fetch(`${SUPABASE_URL}/functions/v1/kochfeld-kasse`, { method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'antrag', art: vf.dataset.art, name: $('#v_n').value, konto: $('#v_k').value, mail: $('#v_m').value, grund }) }), d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || 'Das hat nicht geklappt.');
+      const text = `${w ? 'Dein Widerruf' : 'Deine Kündigung'} zu Tellerpaar Plus ist am ${d.am} eingegangen. Nummer: ${d.nummer}. Name: ${$('#v_n').value}, Nutzername: ${$('#v_k').value}, E-Mail: ${$('#v_m').value}${grund ? `, Angaben: ${grund}` : ''}.`;
+      const p = document.createElement('p'), a = document.createElement('a'); p.className = 'note'; p.textContent = `${text} ${w ? 'Alles Weitere' : 'Wann Plus endet,'} steht in der Bestätigung, die du per E-Mail bekommst.`; a.className = 'btn sec'; a.textContent = 'Bestätigung speichern'; a.download = 'tellerpaar-bestaetigung.txt'; a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+      p.tabIndex = -1; vf.replaceChildren(p, a); p.focus();
+    } catch (x) { o.textContent = `${x.message.includes('fetch') ? 'Keine Verbindung.' : x.message} Du kannst auch eine E-Mail an die Adresse im Impressum schicken.`; b.disabled = false; }
+  };
+}

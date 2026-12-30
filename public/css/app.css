@@ -174,3 +174,6 @@ nav#nav{background:var(--bg)}nav#nav button{position:relative;font-size:0.7647re
 .dish{border-radius:0}@media (min-width:900px){.big1{font-size:3.8rem}}
 .sheet-x+h2+p{margin-right:52px}
 .held{margin:4px 0 20px}.held p{margin:6px 0 0}.land .lead{margin-top:0}
+
+.sicher{margin:16px 0}.sicher li{margin:0 0 8px}.sicher a{display:inline-block;padding:4px 0;min-height:24px;color:var(--muted)}details.sicher{border:1px solid var(--line);border-left:5px solid var(--f2);padding:0 14px}details.sicher summary{min-height:48px}
+.best th{width:32%}.best b{white-space:nowrap}.vertrag{white-space:pre-line}.ek small{display:block}.ek .gone::after{content:"im Wagen";color:var(--muted)}

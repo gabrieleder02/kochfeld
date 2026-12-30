@@ -10,7 +10,11 @@ Tippe bei der Anmeldung auf „Passwort vergessen“. Mit E-Mail im Konto bekomm
 
 ## Was kostet Tellerpaar?
 
-Nichts. Es gibt keine Käufe und keine Werbung.
+Kochbuch, Vorrat, Kochmodus und alle Allergie-Funktionen sind gratis, ohne Werbung. [Tellerpaar Plus](/plus) kostet 29,99 € im Jahr oder 3,99 € im Monat und bringt Wochenplan mit Einkaufsliste, zwei Ziele auf Dauer, Einlesen und KI-Ideen.
+
+## Plus kündigen oder zurückgeben
+
+Im Browser gekauft: unter Profile oder auf [Verträge hier kündigen](/kuendigen) und [Vertrag widerrufen](/widerruf). In der iPhone-App gekauft: Einstellungen → dein Name → Abonnements.
 
 ## Wie wird gerechnet?
 

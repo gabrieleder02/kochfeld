@@ -52,8 +52,16 @@ async function beleg(kunde: string, titel: string, text: string, einmal: string)
     await stripe("POST", `invoices/${r.id}/finalize`, { auto_advance: false }, einmal + "f"); await stripe("POST", `invoices/${r.id}/send`, {}, einmal + "s"); return true;
   } catch (e) { console.error("Beleg", e); return false; }
 }
-const RECHT = `Widerruf: Du kannst den Vertrag 14 Tage lang ab Vertragsschluss ohne Grund widerrufen, am einfachsten über ${WEB}/widerruf oder per Mail an die Adresse im Impressum (${WEB}/impressum). Zusätzlich gilt freiwillig: Bis 14 Tage nach der ersten Abbuchung bekommst du den vollen Betrag zurück. Die Erstattung geht spätestens nach 14 Tagen auf dasselbe Zahlungsmittel. Kündigen: jederzeit unter ${WEB}/kuendigen, Plus läuft dann bis zum Ende des bezahlten Zeitraums. Nutzungsbedingungen: ${WEB}/nutzung`;
-const vertrag = (t: string, probe: boolean, ab: number, am: Date) => `Bestätigung deines Vertrags\nTellerpaar Plus, geschlossen am ${zeit(am)}.\nLeistung: Wochenplan mit Einkaufsliste, zweites Ziel dauerhaft, Rezepte einlesen, KI-Ideen (bis 10 Anfragen am Tag), für alle in deiner Küche.\nPreis: ${TARIF[t].text}, Endpreis${probe ? `. ${PROBE} Tage gratis, erste Abbuchung am ${tag(ab)}` : ""}.\nLaufzeit: ${t === "jahr" ? "ein Jahr. Danach läuft der Vertrag weiter, bis du kündigst, dann jederzeit mit höchstens einem Monat Frist und anteiliger Erstattung" : "ein Monat, verlängert sich um je einen Monat, bis du kündigst"}.\n${RECHT}`;
+// Die volle Widerrufsbelehrung samt Anschrift kommt von unserer eigenen Seite, damit sie nur an einer Stelle steht
+async function belehrung() {
+  try {
+    const h = await (await fetch(`${WEB}/widerruf`, { signal: AbortSignal.timeout(8000) })).text(), t = h.match(/<div id="belehrung">([\s\S]*?)<\/div>/)?.[1];
+    if (t) return t.replace(/<br>|<\/(p|h2)>/g, "\n").replace(/<.*?>/g, "").replace(/&#(\d+);/g, (_, c) => String.fromCodePoint(+c)).replace(/\n{2,}/g, "\n").trim();
+  } catch (e) { console.error("Belehrung", e); }
+  return `Widerruf: Du kannst den Vertrag 14 Tage lang ab Vertragsschluss ohne Grund widerrufen, über ${WEB}/widerruf oder per E-Mail an die Adresse auf ${WEB}/impressum.`;
+}
+const RECHT = `Freiwillig: Bis 14 Tage nach der ersten Abbuchung bekommst du im Browser den vollen Betrag zurück. Kündigen: jederzeit unter ${WEB}/kuendigen, Plus läuft dann bis zum Ende des bezahlten Zeitraums. Nutzungsbedingungen: ${WEB}/nutzung`;
+const vertrag = async (t: string, probe: boolean, ab: number, am: Date) => `Bestätigung deines Vertrags\nTellerpaar Plus, geschlossen am ${zeit(am)}.\nLeistung: Wochenplan mit Einkaufsliste, zweites Ziel dauerhaft, Rezepte einlesen, KI-Ideen (bis 10 Anfragen am Tag), für alle in deiner Küche.\nPreis: ${TARIF[t].text}, Endpreis${probe ? `. ${PROBE} Tage gratis, erste Abbuchung am ${tag(ab)}` : ""}.\nLaufzeit: ${t === "jahr" ? "ein Jahr. Danach läuft der Vertrag weiter, bis du kündigst, dann jederzeit mit höchstens einem Monat Frist und anteiliger Erstattung" : "ein Monat, verlängert sich um je einen Monat, bis du kündigst"}.\n${RECHT}\n${await belehrung()}`;
 
 async function kuendige(uid: string) {
   const a = await zeile(uid); if (!a?.web_abo) throw new Hinweis("Zu diesem Konto gibt es kein Abo aus dem Browser. Ein iPhone-Abo kündigst du in deinen Apple-Einstellungen.");
@@ -101,7 +109,7 @@ async function bestelle(uid: string, plan: string, cs: string) {
   try { s = await stripe("POST", "subscriptions", neu, `best-${cs}-${plan}`); }
   catch (e) { if (e instanceof Stripe && (e.status === 402 || e.code === "subscription_payment_intent_requires_action")) throw new Hinweis("Deine Bank hat die Zahlung abgelehnt. Es wurde nichts abgebucht. Versuch es mit einer anderen Zahlungsart."); throw e; }
   await hole(s.id); await admin.rpc("zaehle_kauf", { w: "kauf" });
-  const text = vertrag(plan, probe, (s.trial_end ?? s.created) * 1000, new Date(s.created * 1000));
+  const text = await vertrag(plan, probe, (s.trial_end ?? s.created) * 1000, new Date(s.created * 1000));
   return { ok: true, text, mail: await beleg(k, "Bestätigung deines Vertrags", text, `vb-${s.id}`) };
 }
 async function kasse(uid: string, cs: string) {
@@ -135,7 +143,7 @@ Deno.serve(async (req) => {
       // Passen Konto und Mailadresse zum Abo, wirkt der Antrag sofort. Nach außen sieht die Antwort immer gleich aus.
       try {
         const acc = gut(await admin.from("accounts").select("user_id").eq("username", konto).maybeSingle()) as any, abo = acc && await zeile(acc.user_id);
-        if (KEY && abo?.web_kunde && String((await stripe("GET", `customers/${abo.web_kunde}`)).email ?? "").toLowerCase() === mail) { await (art === "widerruf" ? widerrufe : kuendige)(acc.user_id); await admin.from("vertrag_antraege").update({ erledigt: true }).eq("id", a.id); }
+        if (KEY && abo?.web_kunde && String((await stripe("GET", `customers/${abo.web_kunde}`)).email ?? "").toLowerCase() === mail) { await (art === "widerruf" ? widerrufe : kuendige)(acc.user_id); await admin.from("vertrag_antraege").update({ erledigt: !/^ausserordentlich/.test(t(b.grund, 20)) }).eq("id", a.id); }
       } catch (e) { console.error("Antrag", e); }
       return json({ ok: true, am: zeit(new Date(a.created_at)), nummer: a.id.slice(0, 8) });
     }

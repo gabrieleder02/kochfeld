@@ -6,6 +6,29 @@ export const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 export const S = { me: null, H: null };
 export const D = { profiles: [], staples: [], pantry: [], recipes: [], cooked: [], feedback: [], plans: [] };
 // Freunde und Post: unabhängig von der Küche
+// Was ist offen? Bis der Server antwortet, gilt der vorsichtige Stand: nichts Persönliches hochladen, keine KI, kein Kauf
+export const ST = { da: false, offen: false, ki: false, kauf: false };
+export async function loadStand() {
+  const [r] = await q(sb.rpc('stand')); Object.assign(ST, { da: true, offen: !!r?.offen, ki: !!r?.ki, kauf: !!r?.kauf });
+  if (r?.ki_alt && S.me) sb.functions.invoke('kochfeld-koch', { body: { action: 'status' } }).then(({ data }) => { if (data?.ki) return loadStand(); }).catch(() => {});
+}
+// Körperdaten, Ziele, Allergien und Notizen: auf dem Server nur nach Eröffnung und Zustimmung, sonst nur auf diesem Gerät
+const KOERPER = ['sex', 'birth_year', 'height_cm', 'weight_kg', 'activity', 'goal', 'protein_per_kg', 'meal_share', 'satiety', 'intolerances', 'notes'];
+const hier = { get: () => { try { return JSON.parse(localStorage.getItem('kf2.koerper')) || {}; } catch { return {}; } }, set: o => localStorage.setItem('kf2.koerper', JSON.stringify(o)) };
+const nimm = o => Object.fromEntries(KOERPER.filter(k => k in o).map(k => [k, o[k]]));
+export const hoch = () => ST.offen && !!P.consents?.has('gesundheit');
+export const nurHier = () => hier.get();
+export const vergiss = id => { const h = hier.get(); if (id) delete h[id]; id ? hier.set(h) : localStorage.removeItem('kf2.koerper'); };
+export async function saveProfile(id, row) {
+  const k = nimm(row), alt = D.profiles.find(p => p.id === id), neuAll = alt && k.intolerances && k.intolerances.join() !== alt.intolerances.join();
+  const rest = hoch() ? { ...row, lokal: false } : { ...Object.fromEntries(Object.entries(row).filter(([x]) => !(x in k))), ...(!id || neuAll ? { lokal: true } : {}) };
+  if (!hoch() && k.intolerances && !k.intolerances.length) rest.intolerances = []; // Löschen geht auch auf dem Server immer
+  if (id) { if (Object.keys(rest).length) await upd('profiles', id, rest); } else id = (await add('profiles', rest))[0].id;
+  const h = hier.get(); if (hoch()) delete h[id]; else if (Object.keys(k).length) h[id] = { ...(alt ? nimm(alt) : {}), ...h[id], ...k }; hier.set(h);
+  return id;
+}
+// Nach der Eröffnung: was bisher nur hier lag, nach ausdrücklicher Zustimmung speichern
+export async function hochladen() { for (const [id, k] of Object.entries(hier.get())) { const p = D.profiles.find(x => x.id === id); if (p) await saveProfile(id, { ...k }); else vergiss(id); } }
 export const P = { name: '', code: true, friends: [], inbox: [], consents: null };
 export async function loadSocial() {
   const [a, f, i, c] = await Promise.all([q(sb.rpc('my_account')), q(sb.rpc('friends_list')), q(sb.rpc('inbox')), q(sb.from('consents').select('kind'))]);
@@ -19,6 +42,7 @@ export async function load(...ts) {
     let r = sb.from(t).select('*').eq('household_id', S.H.id);
     r = t === 'cooked' || t === 'feedback' ? r.order(t === 'cooked' ? 'cooked_at' : 'created_at', { ascending: false }).limit(400) : r.order('created_at');
     D[t] = await q(r);
+    if (t === 'profiles') { const h = hier.get(); D.profiles = D.profiles.map(p => h[p.id] ? { ...p, ...h[p.id], hier: true } : p.lokal ? { ...p, fehlt: true } : p); }
   }));
 }
 export const loadAll = () => load(...Object.keys(D));
