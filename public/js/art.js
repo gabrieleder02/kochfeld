@@ -37,7 +37,7 @@ const cloud = c => () => P('M-7 2C-9-2-5-5-3-4-1-7 4-6 4-3.500 8-4 9 1 6 3 3 6-4
 // Zutat → [Stück, wie groß es wirkt: g = Blickfang, m = mittel, k = klein gestreut]
 const PIECE = [
   [/^Lachs|TK-Lachs/, fish('#f4875f', '#c75a35', '#ffd0b5'), 'g'], [/Räucherlachs/, cloud('#f58a5e'), 'm'], [/Seelachs|Forelle/, fish('#f3e3c4', '#c99f62', '#d9b981'), 'g'], [/Fischstäbchen/, strip('#e2a24a', '#a5661f'), 'm'], [/Garnelen/, shrimp, 'm'], [/Thunfisch/, crumb('#dcb7a0', '#a87a62'), 'm'],
-  [/Schnitzel/, crumbed, 'g'], [/Rindersteak|Schweinefilet/, grill('#8b4a30', '#4d2415'), 'g'], [/Hähnchenschenkel/, grill('#c97f3a', '#7f4417'), 'g'], [/Hähnchen|Pute/, strip('#e6b06a', '#a96a2c'), 'm'], [/hack/i, crumb('#9a5a37', '#5f3017'), 'm'], [/gulasch/i, cube('#7e4028', '#472011', 7), 'm'],
+  [/schnitzel/i, crumbed, 'g'], [/Rindersteak|Schweinefilet/, grill('#8b4a30', '#4d2415'), 'g'], [/Hähnchenschenkel/, grill('#c97f3a', '#7f4417'), 'g'], [/Hähnchen|Pute/, strip('#e6b06a', '#a96a2c'), 'm'], [/hack/i, crumb('#9a5a37', '#5f3017'), 'm'], [/gulasch/i, cube('#7e4028', '#472011', 7), 'm'],
   [/Wiener|Bratwurst/, saus, 'g'], [/Speck/, strip('#cf5a45', '#8d2c20'), 'k'], [/Schinken|Leberkäse/, strip('#f0a298', '#c46a62'), 'm'], [/^Eier$/, halfEgg, 'm'], [/Tofu/, cube('#f0dcb0', '#bd9552'), 'm'],
   [/Paprika$/, strip('#e23d28', '#a11f10'), 'm'], [/Kirschtomaten|^Tomaten$|Getrocknete/, tomato, 'm'], [/Brokkoli/, floret('#5fa03c', '#386b20', '#a9c777'), 'm'], [/Blumenkohl/, floret('#fbf3df', '#d8c79e', '#dfe3b4'), 'm'], [/Karotten/, disc('#f58a2a', '#c75f0c'), 'm'], [/Zucchini/, disc('#dbe6a0', '#4c7f2c', 5), 'm'], [/Gurke/, disc('#e0f0bb', '#4f8f3a', 5), 'm'], [/Aubergine/, disc('#e5d3a8', '#4a2350', 5.500), 'm'],
   [/Champignons|Pilze/, shroom, 'm'], [/Spinat/, leaf('#4d8a35', '#2f5f1d'), 'm'], [/Rucola/, leaf('#6ea63f', '#3f6f21'), 'm'], [/^Salat|Suppengrün/, frill('#8cc152', '#5c9130'), 'm'], [/Weißkraut|Sauerkraut|Lauch|Sellerie|Kohlrabi/, cloud('#dfe8b0'), 'm'], [/Rotkohl|Rote Bete/, cloud('#8d3a72'), 'm'], [/Rosenkohl/, disc('#a9cf69', '#5c9130', 4.800), 'm'],
@@ -71,17 +71,36 @@ function pickBase(names, T, t) {
   if (has(/Spaghetti|Bandnudeln|Mie|Reisnudeln/) || /zucchininudel/i.test(t)) return /zucchininudel/i.test(t) ? R => BASES.spaghetti(R, '#b9d878', '#6d9a3a') : has(/Reisnudeln/) ? R => BASES.spaghetti(R, '#f7efdc', '#d3c5a0') : BASES.spaghetti;
   if (has(/^Nudeln|Vollkornnudeln|Tortellini|Spätzle/)) return BASES.penne; if (has(/Gnocchi|Schupf/)) return BASES.gnocchi;
   if (has(/knödel/i)) return BASES.knoedel; if (/brei|püree|stampf|polenta/i.test(t)) return BASES.brei;
-  if (has(/Reis/) || /blumenkohlreis/i.test(t)) return BASES.reis; if (has(/Bulgur|Couscous|Quinoa/)) return BASES.korn;
+  if (has(/^(?!.*(essig|nudel|papier|wein|flocken)).*reis/i) || /blumenkohlreis/i.test(t)) return BASES.reis; if (has(/Bulgur|Couscous|Quinoa/)) return BASES.korn;
   if (has(/Pommes/) || /pommes/i.test(t)) return BASES.pommes; if (has(/Kartoffeln/)) return BASES.kartoffel;
   return T.includes('salat') || has(/^Salat/) ? BASES.gruen : null;
 }
+// Handkorrekturen für bekannte Gerichte: was man auf dem fertigen Teller nicht sieht (ohne) und was dazugehört (dazu)
+const braun = strip('#c98a4a', '#7f4c1c'), klecks = c => cloud(c), roest = ring('#a9601c'), kaese = cloud('#fbdc85'), brot = () => B(-9, -6, 18, 13, 3, '#a5661f') + B(-9, -7, 18, 13, 3, '#f0c98a') + B(-6.500, -4.500, 13, 8, 2, '#fbe3a0');
+const nudel = () => L('M-6 0Q-3-4 0 0T6 0', '#d9a544', 2.800) + L('M-6-.3Q-3-4.300 0-.3T6-.3', '#f8d680', 2);
+const schote = () => P('M-13 1C-14-9-5-11 0-9 5-11 14-9 13 1 12 11 4 12 0 11-4 12-12 11-13 1z', '#a11f10') + P('M-12 0C-13-8-5-10 0-8 5-10 13-8 12 0 11 9 4 10 0 9-4 10-11 9-12 0z', '#e23d28') + E(0, 1, 8.500, 6.500, '#8a4d28') + [[-4, -1], [2, 2], [4, -2], [-1, 4]].map(([x, y]) => C(x, y, 1.500, '#fff6e0')).join('') + E(0, -1, 5, 3, '#fbdc85', 'opacity=".85"');
+const taco = () => P('M-16 6A16 16 0 0 1 16 6z', '#b87b34', 'transform="translate(0 3)"') + frill('#8cc152', '#5c9130')().replace(/^/, '<g transform="translate(-6 -6)">') + '</g>' + frill('#8cc152', '#5c9130')().replace(/^/, '<g transform="translate(7 -6)">') + '</g>' + [[-9, -6, '#e2492c'], [-3, -9, '#ffd23c'], [3, -10, '#9a5a37'], [9, -6, '#e2492c'], [0, -7, '#9a5a37'], [6, -8, '#ffd23c'], [-6, -9, '#9a5a37']].map(([x, y, c]) => C(x, y, 2.300, c)).join('') + P('M-16 8A16 15 0 0 1 16 8Q0 11-16 8z', '#f2c56c') + L('M-11 5A12 10 0 0 1 8-1', '#fff', 1, 'opacity=".4"');
+const ecke = () => P('M-15 9Q0 15 15 9L1-13Q0-14-1-13z', '#a9702c', 'transform="translate(0 2)"') + P('M-15 9Q0 15 15 9L1-13Q0-14-1-13z', '#f0c98a') + P('M-13.500 8.500Q0 14 13.500 8.500L12 6Q0 11-12 6z', '#ffc93f') + [[-4, 3], [4, 0], [0, -5], [7, 5]].map(([x, y]) => E(x, y, 2, 1.200, '#b87b34', 'opacity=".7"')).join('');
+const fetzen = () => [[-9, -3, 20], [2, -8, 80], [10, 1, 140], [-3, 5, 10], [7, 10, 60], [-10, 9, 100]].map(([x, y, a]) => put(() => crumb('#edbb67', '#b8752c')(), x, y, a, 1.700)).join('') + [[-5, -1], [5, 4], [1, 12]].map(([x, y]) => C(x, y, 1.500, '#5b3344')).join('') + [[-8, -6], [3, -9], [9, 3], [-2, 6]].map(([x, y]) => C(x, y, .9, '#fff')).join('');
+const knolle = () => C(0, 1.500, 13, '#d8b77c') + C(0, 0, 12.500, '#fbeecb') + E(-4, -5, 4, 2.500, '#fff', 'opacity=".7"') + [[2, 2], [5, -3], [-3, 4], [0, -2], [-7, 1]].map(([x, y]) => C(x, y, .8, '#3a1d29')).join('');
+const SO = {
+  'kaiserschmarrn-mit-apfelmus': { stueck: fetzen, dip: '#f3dc8a' }, 'dampfnudeln-mit-zwetschgen': { stueck: knolle, dip: '#7b2d6b' }, 'pellkartoffeln-mit-kraeuterquark': { ohne: /Zwiebel/, dip: '#fffdf6' },
+  'spaghetti-carbonara': { ohne: /Eier/, dazu: [[kaese, 'k']] }, 'kaesespaetzle-mit-roestzwiebeln': { ohne: /Salat/, dazu: [[kaese, 'm'], [roest, 'k']] }, 'flammkuchen': { ohne: /Salat/, dazu: [[ring('#c98aa8'), 'k']] },
+  'gebratener-reis-mit-ei-und-gemuese': { ohne: /Eier/, dazu: [[klecks('#fbd35c'), 'm']], nass: 0 }, 'teriyaki-haehnchen-mit-reis': { nass: 0, ohne: /Hähnchen/, dazu: [[braun, 'm']] }, 'haehnchen-suess-sauer': { ton: ['#c93a1c', '#ee7a3a'] }, 'erdnuss-nudeln-mit-tofu': { ton: ['#b9762f', '#dba052'] }, 'bibimbap': { nass: 0, ei: 1 },
+  'gyros-mit-tzatziki-und-ofenkartoffeln': { ohne: /schnitzel|Zwiebel/i, dazu: [[braun, 'm'], [braun, 'm']], dip: '#fffdf6' }, 'currywurst-mit-ofenpommes': { ohne: /kraut/i, dip: '#d8431f' }, 'schweizer-wurstsalat-mit-brot': { ohne: /^Salat/ , dazu: [[strip('#f8d679', '#cda03a'), 'm']] },
+  'tomatensuppe-mit-kaesetoast': { ohne: /Schinken/, dazu: [[brot, 'g']] }, 'kuerbissuppe-mit-knusperbrot': { ohne: /Kürbis|Karotten|Kartoffel/, dazu: [[cube('#e0a04c', '#a5661f', 5), 'm']] }, 'huehnersuppe-mit-nudeln': { ohne: /Suppengrün/, dazu: [[nudel, 'm'], [disc('#f58a2a', '#c75f0c'), 'm']] },
+  'hummus-mit-gemuesesticks': { ton: ['#d8bd88', '#f0dcae'], ohne: /Gurke|Karotten/, dazu: [[strip('#f58a2a', '#c75f0c'), 'm'], [strip('#9bcb62', '#4f8f3a'), 'm']] }, 'gefuellte-paprika-mit-hack-und-reis': { stueck: schote }, 'beef-tacos': { stueck: taco }, 'haehnchen-quesadillas': { stueck: ecke },
+  'schnitzel-mit-kartoffelsalat': { ohne: /Eier/ }, 'jaegerschnitzel-mit-spaetzle': { ohne: /Eier/ }, 'ramen-mit-ei-und-haehnchen': { ton: ['#9a5a24', '#d99b52'], dazu: [[nudel, 'm']] },
+};
 const cache = new Map();
 export function art(r) {
   const id = r.key + r.title; if (cache.has(id)) return cache.get(id);
   const R = rand(r.title), T = r.tags || [], t = r.title, ing = r.ings.map(i => ({ n: canon(i.name)?.name || i.name, g: i.g })), names = ing.map(i => i.n), has = re => names.some(n => re.test(n));
   const tops = []; for (const i of ing) { const p = PIECE.find(([re]) => re.test(i.n)); if (p && i.g >= (i.n === 'Eier' ? 45 : 6)) tops.push({ f: /hack/i.test(i.n) && /bällchen|pflanzerl|köfte|cevap|frikadelle|polpette/i.test(t) ? ball : p[1], k: p[2], g: i.g, n: i.n }); }
+  const so = SO[r.key] || {}; if (so.ohne) for (let i = tops.length; i--;) if (so.ohne.test(tops[i].n)) tops.splice(i, 1);
+  for (const [f, k] of so.dazu || []) tops.push({ f, k, g: 90, n: '+' });
   const herb = has(HERB) || has(/Frühlings/);
-  const sauce = /tomat|bolognese|chili|shakshuka|arrabb|pizza|gulasch/i.test(t) || has(/Passierte|Dosentomaten/) ? ['#c93a1c', '#e8603a'] : has(/Curry|Kurkuma/) && has(/Kokosmilch|Joghurt|Sahne/) ? ['#dc9522', '#f3bd4b'] : has(/Spinat/) && /rahm|suppe/i.test(t) ? ['#6c9440', '#9cbf63'] : /kürbis|karotten|süßkartoffel/i.test(t) ? ['#e07a1a', '#f6a243'] : has(/Rote Linsen/) ? ['#d98631', '#f0ab57'] : has(/Sahne|Schmand|Frischkäse|Kokosmilch|Milch/) ? ['#e2c993', '#f8e8c2'] : has(/Sojasoße/) ? ['#5c2f14', '#8a5027'] : ['#b9762f', '#dba052'];
+  const sauce = so.ton || (/tomat|bolognese|chili|shakshuka|arrabb|pizza|gulasch/i.test(t) || has(/Passierte|Dosentomaten/) ? ['#c93a1c', '#e8603a'] : has(/Curry|Kurkuma/) && has(/Kokosmilch|Joghurt|Sahne/) ? ['#dc9522', '#f3bd4b'] : has(/Spinat/) && /rahm|suppe/i.test(t) ? ['#6c9440', '#9cbf63'] : /kürbis|karotten|süßkartoffel/i.test(t) ? ['#e07a1a', '#f6a243'] : has(/Rote Linsen/) ? ['#d98631', '#f0ab57'] : has(/Sahne|Schmand|Frischkäse|Kokosmilch|Milch/) ? ['#e2c993', '#f8e8c2'] : has(/Sojasoße/) ? ['#5c2f14', '#8a5027'] : ['#b9762f', '#dba052']);
   let s = '', dishes = '', rad = 27, gap = 10.500, box, n = 15, cx = 50, cy = 50;
   const plate = () => C(50, 53, 45, '#10211c', 'opacity=".16"') + C(50, 50, 45, '#fbfdfa') + C(50, 50, 45, 'none', 'stroke="#cfdad0" stroke-width="1"') + C(50, 50, 34.500, '#e9efe9') + C(50, 51, 33.5, '#f8fbf7');
   const bowl = (c, in1, in2) => C(50, 53, 44, '#10211c', 'opacity=".18"') + C(50, 50, 44, c) + C(50, 50, 38.500, '#0002') + C(50, 51, 37, in1) + C(50, 52, 34.500, in2);
@@ -96,7 +115,9 @@ export function art(r) {
     return o;
   };
   const fr = T.includes('fr') || T.includes('sn');
-  if (/shake|lassi/i.test(t)) {
+  if (so.stueck) {
+    s = plate() + [[32, 38, -14], [68, 40, 12], [50, 67, 3]].map(([x, y, a]) => put(so.stueck, x, y, a, 1.150)).join('') + (herb ? spots(R, 12, 34, 9).map(([x, y]) => E(x, y, 1.500, .8, '#3f7f2b')).join('') : '') + (so.dip ? put(cloud(so.dip), 50, 46, 15, 1.300) : '');
+  } else if (/shake|lassi/i.test(t)) {
     const c = has(/Mango/) ? ['#f4a72c', '#ffcf62'] : has(/Beeren/) ? ['#a83a6d', '#d96c9b'] : ['#c9a05c', '#ecd09a'];
     s = E(50, 92, 24, 4, '#10211c', 'opacity=".18"') + P('M27 18H73L67 88Q66 92 62 92H38Q34 92 33 88z', '#fff', 'opacity=".75"') + P('M30 28H70L65 85Q64 88 61 88H39Q36 88 35 85z', c[0]) + E(50, 28, 20, 5, c[1]) + L('M58 30L66 5', '#c9431c', 3.500) + L('M37 38L40 78', '#fff', 3, 'opacity=".45"') + tops.filter(x => x.k === 'm').slice(0, 1).map(x => put(x.f, 42, 26, 10, 1.300) + put(x.f, 53, 25, 60, 1.100)).join('');
   } else if (/pizza|flammkuchen|lahmacun|quiche|strudel|calzone|mini-quesadilla/i.test(t)) {
@@ -130,9 +151,11 @@ export function art(r) {
     const base = pickBase(names, T, t), b2 = T.includes('bowl'); dishes = b2 ? bowl(BOWL, '#efe6d6', '#fffaf0') : plate();
     const big = tops.some(x => x.k === 'g'), wet = has(/Passierte|Dosentomaten|Sahne|Schmand|Frischkäse|Kokosmilch|Sojasoße|Pesto/);
     if (base) s += base(R);
-    if (base && wet && base !== BASES.gruen) { const c = has(/Pesto/) ? ['#5d8a2f', '#8cb550'] : sauce; s += `<g transform="translate(50 50) scale(${big ? 1.900 : 2.300})">${put(cloud(c[0]), 0, .5, 20)}${put(cloud(c[1]), 0, -.3, 20, .85)}</g>`; }
+    if (base && wet && so.nass !== 0 && base !== BASES.gruen) { const c = has(/Pesto/) ? ['#5d8a2f', '#8cb550'] : sauce; s += `<g transform="translate(50 50) scale(${big ? 1.900 : 2.300})">${put(cloud(c[0]), 0, .5, 20)}${put(cloud(c[1]), 0, -.3, 20, .85)}</g>`; }
     const pot = t2 => !(base === BASES.kartoffel || base === BASES.pommes) || !/Kartoffeln/.test(t2.n);
     n = !base ? 18 : base === BASES.gruen ? 13 : 11; rad = base ? 25 : 28; s += scatter(tops.filter(pot), n);
+    if (so.dip) s += put(cloud('#10211c22'), 66, 64, 15, 1.500) + put(cloud(so.dip), 65, 62.500, 15, 1.500);
+    if (so.ei) s += put(egg, 50, 48, 20, 1.300);
     if (!tops.length) s += scatter([{ f: cloud('#fbd77c'), k: 'm', g: 1 }], 6);
   }
   if (dishes) s = `${dishes}${E(50, 53, 33, 32, '#10211c', 'opacity=".04"')}<g transform="translate(-9.500 -9.500) scale(1.190)">${s}</g>`;
