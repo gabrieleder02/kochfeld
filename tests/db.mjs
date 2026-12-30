@@ -83,6 +83,7 @@ await sql(`update recipes set created_at = created_at`); await sql('select siche
 await sql('delete from households'); pruef('Totalverlust nachgestellt', (await sql('select count(*) from recipes')) === '0'); await sql(`select zurueckholen(${T})`); pruef('Wiederherstellung ist Zeile für Zeile gleich', await stand() === vorher, `${vorher}\n${await stand()}`);
 
 // ---------- Konto löschen ----------
+await sql(`insert into subscriptions(user_id, web_until, web_abo) values ('${X}', now() + interval '1 month', 'sub_1') on conflict (user_id) do update set web_abo = 'sub_1', web_until = excluded.web_until, web_ende = false`); await nein('Löschen mit laufendem Abo erst nach Kündigung', sql('select delete_account()', X), /zuerst das Abo/); await sql('update subscriptions set web_ende = true');
 await sql('select delete_account()', X); pruef('Löschen entfernt alles von X', await sql(`select (select count(*) from auth.users where id = '${X}') + (select count(*) from households where id = '${HX}') + (select count(*) from recipes where household_id = '${HX}') + (select count(*) from profiles where user_id = '${X}') + (select count(*) from subscriptions where user_id = '${X}') + (select count(*) from friendships) + (select count(*) from shares)`) === '0'); pruef('Y bleibt unberührt', await sql(`select count(*) from households where id = '${HY}'`) === '1');
 await sql(`select zaehle('besuch'); select zaehle('quatsch')`, null); pruef('Zähler ohne Personen', await sql('select was || n from zaehler') === 'besuch1');
 await sql('select aufraeumen()');

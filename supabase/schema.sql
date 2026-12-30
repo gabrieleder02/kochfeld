@@ -682,7 +682,7 @@ begin
   select coalesce(array_agg(u.id), '{}') into weg from auth.users u join accounts a on a.user_id = u.id
     where a.username like 'gast.%' and u.created_at < now() - interval '12 months' and coalesce(u.last_sign_in_at, u.created_at) < now() - interval '12 months'
       and not exists (select 1 from auth.sessions s where s.user_id = u.id and greatest(s.updated_at, s.refreshed_at) > now() - interval '12 months')
-      and not exists (select 1 from subscriptions s where s.user_id = u.id and s.plus_until > now());
+      and not exists (select 1 from subscriptions s where s.user_id = u.id and greatest(s.plus_until, s.web_until) > now());
   delete from households h where exists (select 1 from household_members m where m.household_id = h.id and m.user_id = any(weg))
     and not exists (select 1 from household_members m where m.household_id = h.id and m.user_id <> all(weg));
   delete from profiles where user_id = any(weg);
@@ -973,3 +973,19 @@ revoke execute on function offen(), stand(), betreiber_schalter(boolean), on_sig
 grant execute on function stand(), zaehle(text) to anon, authenticated;
 grant execute on function betreiber_schalter(boolean), forget_body(), share_recipe(uuid, jsonb, text), my_plus(uuid), betreiber_post(), betreiber_erledigt(uuid), betreiber_zahlen() to authenticated;
 grant execute on function bump_ai_usage(uuid, int), has_plus(uuid), zaehle_kauf(text), offen() to service_role;
+
+-- Plus gehört vom Start an dazu. Der Betreiber selbst hat es über seinen Tarif.
+update app_settings set abo_on = true;
+-- Ein Konto mit laufendem Browser-Abo lässt sich erst löschen, wenn das Abo beendet ist (macht die App von selbst)
+create or replace function delete_account() returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'not authenticated'; end if;
+  if exists (select 1 from subscriptions where user_id = auth.uid() and web_abo is not null and not web_ende and web_until > now()) then raise exception 'Bitte zuerst das Abo kündigen, sonst wird weiter abgebucht.'; end if;
+  delete from households h where exists (select 1 from household_members m where m.household_id = h.id and m.user_id = auth.uid())
+    and not exists (select 1 from household_members m where m.household_id = h.id and m.user_id <> auth.uid());
+  delete from profiles where user_id = auth.uid();
+  delete from auth.users where id = auth.uid();
+end $$;
+revoke execute on function delete_account() from public, anon;
+grant execute on function delete_account() to authenticated;

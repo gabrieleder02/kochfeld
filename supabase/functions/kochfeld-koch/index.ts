@@ -132,6 +132,16 @@ async function pageText(url: string) {
   return html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 30000);
 }
 
+const chefin = () => createClient(Deno.env.get("SUPABASE_URL")!, SECRET_KEY);
+const kiStand = (ki_ok: boolean) => chefin().from("app_settings").update({ ki_ok, ki_at: new Date().toISOString() }).eq("id", true);
+const schluesselTot = (e: any) => [401, 403].includes(e?.status) || /credit balance/i.test(e?.message ?? "");
+async function kiTest() {
+  const { data } = await chefin().from("app_settings").update({ ki_at: new Date().toISOString() }).eq("id", true).lt("ki_at", new Date(Date.now() - 6e5).toISOString()).select("ki_ok");
+  if (!data?.length) return null; // gerade erst geprüft
+  let ok = false; try { await anthropic.models.list({ limit: 1 }); ok = true; } catch (e) { if (!schluesselTot(e)) return data[0].ki_ok; }
+  await kiStand(ok); return ok;
+}
+
 Deno.serve(async (req) => {
   let zurueck: (() => Promise<void>) | undefined;
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -141,6 +151,8 @@ Deno.serve(async (req) => {
     if (roh.length > 9_000_000) return json({ error: "Das Foto ist zu groß." }, 413);
     let body: any; try { body = JSON.parse(roh); } catch { return json({ error: "Bitte die App neu laden." }, 400); }
     if (body?.image && !(["image/jpeg", "image/png", "image/webp"].includes(body.image.media_type) && typeof body.image.data === "string")) return json({ error: "Dieses Bildformat geht nicht." }, 400);
+    // Geht der Schlüssel? Kostenlose Abfrage, höchstens alle 10 Minuten. Geht er nicht, blendet die App alle KI-Knöpfe aus.
+    if (body?.action === "status") return json({ ki: await kiTest() });
     if (!["suggest", "modify", "import"].includes(body?.action)) return json({ error: "Bitte die App neu laden." }, 400);
     const sb = createClient(Deno.env.get("SUPABASE_URL")!, PUBLIC_KEY, {
       global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
@@ -186,6 +198,7 @@ Deno.serve(async (req) => {
   } catch (e) {
     await zurueck?.().catch(() => {});
     if (e instanceof Hinweis) return json({ error: e.message }, 422);
+    if (schluesselTot(e)) await kiStand(false).then(() => {}, () => {});
     console.error(e);
     return json({ error: "Die KI ist gerade nicht erreichbar. Bitte später nochmal versuchen, das Kochbuch geht weiter." }, 500);
   }
