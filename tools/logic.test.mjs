@@ -187,3 +187,21 @@ test('Lebensmittelsicherheit: jede Regel hat eine Quelle und gilt für alle Geri
     assert.doesNotMatch(s + r.title, /geprüft|getestet|garantiert|heilt|entgift/i, r.title);
   }
 });
+
+// Aus der unabhängigen Prüfung (MAENGEL.md)
+test('Allergie: die Angabe des Partners geht nie still verloren', async () => {
+  const { mische } = await import('../public/js/logic.js'), kim = { id: 'k', user_id: 'kim', intolerances: ['Erdnüsse'], weight_kg: 60, lokal: false };
+  assert.deepEqual(mische(kim, { intolerances: [], weight_kg: 99 }, 'ich', false).intolerances, ['Erdnüsse']); assert.equal(mische(kim, { intolerances: [], weight_kg: 99 }, 'ich', true).weight_kg, 60);
+  assert.ok(mische({ ...kim, intolerances: [], lokal: true }, { intolerances: [] }, 'ich', false).fehlt, 'Partner trägt nur auf seinem Handy ein: hier muss gewarnt werden');
+  assert.ok(mische({ ...kim, lokal: true }, null, 'ich', false).fehlt); assert.ok(!mische({ ...kim, user_id: 'ich', lokal: true }, { intolerances: ['Ei'] }, 'ich', false).fehlt);
+  assert.deepEqual(mische({ ...kim, user_id: 'ich', lokal: true }, { intolerances: ['Ei'] }, 'ich', false).intolerances, ['Ei'], 'eigene Änderung auf dem eigenen Gerät gilt');
+  assert.ok(mische({ ...kim, user_id: null, lokal: true }, { intolerances: [], fehlt: true }, 'ich', false).fehlt);
+});
+test('Allergie: Reis, Mais, Hülsenfrüchte sperren alles, was dazugehört', () => {
+  for (const [a, l] of Object.entries({ Reis: ['Risottoreis', 'Milchreis', 'Reisnudeln', 'Reisdrink', 'Reismehl', 'Basmatireis', 'Glutenfreie Nudeln'], Mais: ['Polenta', 'Speisestärke', 'Maistortillas', 'Maismehl', 'Popcorn', 'Cornflakes', 'Backpulver'], Hülsenfrüchte: ['Tofu', 'Edamame', 'Grüne Bohnen', 'Erdnussbutter', 'Linsen', 'Erbsen', 'Kichererbsen'], Kartoffeln: ['Gnocchi', 'TK-Pommes', 'Süßkartoffeln', 'Kartoffelknödel'], Knoblauch: ['Pesto', 'Currypaste', 'Brühe'], Pilze: ['Pfifferlinge', 'Shiitake', 'Kräuterseitlinge', 'Champignons', 'Steinpilze'], Rindfleisch: ['Rouladen', 'Rinderbraten', 'Suppenfleisch'], Milch: ['Laktosefreier Schinken', 'Kakao', 'Knödel', 'Tomatensoße'], Gluten: ['Knödel', 'Klöße', 'Kloßteig', 'Schnitzel', 'Tomatensoße'], Ei: ['Knödel', 'Schnitzel'], Fisch: ['Ravioli'], Soja: ['Ravioli'] }))
+    for (const z of l) assert.ok(F1.risiko(a, z), `${a}: ${z}`);
+});
+test('Allergie: „und“, „/“ und „&“ trennen Angaben, jeder Teil zählt', () => {
+  for (const [t, z] of [['Nüsse und Kiwi', 'Kiwi'], ['Eier und Erdbeeren', 'Erdbeeren'], ['Milch und Karotten', 'Karotten'], ['Zwiebeln und Knoblauch', 'Knoblauch'], ['Nüsse/Äpfel', 'Äpfel'], ['Ei & Senf', 'Senf']]) { assert.ok(F1.risiko(t, z), `${t}: ${z}`); assert.ok(F1.risiko(t, t.split(/ und |\/| & /)[0]), t); }
+  assert.ok(F1.knows('Eier und Erdbeeren')); assert.ok(!F1.knows('Milch und Xyzbeere'), 'unbekannter Teil muss gemeldet werden');
+});

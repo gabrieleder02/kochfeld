@@ -8,9 +8,9 @@ Lasagneplatten|getreide|g|gluten,~ei||Teigwaren eifrei, roh|lasagneblätter
 Spätzle|getreide|g|gluten,ei||=170/6.5/2.5/30/1.5|spätzle frisch,knöpfle
 Gnocchi|getreide|g|gluten,~ei||=165/4/0.6/35/2|
 Schupfnudeln|getreide|g|gluten,ei|gnocchi|=165/4.2/1.5/33/2|
-Reis|getreide|g||reis|Reis poliert, roh|basmatireis,jasminreis,langkornreis,naturreis,parboiled reis
-Risottoreis|getreide|g|||Reis poliert, roh|arborio
-Milchreis|getreide|g|||Reis poliert, roh|rundkornreis
+Reis|getreide|g|reis|reis|Reis poliert, roh|basmatireis,jasminreis,langkornreis,naturreis,parboiled reis
+Risottoreis|getreide|g|reis||Reis poliert, roh|arborio
+Milchreis|getreide|g|reis||Reis poliert, roh|rundkornreis
 Couscous|getreide|g|gluten|couscous|=355/12/1.5/70/5|
 Bulgur|getreide|g|gluten|couscous|=350/11/1.5/69/9|
 Quinoa|getreide|g||couscous|=355/14/6/58/7|
@@ -18,7 +18,7 @@ Haferflocken|getreide|g|gluten||Hafer Flocken|hafer
 Müsli|getreide|g|gluten,nuss,~erdnuss,~laktose,~soja,~sesam,~sulfite||=380/10/8/61/9|granola
 Mehl|getreide|g|gluten||=340/10.5/1/71/3.5|weizenmehl,dinkelmehl
 Semmelbrösel|getreide|g|gluten||=360/12/2/72/4|paniermehl
-Reisnudeln|getreide|g|||Reisnudeln roh|glasnudeln
+Reisnudeln|getreide|g|reis||Reisnudeln roh|glasnudeln
 Mie-Nudeln|getreide|g|gluten,~ei|reisnudeln|=350/12/1.5/70/3|asianudeln,ramennudeln,mie,udon
 Toast|getreide|Scheiben 25|gluten,~laktose,~soja|brot|=260/8/3.5/48/3.5|toastbrot,vollkorntoast
 Vollkornbrot|getreide|Scheiben 50|gluten,~sesam|brot|=215/7/1.5/40/8|brot,bauernbrot,roggenbrot
@@ -57,12 +57,12 @@ Rotkohl|gemuese|g||kraut|=27/1.5/0.2/3.5/2.5|blaukraut
 Sauerkraut|gemuese|g|||=17/1.5/0.3/0.8/2.1|
 Kürbis|gemuese|g|||=63/1.7/0.6/12/2.3|hokkaido
 Sellerie|gemuese|g|sellerie||=20/1.5/0.3/2.3/4|knollensellerie,staudensellerie
-Grüne Bohnen|gemuese|g|||Bohne grün, roh|bohnen grün,tk-bohnen
+Grüne Bohnen|gemuese|g|~huelse||Bohne grün, roh|bohnen grün,tk-bohnen
 Spargel|gemuese|g|||=18/2/0.2/2/1.3|
 Erbsen|gemuese|g|huelse||=80/6/0.5/11/5|tk-erbsen
-TK-Gemüse|gemuese|g|~sellerie|wok|=45/2.5/0.5/6/3|gemüsemischung,wokgemüse
+TK-Gemüse|gemuese|g|~sellerie,~huelse,~mais|wok|=45/2.5/0.5/6/3|gemüsemischung,wokgemüse
 Suppengrün|gemuese|g|sellerie||=30/1.5/0.3/4.5/3.2|
-Mais|gemuese|Dose 285|||=85/3/1.3/15/3|dosenmais
+Mais|gemuese|Dose 285|mais||=85/3/1.3/15/3|dosenmais
 Chili|gemuese|Stück 10|scharf||=40/1.9/0.4/6/2|chilischote,peperoni
 Avocado|gemuese|Stück 150|||=140/1.4/13/1/5|
 Äpfel|obst|Stück 160|||=54/0.3/0.2/12/2|apfel
@@ -96,13 +96,13 @@ Thunfisch Dose|fisch|Dose 140|fisch||=110/25/1/0/0|thunfisch
 Garnelen|fisch|g|meeresfruechte,~sulfite||=85/18/1.3/0/0|scampi,shrimps
 Räucherlachs|fisch|g|fisch||=180/22/10/0.5/0|
 Eier|ei|Stück 55|ei||Hühnerei roh|ei
-Tofu|huelse|g|soja|tofu|=130/14/8/1.5/1|räuchertofu
+Tofu|huelse|g|soja,~huelse|tofu|=130/14/8/1.5/1|räuchertofu
 Kidneybohnen|huelse|Dose 255|huelse|bohnen|=105/7.5/0.6/14/7|schwarze bohnen
 Weiße Bohnen|huelse|Dose 255|huelse|bohnen|=95/7/0.5/13/6|bohnen
 Kichererbsen|huelse|Dose 265|huelse||=125/7/2.5/16/6|
 Linsen|huelse|g|huelse|linsen|=330/25/1.6/50/15|tellerlinsen,berglinsen
 Rote Linsen|huelse|g|huelse|linsen|=335/26/1.8/51/11|
-Edamame|huelse|g|soja||=120/11/5/7/5|
+Edamame|huelse|g|soja,~huelse||=120/11/5/7/5|
 Milch|milch|ml|laktose||Vollmilch frisch, 3,5 % Fett|vollmilch,h-milch,fettarme milch
 Butter|milch|g|laktose||Butter mild gesäuert|
 Sahne|milch|ml|laktose|rahm|Schlagsahne mind|schlagsahne,kochsahne,rahm,sahne zum kochen
@@ -139,14 +139,14 @@ Honig|wuerz|TL 8|||=305/0.4/0/75/0|ahornsirup
 Salz|basis|prise|||=0/0/0/0/0|
 Pfeffer|basis|prise|||=0/0/0/0/0|schwarzer pfeffer
 Wasser|basis|ml|||=0/0/0/0/0|nudelwasser
-Brühe|wuerz|ml|~sellerie,~gluten,~soja,~laktose,~ei|bruehe|=5/0.3/0.2/0.6/0|gemüsebrühe,hühnerbrühe,fleischbrühe,rinderbrühe
+Brühe|wuerz|ml|~sellerie,~gluten,~soja,~laktose,~ei,~gefluegel,~rind|bruehe|=5/0.3/0.2/0.6/0|gemüsebrühe,hühnerbrühe,fleischbrühe,rinderbrühe
 Sojasoße|wuerz|EL 15|soja,gluten||=60/8/0/6/0|sojasauce
 Senf|wuerz|TL 8|senf||=90/6/5/5/2|dijonsenf
 Ketchup|wuerz|EL 17|~sellerie,~tomate||=105/1.5/0.2/24/1|
 Mayonnaise|wuerz|EL 15|ei,~senf,~laktose,~sellerie||=690/1.2/75/2/0|mayo
-Sriracha|wuerz|TL 6|scharf,~sulfite,~fisch||=95/1.5/0.8/19/1|chilisoße,sambal oelek
+Sriracha|wuerz|TL 6|scharf,~sulfite,~fisch,~meeresfruechte||=95/1.5/0.8/19/1|chilisoße,sambal oelek
 Currypaste|wuerz|EL 18|scharf,~fisch,~meeresfruechte||=110/2/6/10/4|
-Erdnussbutter|wuerz|EL 18|nuss,erdnuss||=610/25/50/13/7|erdnussmus
+Erdnussbutter|wuerz|EL 18|nuss,erdnuss,~huelse||=610/25/50/13/7|erdnussmus
 Paprikapulver|wuerz|TL 2|||=290/14/13/30/20|paprikapulver edelsüß,paprika edelsüß,geräuchertes paprikapulver
 Curry|wuerz|TL 2|~senf,~sellerie,~gluten||=300/13/14/30/25|currypulver,garam masala
 Kreuzkümmel|wuerz|TL 2|||=375/18/22/34/10|
@@ -159,9 +159,9 @@ Muskat|wuerz|prise|||=500/6/36/30/20|
 Kümmel|wuerz|TL 2|||=333/20/15/12/38|
 Majoran|wuerz|TL 1|||=270/12/7/20/40|
 Döner-Gewürz|wuerz|TL 2|~senf,~sellerie,~gluten,~laktose||=290/12/12/30/20|gyrosgewürz,dönergewürz
-Backpulver|wuerz|TL 4|~gluten||=95/0/0/24/0|
+Backpulver|wuerz|TL 4|~gluten,~mais||=95/0/0/24/0|
 Vanillezucker|wuerz|TL 5|||=400/0/0/100/0|vanille
-Speisestärke|wuerz|TL 4|||=340/0.4/0.1/85/0.5|stärke
+Speisestärke|wuerz|TL 4|~mais||=340/0.4/0.1/85/0.5|stärke
 Petersilie|kraeuter|EL 4|||=50/4.4/0.4/6/4|kräuter,tk-kräuter,dill
 Schnittlauch|kraeuter|EL 4|||=30/3.5/0.7/1.6/2.5|
 Basilikum|kraeuter|EL 3|||=45/3/0.8/5/3|
@@ -171,7 +171,7 @@ Sesam|nuss|EL 9|sesam||=570/18/50/10/11|
 Leinsamen|nuss|EL 10|||=490/22/37/2/27|chiasamen
 Proteinpulver|suess|g|laktose,~soja,~ei,~gluten||=380/78/6/7/1|whey,eiweißpulver
 Schokolade|suess|g|laktose,~soja,~nuss,~gluten,~erdnuss||=530/6/32/53/7|zartbitterschokolade
-Kakao|suess|TL 4|||=340/20/21/11/30|
+Kakao|suess|TL 4|~laktose||=340/20/21/11/30|
 Rosinen|suess|g|~sulfite||=300/2.5/0.5/68/5|
 Weißwein|wuerz|ml|alkohol,sulfite,~ei,~laktose,~fisch||=75/0/0/0.5/0|wein
 Rosenkohl|gemuese|g|||=45/4.5/0.3/3.5/4.4|
@@ -184,7 +184,7 @@ Birnen|obst|Stück 170|||=55/0.4/0.3/12/3|birne
 Zwetschgen|obst|g|||=48/0.6/0.2/10/1.7|pflaumen,aprikosen
 Kirschen|obst|g|||=60/0.9/0.3/13/1.3|sauerkirschen
 Forelle|fisch|g|fisch|weissfisch|=110/20/3.2/0/0|saibling
-Polenta|getreide|g|||=350/8.5/1.2/74/5|maisgrieß
+Polenta|getreide|g|mais||=350/8.5/1.2/74/5|maisgrieß
 Grieß|getreide|g|gluten||=345/10.5/1/70/5|weichweizengrieß,hartweizengrieß
 Kartoffelknödel|getreide|g|~sulfite,~ei||=115/2/0.3/25/1.8|knödel,kloßteig,knödelteig,klöße
 Tortellini|getreide|g|gluten,ei,laktose,~fleisch,~schwein,~nuss,~sellerie||=250/10/6/38/2.5|ravioli,maultaschen
@@ -207,26 +207,26 @@ Laktosefreier Reibekäse|milch|g|milch,kaese||=365/25/29/0.5/0|laktosefreier kä
 Laktosefreier Mozzarella|milch|Kugel 125|milch,kaese||=250/18.5/19/1/0|
 Laktosefreier Feta|milch|g|milch,kaese,schafskaese||=270/16/23/1/0|laktosefreier hirtenkäse
 Laktosefreier Hüttenkäse|milch|g|milch,kaese||=95/12.5/4/2.5/0|laktosefreier körniger frischkäse
-Laktosefreier Schinken|fleisch|g|fleisch,schwein||=110/20/3/1/0|laktosefreier kochschinken
+Laktosefreier Schinken|fleisch|g|fleisch,schwein,~milch||=110/20/3/1/0|laktosefreier kochschinken
 Sojadrink|dose|ml|soja||=40/3.3/2/2/0.5|sojamilch
 Haferdrink|dose|ml|gluten,hafer||=45/0.8/1.5/7/0.8|hafermilch
-Reisdrink|dose|ml|||=52/0.3/1.1/10/0.1|reismilch
+Reisdrink|dose|ml|reis||=52/0.3/1.1/10/0.1|reismilch
 Sojasahne|dose|ml|soja||=170/2.5/17/2/0.5|sojacuisine
 Sojajoghurt|dose|g|soja||=50/4/2.3/2.5/1|
 Vegane Margarine|basis|g|~soja||=700/0.2/78/0.4/0|pflanzenmargarine
-Glutenfreie Nudeln|getreide|g|~soja||=355/7/1.5/77/2.5|glutenfreie pasta,glutenfreie spaghetti,glutenfreie penne,maisnudeln
-Glutenfreie Lasagneplatten|getreide|g|~ei,~soja||=355/7/1.5/77/2.5|
-Glutenfreie Gnocchi|getreide|g|~ei||=160/3/0.7/34/2|
-Glutenfreie Spätzle|getreide|g|ei||=230/7/3.5/42/2|
-Glutenfreies Mehl|getreide|g|~lupine,~soja||=350/4/1/79/3|glutenfreie mehlmischung
-Glutenfreie Semmelbrösel|getreide|g|~soja,~lupine,~ei||=360/5/3/75/5|glutenfreies paniermehl
-Glutenfreies Brot|getreide|Scheiben 40|~ei,~laktose,~milch,~soja,~lupine,~sesam||=240/4/4.5/42/6.5|glutenfreier toast,glutenfreie brötchen
+Glutenfreie Nudeln|getreide|g|~soja,~mais,~reis||=355/7/1.5/77/2.5|glutenfreie pasta,glutenfreie spaghetti,glutenfreie penne,maisnudeln
+Glutenfreie Lasagneplatten|getreide|g|~ei,~soja,~mais,~reis||=355/7/1.5/77/2.5|
+Glutenfreie Gnocchi|getreide|g|~ei,~mais,~reis||=160/3/0.7/34/2|
+Glutenfreie Spätzle|getreide|g|ei,~mais,~reis||=230/7/3.5/42/2|
+Glutenfreies Mehl|getreide|g|~lupine,~soja,~mais,~reis||=350/4/1/79/3|glutenfreie mehlmischung
+Glutenfreie Semmelbrösel|getreide|g|~soja,~lupine,~ei,~mais,~reis||=360/5/3/75/5|glutenfreies paniermehl
+Glutenfreies Brot|getreide|Scheiben 40|~ei,~laktose,~milch,~soja,~lupine,~sesam,~mais,~reis||=240/4/4.5/42/6.5|glutenfreier toast,glutenfreie brötchen
 Glutenfreie Haferflocken|getreide|g|hafer||=370/13.5/7/58.7/10|
-Glutenfreier Pizzateig|getreide|g|~ei,~laktose,~milch,~lupine||=250/4/5/45/4|
-Maistortillas|getreide|Stück 25|~gluten||=220/5.7/2.9/42/6|corn tortillas,mais-tortillas
-Glutenfreie Maistortillas|getreide|Stück 25|||=220/5.7/2.9/42/6|
+Glutenfreier Pizzateig|getreide|g|~ei,~laktose,~milch,~lupine,~mais,~reis||=250/4/5/45/4|
+Maistortillas|getreide|Stück 25|~gluten,mais||=220/5.7/2.9/42/6|corn tortillas,mais-tortillas
+Glutenfreie Maistortillas|getreide|Stück 25|mais||=220/5.7/2.9/42/6|
 Glutenfreie Sojasoße|wuerz|EL 15|soja||=60/10/0.1/5/0.5|tamari,glutenfreie sojasauce
-Glutenfreies Backpulver|wuerz|TL 4|||=100/0/0/25/0|weinstein-backpulver
+Glutenfreies Backpulver|wuerz|TL 4|~mais||=100/0/0/25/0|weinstein-backpulver
 Brühe ohne Allergene|wuerz|ml|||=5/0.3/0.2/0.5/0|allergenfreie brühe
 Reines Currypulver|wuerz|TL 2|~senf||=325/14/14/33/25|
 Sonnenblumenkerne|nuss|g|||=580/22/49/12/7|kürbiskerne

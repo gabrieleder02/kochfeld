@@ -792,7 +792,7 @@ create or replace function offen() returns boolean language sql stable security 
 -- Was darf die Oberfläche zeigen? Für alle lesbar, enthält keine Personen
 create or replace function stand() returns table (offen boolean, ki boolean, kauf boolean, ki_alt boolean)
 language sql stable security definer set search_path = public as $$
-  select vertraege_ok, ki_ok and (vertraege_ok or ist_betreiber()), kauf_ok and vertraege_ok, not ki_ok and ki_at < now() - interval '1 hour' from app_settings;
+  select vertraege_ok, ki_ok and (vertraege_ok or ist_betreiber()), kauf_ok and vertraege_ok and ki_ok, not ki_ok and ki_at < now() - interval '1 hour' from app_settings;
 $$;
 create or replace function betreiber_schalter(an boolean) returns void
 language plpgsql security definer set search_path = public as $$
@@ -801,11 +801,11 @@ begin
   update app_settings set vertraege_ok = an;
 end $$;
 
--- Solange zu: nur wer eine echte Einladung in eine bestehende Küche hat, kann ein Konto anlegen
+-- Solange zu: nur wer eine echte Einladung in die Küche des Betreibers hat, kann ein Konto anlegen
 create or replace function on_signup() returns trigger language plpgsql security definer set search_path = public as $$
 begin
   if new.email is null or new.email not like '%@kochfeld.gabrieleder.workers.dev' then raise exception 'Bitte einen Nutzernamen wählen.'; end if;
-  if not offen() and not exists (select 1 from households where invite_code = upper(coalesce(new.raw_user_meta_data->>'kueche', '-')) and length(invite_code) >= 16) then raise exception 'Tellerpaar öffnet bald.'; end if;
+  if not offen() and not exists (select 1 from households where plan = 'betreiber' and invite_code = upper(coalesce(new.raw_user_meta_data->>'kueche', '-')) and length(invite_code) >= 16) then raise exception 'Tellerpaar öffnet bald.'; end if;
   insert into accounts(user_id, username) values (new.id, split_part(new.email, '@', 1));
   return new;
 end $$;
@@ -823,6 +823,8 @@ begin
     new.lokal := true;
   else
     new.sex := old.sex; new.birth_year := old.birth_year; new.height_cm := old.height_cm; new.weight_kg := old.weight_kg; new.activity := old.activity; new.goal := old.goal; new.protein_per_kg := old.protein_per_kg; new.meal_share := old.meal_share; new.satiety := old.satiety;
+    -- Abgelehnte Allergie: als „nur auf dem Gerät“ markieren, damit jedes andere Gerät warnt statt zu schweigen
+    new.lokal := new.lokal or old.lokal or (new.intolerances <> '{}' and new.intolerances is distinct from old.intolerances);
     if new.intolerances <> '{}' then new.intolerances := old.intolerances; end if; if new.notes <> '' then new.notes := old.notes; end if; -- Löschen geht immer
   end if;
   return new;
@@ -881,7 +883,7 @@ $$;
 drop function if exists my_plus(uuid);
 create function my_plus(hid uuid) returns table(abo_on boolean, plus boolean, own_until timestamptz, web boolean, gekuendigt boolean, start timestamptz)
 language sql stable security definer set search_path = public as $$
-  select a.abo_on, has_plus(hid), greatest(s.plus_until, s.web_until), coalesce(s.web_until > now(), false), coalesce(s.web_ende, false), s.web_start
+  select a.abo_on, has_plus(hid), greatest(s.plus_until, s.web_until), coalesce(s.web_abo is not null and (not s.web_ende or s.web_until > now()), false), coalesce(s.web_ende, false), s.web_start
   from app_settings a left join subscriptions s on s.user_id = auth.uid() where is_member(hid);
 $$;
 -- Kündigungen und Widerrufe, auch ohne Anmeldung (§ 312k, § 356a BGB)
@@ -937,6 +939,34 @@ begin
   if n > ai_limit(hid) then raise exception 'Tageslimit für die KI erreicht. Morgen geht es weiter, das Kochbuch ist unbegrenzt.'; end if;
   return n;
 end $$;
+-- Das Tageslimit gilt auch, wenn der Server fragt (früher NULL und damit wirkungslos). Nutzer können es nicht direkt abfragen.
+create or replace function ai_limit(hid uuid) returns int
+language sql stable security definer set search_path = public as $$
+  select case when h.plan = 'betreiber' then 40 when has_plus(hid) then 10 when a.abo_on then 0 else 5 end from households h, app_settings a where h.id = hid;
+$$;
+revoke execute on function ai_limit(uuid) from public, anon, authenticated;
+-- Solange zu: Wer eingeladen ist, tritt bei. Eine eigene Küche gibt es erst nach der Eröffnung (Küche verlassen geht immer).
+create or replace function create_household(hname text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare hid uuid;
+begin
+  if auth.uid() is null then raise exception 'not authenticated'; end if;
+  if not offen() then raise exception 'Tellerpaar öffnet bald. Tritt solange der Küche bei, die dich eingeladen hat.'; end if;
+  if exists (select 1 from household_members where user_id = auth.uid()) then raise exception 'Du hast schon eine Küche.'; end if;
+  insert into households(name) values (left(coalesce(nullif(hname,''),'Meine Küche'), 60)) returning id into hid;
+  insert into household_members values (hid, auth.uid());
+  return hid;
+end $$;
+-- Die Plus-Grenze beim Planen gilt auch beim Verschieben
+create or replace function plans_guard() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.eat_at > now() - interval '12 hours' and (select abo_on from app_settings) and not has_plus(new.household_id)
+     and exists (select 1 from plans where household_id = new.household_id and id <> new.id and eat_at > now() - interval '12 hours')
+    then raise exception 'Mehrere Gerichte planen gehört zu Tellerpaar Plus.'; end if;
+  return new;
+end $$;
+drop trigger if exists plans_plus on plans;
+create trigger plans_plus before insert or update of eat_at, household_id on plans for each row execute function plans_guard();
 -- Löschfristen: Zähler 400 Tage, erledigte Verträge 3 Jahre nach Jahresende (Verjährung), Sicherungen enthalten auch die neuen Tabellen
 create or replace function sichern() returns void language plpgsql security definer set search_path = public as $$
 declare t text; d int := extract(isodow from now());

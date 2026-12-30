@@ -1,5 +1,6 @@
 // Daten: Supabase-Zugriff, gemeinsamer Zustand, Live-Abgleich
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+import { mische } from './logic.js';
 // Kommt jemand über den Link aus der Mail? Vor dem Anmelden merken, denn danach räumt Supabase die Adresse auf
 export const LINK = { neu: /type=recovery/.test(location.hash), alt: /error_code=/.test(location.hash) };
 export const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -18,13 +19,15 @@ const hier = { get: () => { try { return JSON.parse(localStorage.getItem('kf2.ko
 const nimm = o => Object.fromEntries(KOERPER.filter(k => k in o).map(k => [k, o[k]]));
 export const hoch = () => ST.offen && !!P.consents?.has('gesundheit');
 export const nurHier = () => hier.get();
-export const vergiss = id => { const h = hier.get(); if (id) delete h[id]; id ? hier.set(h) : localStorage.removeItem('kf2.koerper'); };
+export const vergiss = id => { const h = hier.get(); if (id) delete h[id]; id && Object.keys(h).length ? hier.set(h) : localStorage.removeItem('kf2.koerper'); };
 export async function saveProfile(id, row) {
   const k = nimm(row), alt = D.profiles.find(p => p.id === id), neuAll = alt && k.intolerances && k.intolerances.join() !== alt.intolerances.join();
   const rest = hoch() ? { ...row, lokal: false } : { ...Object.fromEntries(Object.entries(row).filter(([x]) => !(x in k))), ...(!id || neuAll ? { lokal: true } : {}) };
   if (!hoch() && k.intolerances && !k.intolerances.length) rest.intolerances = []; // Löschen geht auch auf dem Server immer
-  if (id) { if (Object.keys(rest).length) await upd('profiles', id, rest); } else id = (await add('profiles', rest))[0].id;
-  const h = hier.get(); if (hoch()) delete h[id]; else if (Object.keys(k).length) h[id] = { ...(alt ? nimm(alt) : {}), ...h[id], ...k }; hier.set(h);
+  // Erst wenn der Server die Angaben wirklich genommen hat, verschwindet die Kopie auf diesem Gerät
+  const [neu] = !id ? await add('profiles', rest) : Object.keys(rest).length ? await q(sb.from('profiles').update(rest).eq('id', id).select()) : []; id ||= neu.id;
+  const h = hier.get(), offen = alt?.fehlt && !k.intolerances?.length;
+  if (hoch() && neu && !neu.lokal) delete h[id]; else if (Object.keys(k).length) h[id] = { ...(alt ? nimm(alt) : {}), ...h[id], ...k, ...(offen ? { fehlt: true } : { fehlt: undefined }) }; hier.set(h);
   return id;
 }
 // Nach der Eröffnung: was bisher nur hier lag, nach ausdrücklicher Zustimmung speichern
@@ -42,7 +45,7 @@ export async function load(...ts) {
     let r = sb.from(t).select('*').eq('household_id', S.H.id);
     r = t === 'cooked' || t === 'feedback' ? r.order(t === 'cooked' ? 'cooked_at' : 'created_at', { ascending: false }).limit(400) : r.order('created_at');
     D[t] = await q(r);
-    if (t === 'profiles') { const h = hier.get(); D.profiles = D.profiles.map(p => h[p.id] ? { ...p, ...h[p.id], hier: true } : p.lokal ? { ...p, fehlt: true } : p); }
+    if (t === 'profiles') { const h = hier.get(); D.profiles = D.profiles.map(p => mische(p, h[p.id], S.me?.id, hoch())); }
   }));
 }
 export const loadAll = () => load(...Object.keys(D));

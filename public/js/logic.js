@@ -279,3 +279,12 @@ export function normalize(d, db, src) {
   });
   return { key: 'neu-' + Math.random().toString(36).slice(2), title: d.title, emoji: d.emoji || '🍽️', min: d.time_min || 30, tags: d.tags || [], keep: haltbar(d.keep_days, ings), src, why: d.why || '', steps: d.steps, ings };
 }
+
+// Angaben vom Server (p) und von diesem Gerät (l) zusammenführen. „p.lokal“ heißt: Der Server kennt die Allergien nicht vollständig.
+// Allergien werden im Zweifel vereinigt, nie still weggelassen. ich: eigenes Konto, server: Server ist für mich maßgeblich
+export function mische(p, l, ich, server) {
+  const fremd = !!p.user_id && p.user_id !== ich, fehlt = !!p.lokal && (!l || fremd || !!l.fehlt);
+  if (!l) return fehlt ? { ...p, fehlt } : p;
+  const { fehlt: _, ...x } = l, gilt = !p.lokal && (fremd || server), alle = [...new Set([...(p.intolerances || []), ...(x.intolerances || [])])];
+  return { ...p, ...(gilt ? {} : x), intolerances: p.lokal && !fremd ? x.intolerances || p.intolerances : alle, ...(gilt ? {} : { hier: true }), ...(fehlt ? { fehlt } : {}) };
+}

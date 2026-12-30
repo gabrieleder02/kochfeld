@@ -32,7 +32,9 @@ export function canon(name) {
   return f;
 }
 // Nur ganz erkannte Namen. „Nudeln mit Krabben“ ist für Allergiker nicht einfach „Nudeln“.
-export const exact = name => { const c = clean(String(name || '').replace(/[()]/g, ' ')); return byName.get(name) || lookup(c) || lookup(c.replace(/^tk[- ]?/, '')) || lookup(c.replace(/ /g, '-')); };
+// Sammelnamen wie „Knödel“ oder „Schnitzel“ können alles Mögliche enthalten. Für den Vorrat reichen sie, für Allergien nicht.
+const MEHRDEUTIG = new Set('knödel,klöße,klösse,kloß,kloßteig,knödelteig,schnitzel,tomatensoße,tomatensauce,ravioli,maultaschen,wurst,käse,gulasch,tatar'.split(','));
+export const exact = name => { const c = clean(String(name || '').replace(/[()]/g, ' ')); if (!byName.has(name) && variants(c).some(v => MEHRDEUTIG.has(v))) return null; return byName.get(name) || lookup(c) || lookup(c.replace(/^tk[- ]?/, '')) || lookup(c.replace(/ /g, '-')); };
 export const same = (a, b) => { const x = canon(a), y = canon(b); return x && y ? x === y : clean(a) === clean(b); };
 
 // ---------- Vorrat ----------
@@ -87,6 +89,7 @@ const ART = [
   [/tintenfisch|muschel|weichtier|[kc]alamar|auster|mollus[kc]|mussel|squid|oyster|clam/, ['meeresfruechte']], [/krebs|krust|schalentier|meeresfr|meerestier|garnel|granat(?!apf)|shrimp|scampi|hummer|prawn|lobster|crab|shellfish/, ['meeresfruechte']], [/(?<!tinten)fisch|(?<!shell)\bfish/, ['fisch']],
   [/sell?erie|celery|zeller/, ['sellerie']], [/senf|mustard|mostrich/, ['senf']], [/sesam|tahin/, ['sesam']], [/lupin/, ['lupine']], [/sulfit|sulphit|schwefel|e ?22[0-8]/, ['sulfite']], [/tomate/, ['tomate']],
   [/halal|koscher|muslim/, ['schwein', 'alkohol', 'meeresfruechte']], [/schwein/, ['schwein']], [/rind/, ['rind']], [/geflügel|huhn|hähnchen|hühnchen|pute/, ['gefluegel']], [/rotes fleisch/, ['rind', 'schwein']],
+  [/\breis(?!e)|[a-zäöü]reis\b|risotto|paella/, ['reis']], [/\bmais|[a-zäöü]mais\b|polenta|popcorn|corn ?flakes|\bcorn\b/, ['mais']], [/hülsenfr|huelsenfr|legumin|\blegum/, ['huelse', 'soja', 'erdnuss']],
   [/vegetar/, TERMS.vegetarisch], [/vegan/, TERMS.vegan], [/pes[ck]etar/, ['fleisch']], [/alkohol/, ['alkohol']], [/pilz/, ['pilz']],
 ];
 const artMemo = new Map();
@@ -98,7 +101,14 @@ export function allergens(text) {
   artMemo.set(key, g); return g;
 }
 // Versteht Tellerpaar diese Angabe überhaupt? Sonst muss die App es sagen, statt still nichts zu tun.
-export const knows = term => !!TERMS[clean(term)] || allergens(term).length > 0 || !!canon(term);
+const kennt = t => !!TERMS[clean(t)] || allergens(t).length > 0 || !!canon(t);
+// „Nüsse und Kiwi“ sind zwei Angaben. Jede muss für sich gelten.
+const teile = t => String(t || '').split(/[,;\n/+&]|\s(?:und|oder|sowie|u\.|and)\s/i).map(x => x.trim()).filter(Boolean);
+export const knows = term => { const l = teile(term); return l.length > 0 && l.every(kennt); };
+// Einzelne Lebensmittel, die in Gemischtem stecken. Ohne Gewähr auf Vollständigkeit, deshalb bleibt der Hinweis auf die Packung.
+const DRIN = { Gnocchi: ['Kartoffeln'], Schupfnudeln: ['Kartoffeln'], 'TK-Pommes': ['Kartoffeln'], 'Glutenfreie Gnocchi': ['Kartoffeln'], Pesto: ['Basilikum', 'Knoblauch'], Suppengrün: ['Karotten', 'Lauch', 'Petersilie'], 'TK-Gemüse': ['Karotten', 'Paprika', 'Zwiebeln', 'Brokkoli', 'Erbsen', 'Lauch', 'Champignons'],
+  Ajvar: ['Paprika', 'Aubergine', 'Knoblauch', 'Chili'], Currypaste: ['Knoblauch', 'Ingwer', 'Zwiebeln', 'Chili', 'Koriander', 'Zitronen'], Curry: ['Koriander', 'Kreuzkümmel', 'Kurkuma', 'Ingwer', 'Chili', 'Knoblauch'], 'Reines Currypulver': ['Koriander', 'Kreuzkümmel', 'Kurkuma', 'Ingwer', 'Chili'], 'Döner-Gewürz': ['Knoblauch', 'Zwiebeln', 'Kreuzkümmel', 'Paprika', 'Koriander', 'Oregano'],
+  'Italienische Kräuter': ['Basilikum', 'Oregano', 'Majoran'], Brühe: ['Karotten', 'Zwiebeln', 'Lauch', 'Petersilie', 'Knoblauch'], Sriracha: ['Knoblauch', 'Chili'], Ketchup: ['Zwiebeln', 'Tomaten'], Schokolade: ['Kakao'], Müsli: ['Rosinen', 'Honig', 'Kakao'], Bratwurst: ['Majoran', 'Zwiebeln'], Leberkäse: ['Zwiebeln', 'Majoran'], Essiggurken: ['Zwiebeln'], Röstzwiebeln: ['Rote Zwiebeln'] };
 // Fertiges und Seltenes, das nicht in den Stammdaten steht → Allergengruppen. Nur für Zutatennamen und Texte.
 const WARE = [
   [/mascarpone|ricotta|mozzarella|parmesan|pecorino|feta|gouda|cheddar|emmentaler|gruy|raclette|camembert|\bbrie\b|gorgonzola|burrata|halloumi|paneer|ghee|crème|creme fra|schmelz|topfen|skyr|kefir|ayran|tzatziki|raita|pudding|schokolade|vollmilch|b[ée]chamel|hollandaise|carbonara|risotto|eiscreme|\beis\b|speiseeis|vanilleeis|kondens|kerrygold|philadelphia|nutella|kinder ?(riegel|schoko)|milka|obazd|kasspatz|käsespätz|béarnaise|bearnaise|alfredo|ranch|lassi|labneh|quarg|schlagobers|obers\b|schlag\b|sauerrahm|grana|manchego|provolone|roquefort|taleggio|brunch|exquisa|leberkas|babybel|toffee|karamell|caramel/, ['laktose', 'milch']],
@@ -111,6 +121,7 @@ const WARE = [
   [/suppengr|suppengem|bouillon|br[uü]he|fond\b|suppenwürf|worcester|w[uü]rzmischung|gem[uü]sesaft|waldorf|maggi|aromat|fondor|knorr|vegeta|streuwürze|remoulade|kräutersalz|kraeutersalz|gekörnte|gekoernte|bratensoß|bratensauce|fleischsalat|mirepoix|soffritto|sofrito|suppenwürze|suppenwuerze|tomatensaft|bloody/, ['sellerie']], [/worcester|vinaigrette|remoulade|w[uü]rzmischung|piccalilli|bautz|händlmaier|haendlmaier|dressing|honig-?senf|mayo|gurken ?hobel|rouladen|sauerbraten|cumberland|tikka|currymischung|grillsoß|bbq|barbecue|dijon|löwensenf|kartoffelsalat|marinade/, ['senf']],
   [/rosine|sultanin|trockenobst|dörr|getrocknete apriko|\bwein\b|rotwein|sekt|balsam|champagn|prosecco|\bwine\b|kartoffelpüree ?pulver|püreepulver|pfanni|gnocchi|meerrettich|sauerkraut|trocken(frucht|früchte)|sultana|weinbrand|sangria|apfelringe|perlzwiebel|maraschino|garnele|shrimp|cidre|most\b|essig(?!g)|zitronensaftkonzentrat|ananasring|feige.*getrocknet|getrocknete[rn]? (feige|pfirsich|tomate|mango)/, ['sulfite']], [/lupin|sweet lupin|lopino|glutenfreies mehl|eiweißbrot|low[- ]?carb[- ]?brot|proteinbrot/, ['lupine']],
   [/\bbier\b|\bwein\b|rotwein|sekt|likör|rum\b|cognac|brandy|wodka|whisk|sherry|portwein|sake|mirin|kirschwasser/, ['alkohol']],
+  [/pfifferling|shii?take|seitling|austernpilz|steinpilz|morchel|trüffel|champignon|egerling|enoki/, ['pilz']], [/roulade|suppenfleisch|tafelspitz|sauerbraten|gulasch|tatar\b/, ['fleisch', 'rind']],
   [/speck|(?<!palat)schinken|bacon|salami|chorizo|wurst|würst|\bmett|prosciutto|pancetta|guanciale|leberkäs|kassler|kasseler|spanferkel|gelatine/, ['fleisch', 'schwein']], [/\brind|kalb|hack(?!e|t|en)|corned|bresaola/, ['fleisch', 'rind']], [/hähn|huhn|hühn|pute|truthahn|\bente|gans\b/, ['fleisch', 'gefluegel']], [/(?<!f)lamm|hirsch|\breh\b|\bwild\b|kaninchen|fleisch/, ['fleisch']],
 ];
 const wareMemo = new Map();
@@ -154,9 +165,10 @@ export function ersatz(name, g, ings, darf) {
 }
 // Allergie: Was die App nicht ganz sicher kennt, gilt als nicht erlaubt. → '' (geht), 'enthält' oder 'unklar'
 export function risiko(term, name) {
+  const l = teile(term); if (l.length > 1) { const s = l.map(t => risiko(t, name)); return s.find(x => x === 'enthält') || s.find(Boolean) || ''; }
   if (!clean(term)) return '';
   const pur = !exact(name) && variants(clean(String(name).replace(/[()]/g, ' '))).some(v => PUR.has(v));
-  if (pur && !variants(clean(term)).some(v => variants(clean(name)).includes(v)) && !inhalt(name).some(x => allergens(term).includes(x))) return '';
+  if (pur && !variants(clean(term)).some(v => variants(clean(name)).includes(v) || (v.length > 3 && clean(name).includes(v))) && !inhalt(name).some(x => allergens(term).includes(x))) return '';
   if (blocks(term, name, true)) return 'enthält';
   const g = [...(TERMS[clean(term)] || []), ...allergens(term)], f = exact(name);
   if (f) return ''; // vollständig geprüft in blocks
@@ -166,13 +178,14 @@ export function risiko(term, name) {
 // Steht in Titel oder Schritten etwas, das in der Zutatenliste fehlt? → Allergie oder ''
 export function imText(terms, texte, names) {
   const drin = new Set([...names.flatMap(n => [...(exact(n)?.groups || []).map(x => x.replace('~', '')), ...inhalt(n)])]), g = inhalt(texte.join(' . '));
-  return terms.find(t => [...(TERMS[clean(t)] || []), ...allergens(t)].some(x => g.includes(x) && !drin.has(x))) || '';
+  return terms.flatMap(teile).find(t => [...(TERMS[clean(t)] || []), ...allergens(t)].some(x => g.includes(x) && !drin.has(x))) || '';
 }
 // streng = Allergie oder Unverträglichkeit: ganze Gruppe sperren, auch was oft nur versteckt enthalten ist
 export function blocks(term, name, streng = false) {
   const t = clean(term), f = canon(name);
   if (!t) return false;
   const tf = canon(term), g = streng ? [...new Set([...(TERMS[t] || []), ...allergens(term)])] : TERMS[t] || (tf ? null : allergens(term));
+  if (streng && tf && f && DRIN[f.name]?.some(n => n === tf.name || (tf.eq && byName.get(n).eq === tf.eq))) return true;
   if (g?.length) {
     if (f ? f.groups.some(x => g.includes(x) || (streng && x[0] === '~' && g.includes(x.slice(1)))) : allergens(name).some(x => g.includes(x)) || clean(name).split(' ').some(w => w.startsWith(t.slice(0, 5)))) return true;
     if (!streng || !tf) return false;

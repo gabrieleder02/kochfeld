@@ -57,7 +57,7 @@ Wir haften unbeschränkt bei Vorsatz und grober Fahrlässigkeit, bei Verletzung 
 
 ## Verfügbarkeit und Ende
 
-Wir bemühen uns um einen durchgehenden Betrieb, können ihn aber nicht zusagen. Du kannst dein Konto jederzeit unter Profile löschen. Wir können den Dienst mit einer Frist von vier Wochen einstellen. Gastkonten, die 12 Monate nicht genutzt werden, löschen wir.
+Wir bemühen uns um einen durchgehenden Betrieb, können ihn aber nicht zusagen. Du kannst dein Konto jederzeit unter Profile löschen. Ein im Browser gekauftes Abo endet dann sofort. Bis 14 Tage nach der ersten Abbuchung bekommst du den Betrag zurück, nach einer Verlängerung des Jahresabos die Zeit ab einem Monat. Willst du die bezahlte Zeit noch nutzen, kündige statt zu löschen. Wir können den Dienst mit einer Frist von vier Wochen einstellen. Gastkonten, die 12 Monate nicht genutzt werden, löschen wir.
 
 ## Änderungen
 

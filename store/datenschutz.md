@@ -19,7 +19,7 @@ Verantwortlich ist der Betreiber von Tellerpaar. Name, Anschrift und E-Mail steh
 - Freunde: Freundschaften, geteilte Rezepte, Meldungen und blockierte Nutzer.
 - Kontaktformular: deine Nachricht und deine E-Mail-Adresse für die Antwort.
 - Plus im Browser: Abo-Stand, Laufzeit und Kundennummer bei Stripe. Name, E-Mail, Rechnungsland und Zahlungsdaten gibst du direkt bei Stripe ein, Kartennummern sehen wir nie.
-- Kündigung und Widerruf über unsere Formulare: Name, Nutzername, E-Mail, Zeitpunkt und deine Angaben.
+- Kündigung und Widerruf über unsere Formulare: Name, Nutzername, E-Mail, Zeitpunkt und deine Angaben. Die Eingangsbestätigung verschickt Stripe an die angegebene E-Mail-Adresse.
 - Zähler: Wir zählen Besuche der Startseite und Klicks auf „Kaufen“ als reine Tagessumme, ohne Kennung und ohne etwas auf deinem Gerät zu speichern.
 - Technik: IP-Adresse, Zeitpunkt und Art des Zugriffs in Protokollen unserer Dienstleister sowie Anzahl und Kosten der KI-Anfragen.
 

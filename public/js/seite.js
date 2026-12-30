@@ -59,11 +59,11 @@ if (vf) {
   vf.onsubmit = async e => {
     e.preventDefault(); const b = vf.querySelector('button'), o = $('#v_o'), w = vf.dataset.art === 'widerruf'; if (b.disabled) return; b.disabled = true; o.textContent = '';
     try {
-      const { SUPABASE_URL, SUPABASE_ANON_KEY } = await import('./config.js'), grund = w ? '' : [vf.v_a.value, $('#v_g').value.trim(), $('#v_z').value && `gewünschtes Ende ${$('#v_z').value}`].filter(Boolean).join(', ');
-      const r = await fetch(`${SUPABASE_URL}/functions/v1/kochfeld-kasse`, { method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'antrag', art: vf.dataset.art, name: $('#v_n').value, konto: $('#v_k').value, mail: $('#v_m').value, grund }) }), d = await r.json().catch(() => ({}));
+      const { SUPABASE_URL, SUPABASE_ANON_KEY } = await import('./config.js'), ende = w ? '' : $('#v_z').value, grund = w ? '' : [vf.v_a.value, $('#v_g').value.trim(), $('#v_z').value && `gewünschtes Ende ${$('#v_z').value}`].filter(Boolean).join(', ');
+      const r = await fetch(`${SUPABASE_URL}/functions/v1/kochfeld-kasse`, { method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'antrag', art: vf.dataset.art, name: $('#v_n').value, konto: $('#v_k').value, mail: $('#v_m').value, grund, ende }) }), d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || 'Das hat nicht geklappt.');
       const text = `${w ? 'Dein Widerruf' : 'Deine Kündigung'} zu Tellerpaar Plus ist am ${d.am} eingegangen. Nummer: ${d.nummer}. Name: ${$('#v_n').value}, Nutzername: ${$('#v_k').value}, E-Mail: ${$('#v_m').value}${grund ? `, Angaben: ${grund}` : ''}.`;
-      const p = document.createElement('p'), a = document.createElement('a'); p.className = 'note'; p.textContent = `${text} ${w ? 'Alles Weitere' : 'Wann Plus endet,'} steht in der Bestätigung, die du per E-Mail bekommst.`; a.className = 'btn sec'; a.textContent = 'Bestätigung speichern'; a.download = 'tellerpaar-bestaetigung.txt'; a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+      const p = document.createElement('p'), a = document.createElement('a'); p.className = 'note'; p.textContent = `${text} ${d.mail ? `Die Bestätigung geht auch an ${$('#v_m').value}.` : 'Speichere diese Bestätigung bitte hier.'} ${w ? 'Es zählt dieser Zeitpunkt, auch wenn die Rückzahlung ein paar Tage dauert.' : 'Wann Plus endet, steht in der Bestätigung zu deinem Vertrag.'}`; a.className = 'btn sec'; a.textContent = 'Bestätigung speichern'; a.download = 'tellerpaar-bestaetigung.txt'; a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
       p.tabIndex = -1; vf.replaceChildren(p, a); p.focus();
     } catch (x) { o.textContent = `${x.message.includes('fetch') ? 'Keine Verbindung.' : x.message} Du kannst auch eine E-Mail an die Adresse im Impressum schicken.`; b.disabled = false; }
   };
@@ -75,3 +75,16 @@ if (bald) import('./config.js').then(async ({ SUPABASE_URL, SUPABASE_ANON_KEY })
   const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/stand`, { method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body: '{}' }), d = r.ok && await r.json(), s = Array.isArray(d) ? d[0] : d;
   if (s && s.offen && s.kauf) bald.remove();
 }).catch(() => {});
+
+// Link aus der Bestätigung: Widerruf sofort ausführen
+const wid = /^#ok=([0-9a-f-]{36})$/.exec(location.hash);
+if (vf && wid) {
+  const p = document.createElement('p'), b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Widerruf jetzt ausführen'; p.setAttribute('role', 'status'); vf.replaceChildren(b, p); history.replaceState(null, '', location.pathname);
+  b.onclick = async () => {
+    b.disabled = true;
+    try {
+      const { SUPABASE_URL, SUPABASE_ANON_KEY } = await import('./config.js'), r = await fetch(`${SUPABASE_URL}/functions/v1/kochfeld-kasse`, { method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'bestaetigen', id: wid[1] }) }), d = await r.json();
+      p.textContent = d.text || d.error; b.hidden = r.ok; b.disabled = false;
+    } catch { p.textContent = 'Keine Verbindung. Bitte versuch es nochmal.'; b.disabled = false; }
+  };
+}
