@@ -19,6 +19,8 @@ const hier = { get: () => { try { return JSON.parse(localStorage.getItem('kf2.ko
 const nimm = o => Object.fromEntries(KOERPER.filter(k => k in o).map(k => [k, o[k]]));
 export const hoch = () => ST.offen && !!P.consents?.has('gesundheit');
 export const nurHier = () => hier.get();
+// Was davon darf und kann hochgeladen werden?
+export const wartet = () => Object.entries(hier.get()).filter(([id, k]) => { const p = D.profiles.find(x => x.id === id); return p && !k.fehlt && (!p.user_id || p.user_id === S.me?.id); }).length;
 export const vergiss = id => { const h = hier.get(); if (id) delete h[id]; id && Object.keys(h).length ? hier.set(h) : localStorage.removeItem('kf2.koerper'); };
 export async function saveProfile(id, row) {
   const k = nimm(row), alt = D.profiles.find(p => p.id === id), neuAll = alt && k.intolerances && k.intolerances.join() !== alt.intolerances.join();
@@ -35,7 +37,7 @@ export async function hochladen() {
   for (const [id, { fehlt, ...k }] of Object.entries(hier.get())) {
     const p = D.profiles.find(x => x.id === id);
     // Wer ein eigenes Konto hat, entscheidet selbst. Ungeklärte Allergien bleiben eine Warnung, statt als „keine“ hochzugehen.
-    if (!p || (p.user_id && p.user_id !== S.me.id)) vergiss(id); else if (!fehlt) await saveProfile(id, k);
+    const fremd = p?.user_id && p.user_id !== S.me.id; if (!p || (fremd && !p.lokal)) vergiss(id); else if (!fremd && !fehlt) await saveProfile(id, k);
   }
 }
 export const P = { name: '', code: true, friends: [], inbox: [], consents: null };

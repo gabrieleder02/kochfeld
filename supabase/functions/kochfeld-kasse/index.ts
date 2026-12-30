@@ -52,10 +52,10 @@ async function laufende(uid: string, kunden: (string | null | undefined)[]) {
   for (const k of new Set(kunden.filter(Boolean))) l.push(...(await stripe("GET", "subscriptions", { customer: k, status: "all", limit: 20 })).data);
   return l.filter((s) => s.metadata?.uid === uid && !FERTIG.includes(s.status)).sort((a, b) => b.created - a.created);
 }
-// Sofort beenden. Offene Rechnungen werden storniert, damit Stripe sie nicht doch noch einzieht.
+// Sofort beenden. Zuerst werden offene Rechnungen storniert (klemmt es dabei, holt der nächste Versuch beides nach), damit Stripe sie nicht doch noch einzieht.
 async function beende(id: string) {
-  await stripe("DELETE", `subscriptions/${id}`);
   for (const i of (await stripe("GET", "invoices", { subscription: id, status: "open", limit: 20 })).data) await stripe("POST", `invoices/${i.id}/void`);
+  await stripe("DELETE", `subscriptions/${id}`);
 }
 const gekuendigt = (s: any) => !!s.cancel_at_period_end || !!s.cancel_at;
 const nochDa = (bis: number) => new Hinweis(`Dein gekündigtes Plus läuft noch bis ${tag(bis)}. Danach kannst du neu kaufen.`);
@@ -246,6 +246,7 @@ Deno.serve(async (req) => {
           if (Date.now() <= erste + 15 * TAG) await erstatte(s, undefined, `wid-${s.id}`); else if (verlaengertesJahr(s) && !s.cancel_at) { const rest = restgeld(s, Math.min(Date.now() + 30 * TAG, ende(s))); if (rest > 50) await erstatte(s, rest, `kuend-${s.id}-${beginn(s)}`); }
           await beende(s.id); await hole(s.id);
         }
+        if (a?.web_abo) await hole(a.web_abo).catch((e) => { if (!(e instanceof Stripe && e.status === 404)) throw e; }); // verpasste Meldung nachholen, sonst bliebe das Löschen gesperrt
         if (a && !a.web_abo) await admin.from("subscriptions").update({ web_kunde: null }).eq("user_id", user.id).is("web_abo", null);
         return json({ ok: true });
       }
