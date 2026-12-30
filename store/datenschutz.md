@@ -44,7 +44,7 @@ Tellerpaar legt auf deinem Gerät nur ab, was für den Betrieb nötig ist: deine
 - Supabase, Inc.: Datenbank und Anmeldung, Speicherort Frankfurt (EU).
 - Cloudflare, Inc.: Auslieferung der Web-App und der Rezeptseiten.
 - Anthropic (USA): nur wenn du der KI zugestimmt hast und sie nutzt. Übertragen werden Vorrat, Geräte, Wünsche, Ziele, Vorlieben, Abneigungen, Unverträglichkeiten, Notizen, gelernte Vorlieben, Titel zuletzt gekochter Gerichte sowie eingefügte Texte, Links und Fotos. Profilnamen, Nutzername, Gewicht und Alter werden nicht übertragen. Schreib deshalb keine Namen in Notizen.
-- Stripe Payments Europe, Ltd. (Irland): nur wenn du Plus im Browser kaufst. Stripe wickelt die Zahlung ab und verschickt Bestätigungen. Für Betrugsschutz und eigene Pflichten ist Stripe selbst verantwortlich.
+- Stripe Payments Europe, Ltd. (Irland): nur wenn du Plus im Browser kaufst oder über unsere Formulare kündigst oder widerrufst. Stripe wickelt die Zahlung ab und verschickt Bestätigungen. Für Betrugsschutz und eigene Pflichten ist Stripe selbst verantwortlich.
 - RevenueCat, Inc. (USA): nur wenn du Plus in der iPhone-App kaufst. RevenueCat bekommt eine zufällige Kennung und den Abo-Stand.
 - Apple: Bezug und Aktualisierung der iPhone-App, nach Apples eigenen Regeln.
 

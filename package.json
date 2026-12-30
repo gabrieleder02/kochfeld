@@ -6,7 +6,7 @@
     "test": "node --test tools/logic.test.mjs tests/worker.test.mjs",
     "bundle": "esbuild public/js/app.js --bundle --format=esm --minify --charset=utf8 --outfile=public/js/bundle.js",
     "ios": "npm run -s build && cap sync ios && rm -rf ios/App/App/public/rezepte ios/App/App/public/teilen",
-    "test:ui": "node tests/ui.cjs && node tests/sicher.cjs && node tests/angriff.cjs && node tests/oeffnung.cjs && node tests/seiten.cjs",
+    "test:ui": "node tests/ui.cjs && node tests/sicher.cjs && node tests/angriff.cjs && node tests/oeffnung.cjs && node tests/seiten.cjs && node tests/zustaende.cjs",
     "test:funktion": "node tests/funktion/alle.mjs",
     "test:db": "bash tests/db.sh",
     "lint": "eslint ."
