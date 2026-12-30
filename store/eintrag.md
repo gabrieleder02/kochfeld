@@ -16,11 +16,11 @@ Start **kostenlos, ohne Käufe**. Bilder: `store/bilder/1.png` bis `5.png` (iPho
 
 **Beschreibung**
 
-Was koche ich heute? Tellerpaar kennt deinen Vorrat und sagt es dir.
+Einmal kochen, zwei Ziele. Einer baut auf, einer nimmt ab, beide essen dasselbe. Tellerpaar rechnet jede Portion aus und kennt euren Vorrat.
 
 - Gerichte aus dem, was da ist. Was weg muss, kommt zuerst dran
 - 286 Gerichte im Kochbuch
-- Portionen für jede Person: Einer will Muskeln aufbauen, der andere abnehmen, beide essen dasselbe
+- Eigene Portion für jede Person, in Gramm
 - Lernt mit, wie satt ihr wirklich werdet
 - Zeit, Lust und Ziel einstellen, fertig
 - Morgen kochen? Tellerpaar erinnert ans Auftauen
@@ -70,4 +70,4 @@ Erfasst du Daten? **Ja.** Für jede Zeile gilt: Zweck „App-Funktionalität“,
 - Freigabe: **manuell veröffentlichen**, dann bestimmst du den Tag
 
 # Marketing
-Videos: `REELS.md` und `clips/`. Erst 10 Haushalte vier Wochen testen lassen, dann Google-Rezeptseiten, zuletzt bezahlte Werbung. Messen: `ZAHLEN.md`.
+Videos: `VIDEOS.md` und `clips/`. Erst 10 Haushalte vier Wochen testen lassen, dann Google-Rezeptseiten, zuletzt bezahlte Werbung. Messen: `ZAHLEN.md`.

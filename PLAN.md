@@ -21,3 +21,6 @@ Umgesetzt von Claude im direkten Auftrag des Besitzers.
 - [x] Kontaktformular im Impressum, Post an den Betreiber in der App, Sperre nach 3 Meldungen
 - [x] Datenbank v12: Tagessicherung, KI-Grenze je Anschluss, Kosten vorab reserviert, Kostenzähler nur noch vom Server aufrufbar
 - [x] Startseite zeigt zuerst den Webstreifen: ein Topf, zwei Ziele
+
+## Letzter Lauf (30.12.2026)
+- [x] Erledigt. Stand in `ABNAHME.md`, Funde in `MAENGEL.md`, offene Schritte des Besitzers in `START.md`
