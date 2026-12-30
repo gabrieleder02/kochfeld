@@ -2,7 +2,8 @@
 // Solange store/betreiber.json leer ist, stehen sie auf noindex: ohne Impressum keine Werbung über Google.
 import { readFileSync, writeFileSync, rmSync, mkdirSync } from 'node:fs';
 import { BOOK, totals, meetsGoal, beispiel } from '../public/js/logic.js';
-import { canon, amount, label, roundGrams, doneHint } from '../public/js/foods.js';
+import { canon, amount, label, roundGrams } from '../public/js/foods.js';
+import { hinweise, QUELLEN } from '../public/js/sicher.js';
 import { art } from '../public/js/art.js';
 import { huelle, WEB, e } from './huelle.mjs';
 import LEGAL from '../public/js/legal-data.js';
@@ -32,14 +33,14 @@ const hub = [...hubs].sort((a, b) => a[0].localeCompare(b[0], 'de'));
 const chipL = n => `<a class="chip" href="/rezepte/mit-${slug(n)}">${e(n)} <small>${hubs.get(n).length}</small></a>`;
 for (const r of BOOK) {
   writeFileSync(`${D}/bilder/${r.key}.svg`, art(r));
-  const t = T.get(r.key), m = main(r).map(i => i.name), hint = doneHint(r.ings.map(i => i.name));
+  const t = T.get(r.key), m = main(r).map(i => i.name), hint = hinweise(r);
   const near = BOOK.filter(x => x !== r).map(x => [x, main(x).filter(i => m.slice(0, 3).includes(i.name)).length + x.tags.filter(y => r.tags.includes(y)).length * .4]).sort((a, b) => b[1] - a[1]).slice(0, 4).map(x => x[0]);
   const N = [1, 2, 3, 4, 6], teil = (i, n) => { const g = roundGrams(i.name, i.g * n), a = amount(i.name, g); return [a.a, `${e(label(i.name, g))}${a.b ? ` <small>${a.b}</small>` : ''}${i.opt ? ' <small>optional</small>' : ''}`]; };
   const li = r.ings.map(i => N.map(n => teil(i, n))), wert = [[n0(r), 'kcal'], [`${p0(r)} g`, 'Eiweiß'], [`${Math.round(t.carbs)} g`, 'Kohlenhydrate'], [`${Math.round(t.fat)} g`, 'Fett']];
   page(r.key, `${r.title}: Rezept in ${r.min} Minuten – Tellerpaar`, `${r.title} mit ${m.slice(0, 3).join(', ')}: fertig in ${r.min} Minuten, ${n0(r)} kcal und ${p0(r)} g Eiweiß pro Portion. Mit genauen Mengen und einfachen Schritten.`,
     `<p class="crumb"><a href="/rezepte/">Rezepte</a> › ${e(r.title)}</p><div class="kopf"><div class="bild">${img(r, 300)}</div><div><h1>${e(r.title)}</h1><p class="lead muted">${r.min} Minuten${veg(r) ? ' · vegetarisch' : ''}${r.keep ? ` · hält ${r.keep} Tag${r.keep > 1 ? 'e' : ''}` : ''}</p><dl class="werte">${wert.map(([a, b]) => `<div><dd>${a}</dd><dt>${b}</dt></div>`).join('')}</dl><p class="muted small">pro Portion</p><div class="tun"><a class="btn" href="/#gericht=${r.key}">In Tellerpaar öffnen</a><button class="btn sec" id="teilen" hidden>Teilen</button><button class="btn sec" id="druck" hidden>Drucken</button></div></div></div>
 <div class="zwei"><section><div class="port"><h2>Zutaten</h2><div class="seg" role="group" aria-label="Portionen" hidden>${N.map((n, i) => `<button data-i="${i}" class="${n === 2 ? 'on' : ''}" aria-pressed="${n === 2}" aria-label="${n} ${n > 1 ? 'Portionen' : 'Portion'}">${n}</button>`).join('')}</div></div><p class="muted small" id="fuer">für 2 Portionen</p><ul class="ing">${li.map(x => `<li data-m="${e(JSON.stringify(x))}"><span class="am">${x[1][0]}</span><span>${x[1][1]}</span></li>`).join('')}</ul><p class="muted small">dazu Salz und Pfeffer</p></section>
-<section><h2>Zubereitung</h2><ol class="steps">${r.steps.map(s => `<li>${e(s)}</li>`).join('')}</ol>${hint ? `<p class="note">${e(hint)}</p>` : ''}</section></div>
+<section><h2>Zubereitung</h2><ol class="steps">${r.steps.map(s => `<li>${e(s)}</li>`).join('')}</ol>${hint.length ? `<h2>Sicher kochen</h2><ul class="sicher">${hint.map(h => `<li>${e(h.t)} <a href="${QUELLEN[h.k][1]}" rel="noopener">Quelle: ${e(QUELLEN[h.k][0].split(':')[0])}</a></li>`).join('')}</ul>` : ''}</section></div>
 <div class="card ruf"><div><h2>Passt das zu dir?</h2><p>Tellerpaar rechnet die Portion für jeden am Tisch aus und zeigt, was du mit deinem Vorrat noch kochen kannst.</p>${streifen(r)}</div><a class="btn" href="/">Gratis ausprobieren</a></div>
 <h2>Ähnliche Gerichte</h2>${karten(near)}${m.some(x => hubs.has(x)) ? `<h2>Mehr mit diesen Zutaten</h2><div class="chips">${[...new Set(m)].filter(x => hubs.has(x)).slice(0, 5).map(chipL).join('')}</div>` : ''}<p class="muted small">Nährwerte berechnet aus Rohmengen, ohne Gewähr.</p>`,
     { '@context': 'https://schema.org', '@graph': [{ '@type': 'Recipe', name: r.title, image: `${WEB}/teilen/${r.key}.jpg`, inLanguage: 'de', author: { '@type': 'Organization', name: 'Tellerpaar' }, totalTime: `PT${r.min}M`, recipeYield: '2 Portionen', recipeIngredient: li.map(x => x[1].join(' ').replace(/<.*?>/g, '').replace(/&#(\d+);/g, (_, c) => String.fromCharCode(c)).trim()), recipeInstructions: r.steps.map(text => ({ '@type': 'HowToStep', text })), nutrition: { '@type': 'NutritionInformation', calories: `${n0(r)} kcal`, proteinContent: `${p0(r)} g`, carbohydrateContent: `${Math.round(t.carbs)} g`, fatContent: `${Math.round(t.fat)} g` } },

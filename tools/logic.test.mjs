@@ -133,3 +133,57 @@ test('Allergien: Unbekanntes ist gesperrt, bekannte Fertigprodukte werden benann
   // Im Kochbuch steht in keinem Schritt ein Allergen, das in der Zutatenliste fehlt
   for (const t of ['Gluten', 'Laktose', 'Nüsse', 'Erdnüsse', 'Ei', 'Soja', 'Fisch', 'Krebstiere', 'Sellerie', 'Senf']) for (const r of BOOK) { const bad = ck(r, leer, wer(t)).bad; assert.ok(!/steht im Text/.test(bad || ''), `${t}: ${r.title}: ${bad}`); assert.ok(!ck(r, leer, wer(t)).unklar, r.title); }
 });
+
+// K1: Prüfliste mit über 300 Paaren aus tools/allergie.txt, dazu alle Wege, auf denen ein Gericht in die App kommt
+const fs = await import('node:fs'), F1 = await import('../public/js/foods.js');
+const LISTE = fs.readFileSync(new URL('./allergie.txt', import.meta.url), 'utf8').split('\n').filter(l => l && l[0] !== '#').map(l => { const i = l.indexOf(':'); return [l.slice(0, i), l.slice(i + 1).split(',').map(x => x.trim()).filter(Boolean)]; });
+test('Allergie-Prüfliste: alle 14 Allergene, nichts rutscht durch', () => {
+  const paare = LISTE.flatMap(([a, z]) => z.map(x => [a, x])), durch = paare.filter(([a, z]) => !F1.risiko(a, z));
+  assert.ok(LISTE.length >= 15 && paare.length >= 300, `nur ${paare.length}`); assert.deepEqual(durch, []);
+  // bekannte Namen heißen „enthält“, nicht bloß „unklar“
+  const unklar = paare.filter(([a, z]) => F1.risiko(a, z) === 'unklar'); assert.ok(unklar.length / paare.length < 0.05, JSON.stringify(unklar));
+});
+test('Allergie: verschiedene Schreibweisen der Angabe selbst', () => {
+  for (const [z, l] of Object.entries({ Sahne: ['Laktose', 'laktoseintolerant', 'Lactose', 'Laktoseintoleranz', 'Milch', 'Milchallergie', 'Kuhmilcheiweiß', 'Milcheiweiß', 'keine Milchprodukte', 'Casein', 'dairy', 'vegan'], Nudeln: ['Gluten', 'glutenfrei', 'Zöliakie', 'Zoeliakie', 'Weizenallergie', 'Weizen', 'Sprue', 'coeliac', 'Glutenunverträglichkeit', 'Glutten'], Garnelen: ['Krebstiere', 'Schalentiere', 'Krustentiere', 'Meeresfrüchte', 'Shrimps', 'shellfish'], Eier: ['Ei', 'Eier', 'Hühnerei', 'Hühnereiweiß', 'eggs', 'Eiallergie'], 'Erdnussbutter': ['Erdnuss', 'Erdnüsse', 'Erdnußallergie', 'Nüsse', 'Nussallergie', 'Schalenfrüchte', 'peanuts'], Lachs: ['Fisch', 'Fischallergie', 'fish'], Tofu: ['Soja', 'Sojaallergie', 'Soya', 'soy'], Sellerie: ['Sellerie', 'Selerie', 'celery'], Senf: ['Senf', 'mustard', 'Senfallergie'], Sesam: ['Sesam', 'sesame'], Rosinen: ['Sulfite', 'Sulfit', 'Schwefeldioxid'], Bratwurst: ['Schweinefleisch', 'halal', 'vegetarisch'] }))
+    for (const t of l) { assert.ok(F1.risiko(t, z), `${t}: ${z}`); assert.ok(F1.knows(t), t); }
+});
+test('Allergie: Harmloses bleibt erlaubt', () => {
+  for (const [t, l] of Object.entries({ Milch: ['Kokosmilch', 'Sojadrink', 'Reis', 'Hähnchenbrust', 'Olivenöl', 'Milchreis'], Laktose: ['Laktosefreie Milch', 'laktosefreie Sahne', 'Lactosefreier Joghurt', 'Kokosmilch', 'Kartoffeln'], Gluten: ['Glutenfreie Nudeln', 'Reis', 'Quinoa', 'Polenta', 'Speisestärke', 'Glutenfreie Sojasoße', 'Buchweizen', 'Kartoffeln'], Nüsse: ['Muskat', 'Kokosmilch', 'Kürbis', 'Sonnenblumenkerne'], Ei: ['Reis', 'Nudeln'], Fisch: ['Hähnchenbrust', 'Garnelen'], Sellerie: ['Karotten', 'Brühe ohne Allergene'] })) for (const z of l) assert.equal(F1.risiko(t, z), '', `${t}: ${z}`);
+});
+const A15 = ['Gluten', 'Krebstiere', 'Ei', 'Fisch', 'Erdnüsse', 'Soja', 'Milch', 'Laktose', 'Nüsse', 'Sellerie', 'Senf', 'Sesam', 'Sulfite', 'Lupine', 'Weichtiere'], wen = (...t) => [{ ...G, dislikes: [], intolerances: t }];
+test('Allergie: alle Wege (Kochbuch, Auswahl, Ersatz, KI, Einlesen, Freunde, eigene, Wochenplan)', () => {
+  const st = stockIndex(STOCK);
+  for (const t of A15) {
+    for (const r of BOOK) { const k = check(r, st, wen(t)); if (!k.bad) for (const i of k.ings) assert.equal(F1.risiko(t, i.name), '', `${t}: ${r.title}: ${i.name}`); }
+    for (const x of rank(ctx({ people: wen(t), time: 180 }))) for (const i of x.r.ings) assert.equal(F1.risiko(t, i.name), '', `Auswahl ${t}: ${x.r.title}: ${i.name}`);
+  }
+  const roh = { title: 'Pfanne', servings: 2, time_min: 20, steps: ['Alles braten.'], ingredients: [{ name: 'Reis', grams: 160 }, { name: 'Satésoße', grams: 60 }] };
+  for (const src of ['ki', 'eigen']) { const n = normalize(roh, null, src); assert.ok(check(n, st, wen('Erdnüsse')).bad, src); const z = fromDb({ ...toDb(n), id: '1' }); assert.ok(check(z, st, wen('Erdnüsse')).bad, 'gespeichert ' + src); }
+  // Rezept war erlaubt, die Allergie kam später dazu
+  const plan = rank(ctx({ people: wen(), time: 180 })).find(x => x.r.ings.some(i => i.name === 'Eier' && i.g > 60)).r; assert.equal(check(plan, st, wen()).bad, null); assert.ok(check(plan, st, wen('Ei')).bad);
+  // Allergen nur im Text versteckt
+  assert.ok(check({ ...normalize({ ...roh, ingredients: [{ name: 'Reis', grams: 160 }] }, null, 'eigen'), steps: ['Mit Erdnüssen bestreuen.'] }, st, wen('Erdnüsse')).bad);
+});
+test('Ersatz: genug passende Gerichte bei Laktose und Gluten, Mengen und Nährwerte angepasst', () => {
+  for (const t of ['Laktose', 'Gluten']) assert.ok(BOOK.filter(r => !check(r, stockIndex([]), wen(t)).bad).length >= 120, t);
+  for (const [a, l] of Object.entries(F1.ERSATZ)) { assert.ok(F1.byName.has(a), a); for (const [b, f] of l) { assert.ok(F1.byName.has(b), b); assert.ok(f > 0 && f <= 2); } }
+  const r = BOOK.find(r => r.ings.some(i => i.name === 'Sahne' && !i.opt)), k = check(r, stockIndex([]), wen('Laktose')), n = k.ings.find(i => i.name === 'Laktosefreie Sahne'); assert.ok(n && n.n[1] > 0 && k.subs.some(s => s[0] === 'Sahne'));
+  assert.ok(!check(r, stockIndex([]), wen('Milch')).ings.some(i => /Laktosefrei/.test(i.name)), 'Milchallergie bekommt keine laktosefreie Milch');
+  assert.ok(!check(r, stockIndex([]), wen('Laktose', 'Gluten', 'Soja')).ings.some(i => F1.risiko('Soja', i.name)));
+});
+
+test('Lebensmittelsicherheit: jede Regel hat eine Quelle und gilt für alle Gerichte', async () => {
+  const { hinweise, QUELLEN } = await import('../public/js/sicher.js');
+  for (const [, [n, u]] of Object.entries(QUELLEN)) assert.match(u, /^https:\/\/www\.(bfr\.bund|verbraucherzentrale)\.de\//, n);
+  for (const r of BOOK) {
+    const h = hinweise(r), t = h.map(x => x.t).join(' '), hat = re => r.ings.some(i => re.test(i.name)), s = r.steps.join(' ');
+    for (const x of h) assert.ok(QUELLEN[x.k], r.title);
+    if (hat(/hähnchen|pute|hack/i)) assert.match(t, /70 °C im Kern/, r.title);
+    if (hat(/^Honig$/)) assert.match(t, /Babys/, r.title); if (hat(/^Nüsse$/)) assert.match(t, /unter 4/, r.title); if (hat(/^Räucherlachs$/)) assert.match(t, /Schwangere/, r.title); if (r.keep) assert.match(t, /abkühlen/, r.title);
+    if (hat(/^Eier$/) && /spiegelei|halb roh|wachsweich/i.test(s + r.title)) assert.match(t, /Weiches Ei/, r.title);
+    if (hat(/^Grüne Bohnen$/)) { const m = [...s.matchAll(/[Bb]ohnen[^.]*?(\d+) Min/g)].map(x => +x[1]); assert.ok(m.some(x => x >= 10) || /schmor|köchel/i.test(s), `${r.title} ${m}`); }
+    if (hat(/^Beeren TK$/)) assert.match(s, /Beeren[^.]*(koch|köchel)|back/i, r.title);
+    assert.ok(r.keep <= 3); if (hat(/reis$/i)) assert.ok(r.keep <= 2, r.title); if (hat(/lachs|fisch|garnelen|forelle/i)) assert.ok(r.keep <= 1, r.title);
+    assert.doesNotMatch(s + r.title, /geprüft|getestet|garantiert|heilt|entgift/i, r.title);
+  }
+});

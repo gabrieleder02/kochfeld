@@ -1,6 +1,6 @@
 = Schweinefilet in Pfefferrahm mit Spätzle | 🥩 | 30 | pfanne cremig deftig bayerisch comfort |
 Schweinefilet 170p; Spätzle 150c; Grüne Bohnen 150v; Zwiebeln 40v; Sahne 40f; Brühe 90s; Senf 4s; Öl 7f
-- Filet in 2 cm dicke Medaillons schneiden, salzen und grob pfeffern. Bohnen 8 Min in Salzwasser garen.
+- Filet in 2 cm dicke Medaillons schneiden, salzen und grob pfeffern. Bohnen 10 Min in Salzwasser garen.
 - Medaillons im heißen Öl je Seite 3 Min braten, herausnehmen und abgedeckt ruhen lassen.
 - Zwiebel im Bratfett 3 Min dünsten, mit Brühe ablöschen. Sahne und Senf zugeben und 4 Min einkochen.
 - Spätzle erwärmen. Fleisch kurz in der Soße wenden und mit Spätzle und Bohnen servieren.
@@ -15,7 +15,7 @@ Schweineschnitzel 160p; Spätzle 150c; Champignons 170v; Zwiebeln 40v; Mehl 6c; 
 
 = Zwiebelrostbraten mit Bratkartoffeln | 🥩 | 40 | pfanne kartoffeln deftig bayerisch |
 Rindersteak 170p; Kartoffeln 300c; Zwiebeln 120v; Grüne Bohnen 130v; Brühe 80s; Senf 4s; Butter 4f; Öl 14f
-- Kartoffeln in Scheiben 8 Min vorkochen, abgießen und ausdampfen lassen. Bohnen 8 Min in Salzwasser garen.
+- Kartoffeln in Scheiben 8 Min vorkochen, abgießen und ausdampfen lassen. Bohnen 10 Min in Salzwasser garen.
 - Kartoffeln in einem Drittel des Öls 12 Min goldbraun braten.
 - Zwiebelringe in einem weiteren Drittel 10 Min braun braten und herausnehmen.
 - Fleisch im restlichen sehr heißen Öl je Seite 2 bis 3 Min braten und 5 Min ruhen lassen.
@@ -65,7 +65,7 @@ Hackfleisch 130p; Kartoffeln 260c; Weißkraut 230v; Zwiebeln 50v; Tomatenmark 12
 
 = Hachis Parmentier | 🥧 | 60 | ofen auflauf kartoffeln deftig comfort | 3
 Rinderhack 130p; Kartoffeln 300c; Karotten 90v; Zwiebeln 50v; Erbsen 50v; Tomatenmark 15s; Brühe 80s; Milch 50p; Butter 6f; Käse gerieben 15f; Öl 3f
-- Kartoffeln 20 Min in Salzwasser weich kochen und mit Milch, Butter und Salz stampfen.
+- Backofen auf 200 °C Umluft vorheizen. Kartoffeln 20 Min in Salzwasser weich kochen und mit Milch, Butter und Salz stampfen.
 - Hackfleisch im Öl 6 Min braun braten, Zwiebel und Karottenwürfel 5 Min mitbraten.
 - Tomatenmark rösten, Brühe und Erbsen zugeben und 6 Min einkochen.
 - Hackmasse in eine Form geben, Püree darauf verstreichen und mit Käse bestreuen.
@@ -150,7 +150,7 @@ Hähnchenbrust 150p; Schinken 25p; Emmentaler 22p; Semmelbrösel 20c; Eier 20p; 
 - Im heißen Öl je Seite 7 Min goldbraun braten, bis das Fleisch durch ist. Im Airfryer: mit Öl einpinseln, 18 Min bei 180 °C.
 - Kartoffeln mit Milch, Butter und Salz stampfen und alles anrichten.
 
-= Parmesan-Hähnchen mit Ofengemüse | 🍗 | 40 | ofen knusprig italienisch airfryer blech kartoffeln |
+= Parmesan-Hähnchen mit Ofengemüse | 🍗 | 45 | ofen knusprig italienisch airfryer blech kartoffeln |
 Hähnchenbrust 170p; Kartoffeln 250c; Zucchini 130v; Paprika 100v; Semmelbrösel 14c; Parmesan 14p; Paprikapulver 2s; Olivenöl 13f; Knoblauch 3s
 - Backofen auf 200 °C Umluft vorheizen. Kleine Kartoffelspalten mit der Hälfte des Öls und Salz 15 Min vorbacken.
 - Semmelbrösel, Parmesan, Paprikapulver und Knoblauch mischen. Hähnchen mit etwas Öl einreiben, würzen und darin wälzen.
@@ -249,7 +249,7 @@ Pizzateig 150c; Schinken 60p; Mozzarella 65p; Champignons 100v; Passierte Tomate
 - Schinken, Mozzarella und abgetropftes Gemüse darauflegen, zuklappen und den Rand fest andrücken.
 - Oben zweimal einschneiden und 18 Min goldbraun backen.
 
-= Thunfischpizza | 🍕 | 25 | ofen italienisch knusprig comfort |
+= Thunfischpizza | 🍕 | 30 | ofen italienisch knusprig comfort |
 Pizzateig 150c; Passierte Tomaten 80v; Thunfisch Dose 85p; Rote Zwiebeln 40v; Mozzarella 55p; Oregano 1s; Kapern 5s?; Rucola 25v?; Paprika 60v
 - Backofen mit Blech auf 240 °C Ober-/Unterhitze vorheizen.
 - Teig ausrollen, Tomaten mit Oregano und Salz würzen und darauf verstreichen.

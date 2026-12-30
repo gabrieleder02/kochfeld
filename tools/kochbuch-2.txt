@@ -23,7 +23,7 @@ Schweineschnitzel 170p; Kartoffeln 280c; Gurke 120v; Tomaten 100v; Griechischer 
 
 = Griechischer Bauernsalat mit Hähnchen | 🥗 | 20 | salat leicht frisch griechisch |
 Hähnchenbrust 160p; Tomaten 180v; Gurke 180v; Paprika 80v; Rote Zwiebeln 30v; Feta 55p; Oliven 25f?; Olivenöl 12f; Essig 8s; Oregano 1s; Fladenbrot 80c
-- Hähnchen salzen, pfeffern und in etwas Öl je Seite 5 Min braten. 3 Min ruhen lassen, dann aufschneiden.
+- Hähnchen salzen, pfeffern und in etwas Öl je Seite 6 Min braten, bis innen nichts mehr rosa ist. 3 Min ruhen lassen, dann aufschneiden.
 - Gemüse in grobe Stücke schneiden, Zwiebel in feine Ringe.
 - Mit Olivenöl, Essig, Oregano, Salz und Pfeffer mischen.
 - Feta und Oliven darübergeben, mit Hähnchen und Brot servieren.
@@ -40,7 +40,7 @@ Wraps 124c; Hähnchenbrust 120p; Käse gerieben 40f; Paprika 90v; Mais 50v; Frü
 - Hähnchen klein würfeln, würzen und im Öl 5 Min braten. Paprikawürfel 3 Min mitbraten, Mais unterheben.
 - Wraps zur Hälfte mit etwas Käse, Füllung und nochmals Käse belegen, zusammenklappen.
 - In der trockenen Pfanne je Seite 3 Min goldbraun braten, bis der Käse schmilzt.
-- Tomaten klein würfeln, salzen und mit Schmand dazu servieren.
+- Tomaten klein würfeln, salzen und mit Frühlingszwiebeln und Schmand dazu servieren.
 
 = Burrito-Bowl | 🥑 | 30 | bowl reis mexikanisch frisch | 3
 Reis 70c; Rinderhack 120p; Kidneybohnen 80v; Mais 50v; Tomaten 90v; Salat 40v; Avocado 45f?; Rote Zwiebeln 25v; Kreuzkümmel 2s; Paprikapulver 2s; Zitronen 10s; Naturjoghurt 40p?; Öl 3f
@@ -60,7 +60,7 @@ Reis 75c; Lachs 140p; Gurke 100v; Karotten 60v; Edamame 50v?; Avocado 40f?; Soja
 = Hähnchen-Caesar-Salat | 🥗 | 25 | salat leicht knusprig frisch amerikanisch |
 Hähnchenbrust 170p; Salat 150v; Kirschtomaten 80v; Toast 50c; Parmesan 15f; Naturjoghurt 60p; Senf 5s; Zitronen 10s; Knoblauch 3s; Olivenöl 10f
 - Toast würfeln und mit etwas Öl in der Pfanne 4 Min goldbraun rösten. Herausnehmen.
-- Hähnchen würzen und je Seite 5 Min braten. 3 Min ruhen lassen, dann aufschneiden.
+- Hähnchen würzen und je Seite 6 Min braten, bis innen nichts mehr rosa ist. 3 Min ruhen lassen, dann aufschneiden.
 - Joghurt mit Senf, Zitronensaft, Knoblauch, der Hälfte des Parmesans, Salz und Pfeffer verrühren.
 - Salat und Tomaten mit dem Dressing mischen, mit Hähnchen, Croûtons und restlichem Parmesan toppen.
 
@@ -68,7 +68,7 @@ Hähnchenbrust 170p; Salat 150v; Kirschtomaten 80v; Toast 50c; Parmesan 15f; Nat
 Rindersteak 200p; Kartoffeln 300c; Grüne Bohnen 170v; Knoblauch 4s; Butter 8f; Öl 10f; Italienische Kräuter 1s
 - Steak 30 Min vor dem Braten aus dem Kühlschrank nehmen. Backofen auf 200 °C Umluft vorheizen.
 - Kartoffelspalten mit etwas Öl, Kräutern und Salz mischen und 30 Min goldbraun backen.
-- Bohnen in Salzwasser 9 Min bissfest kochen, in etwas Butter mit Knoblauch schwenken.
+- Bohnen in Salzwasser 10 Min kochen, in etwas Butter mit Knoblauch schwenken.
 - Steak trocken tupfen, salzen und im sehr heißen Öl je Seite 2 bis 3 Min braten.
 - Restliche Butter zugeben und das Steak damit übergießen. 5 Min ruhen lassen, dann aufschneiden.
 
@@ -76,7 +76,7 @@ Rindersteak 200p; Kartoffeln 300c; Grüne Bohnen 170v; Knoblauch 4s; Butter 8f; 
 Rinderhack 140p; Semmeln 60c; TK-Pommes 130c; Cheddar 20f; Tomaten 60v; Salat 40v; Zwiebeln 25v; Essiggurken 30v?; Ketchup 17s?; Senf 5s?; Gurke 100v
 - Backofen auf 200 °C Umluft vorheizen und die Pommes 20 Min knusprig backen.
 - Hackfleisch zu flachen Patties formen, etwas breiter als das Brötchen. Erst direkt vor dem Braten salzen.
-- Patties in der sehr heißen Pfanne 3 Min braten, wenden, Käse auflegen und 2 Min fertig braten.
+- Patties in der heißen Pfanne 4 Min braten, wenden, 3 Min weiterbraten, Käse auflegen und 1 Min schmelzen lassen. Innen darf nichts mehr rosa sein.
 - Brötchen aufschneiden und die Schnittflächen kurz mitrösten.
 - Burger mit Salat, Tomate, Zwiebel, Gurke und Soßen belegen. Gurkenscheiben gesalzen als Beilage.
 
@@ -87,7 +87,7 @@ Pizzateig 180c; Passierte Tomaten 80v; Mozzarella 70p; Schinken 60p; Paprika 80v
 - Teig ausrollen, dünn mit Soße bestreichen, mit Mozzarella, Schinken und Gemüse belegen.
 - Auf dem heißen Blech 12 Min backen, bis der Rand dunkelbraune Flecken hat. Rucola darübergeben.
 
-= Pizza Margherita | 🍕 | 25 | ofen italienisch knusprig guenstig comfort | 1
+= Pizza Margherita | 🍕 | 30 | ofen italienisch knusprig guenstig comfort | 1
 Pizzateig 190c; Passierte Tomaten 90v; Mozzarella 95p; Kirschtomaten 80v; Basilikum 3s?; Olivenöl 4f; Oregano 1s
 - Backofen mit Blech auf die höchste Stufe (250 °C) vorheizen.
 - Tomaten mit Oregano und Salz würzen, dünn auf dem ausgerollten Teig verstreichen.
@@ -126,7 +126,7 @@ Hackfleisch 130p; Zucchini 200v; Tomaten 120v; Zwiebeln 45v; Knoblauch 4s; Reis 
 = Risotto mit Champignons | 🍄 | 35 | reis cremig italienisch comfort |
 Risottoreis 85c; Champignons 180v; Zwiebeln 40v; Knoblauch 3s; Brühe 330s; Weißwein 40s?; Parmesan 30p; Butter 10f; Öl 5f; Petersilie 3s?
 - Champignons in Scheiben in der Hälfte des Öls 6 Min goldbraun braten, salzen und beiseitestellen.
-- Zwiebel im restlichen Öl 3 Min glasig dünsten, Reis 2 Min mitrösten. Mit Wein oder etwas Brühe ablöschen.
+- Zwiebel und Knoblauch im restlichen Öl 3 Min glasig dünsten, Reis 2 Min mitrösten. Mit Wein oder etwas Brühe ablöschen.
 - Heiße Brühe kellenweise zugeben, immer erst wenn die letzte aufgesogen ist. Dabei 18 Min oft rühren.
 - Vom Herd nehmen, Butter und Parmesan kräftig einrühren, 2 Min ruhen lassen.
 - Champignons und Petersilie unterheben.
@@ -144,7 +144,7 @@ Garnelen 160p; Reis 75c; Kokosmilch 130f; Currypaste 14s; Paprika 90v; Zucchini 
 - Reis aufsetzen. Currypaste im Öl 1 Min anrösten.
 - Kokosmilch einrühren und aufkochen. Paprika- und Zucchinistreifen 6 Min darin garen.
 - Garnelen und Knoblauch zugeben, 3 Min ziehen lassen, bis sie rosa sind.
-- Mit Sojasoße und Zitronensaft abschmecken und mit Reis servieren.
+- Mit Sojasoße und Zitronensaft abschmecken und mit Koriander und Reis servieren.
 
 = Kürbissuppe mit Knusperbrot | 🎃 | 35 | suppe cremig leicht onepot guenstig | 4
 Kürbis 330v; Kartoffeln 80c; Karotten 60v; Zwiebeln 40v; Ingwer 5s; Kokosmilch 60f; Brühe 280s; Öl 5f; Vollkornbrot 80c; Hüttenkäse 80p?
@@ -257,7 +257,7 @@ Blätterteig 80c; TK-Spinat 200v; Feta 50p; Eier 30p; Zwiebeln 40v; Knoblauch 4s
 Milchreis 70c; Milch 300p; Zucker 8s; Vanillezucker 4s?; Beeren TK 150v; Zimt 1s?
 - Milch mit einer Prise Salz aufkochen, Reis einrühren.
 - Bei kleinster Hitze 28 Min quellen lassen, öfter umrühren. Zucker und Vanillezucker unterrühren.
-- Beeren in einem kleinen Topf 4 Min erwärmen.
+- Beeren in einem kleinen Topf aufkochen und 2 Min köcheln lassen.
 - Mit Beeren und Zimt servieren.
 
 = Kaiserschmarrn mit Apfelmus | 🥞 | 30 | suess pfanne bayerisch comfort |
@@ -280,10 +280,10 @@ Haferflocken 70c; Milch 250p; Bananen 100v; Nüsse 15f?; Honig 8s?; Zimt 1s?
 - Bei kleiner Hitze 4 Min unter Rühren cremig köcheln lassen.
 - Mit Bananenscheiben, gehackten Nüssen und Honig toppen.
 
-= Overnight Oats mit Beeren | 🫐 | 5 | fr sn suess frisch | 3
+= Overnight Oats mit Beeren | 🫐 | 10 | fr sn suess frisch | 3
 Haferflocken 65c; Milch 130p; Skyr 130p; Beeren TK 100v; Leinsamen 8s?; Honig 8s
 - Haferflocken, Milch, Skyr und Leinsamen in einem Glas verrühren.
-- Beeren und Honig daraufgeben, verschließen und über Nacht in den Kühlschrank stellen.
+- Beeren 2 Min aufkochen und abkühlen lassen. Mit Honig daraufgeben, verschließen und über Nacht in den Kühlschrank stellen.
 - Morgens umrühren. Schnellvariante: 10 Min quellen lassen, dann schmeckt es auch.
 
 = Rührei mit Vollkornbrot | 🍳 | 10 | fr deftig pfanne guenstig |
@@ -293,18 +293,18 @@ Eier 165p; Milch 20p; Butter 6f; Vollkornbrot 100c; Tomaten 100v; Schnittlauch 3
 - Vom Herd nehmen, solange das Ei noch glänzt.
 - Mit Schnittlauch, Brot und Tomaten servieren.
 
-= Skyr-Bowl mit Obst und Knusper | 🍓 | 5 | fr sn suess frisch leicht |
+= Skyr-Bowl mit Obst und Knusper | 🍓 | 10 | fr sn suess frisch leicht |
 Skyr 250p; Beeren TK 100v; Bananen 80v; Haferflocken 35c; Nüsse 12f?; Honig 8s
 - Haferflocken und gehackte Nüsse in einer trockenen Pfanne 3 Min goldbraun rösten.
-- Skyr mit einem Schuss Wasser oder Milch cremig rühren.
-- Mit Obst, Knusper und Honig anrichten.
+- Skyr mit einem Schuss Wasser cremig rühren.
+- Beeren 2 Min aufkochen. Mit Bananenscheiben, Knusper und Honig auf dem Skyr anrichten.
 
 = Bananen-Pfannkuchen | 🍌 | 15 | fr suess pfanne guenstig |
 Bananen 120v; Eier 110p; Haferflocken 60c; Milch 50p; Backpulver 2s?; Zimt 1s?; Butter 5f; Beeren TK 60v?
 - Banane mit der Gabel fein zerdrücken. Mit Eiern, Haferflocken, Milch, Backpulver und Zimt verrühren.
 - 5 Min quellen lassen.
 - Kleine Pfannkuchen in Butter bei mittlerer Hitze je Seite 2 Min backen, erst wenden, wenn sich Bläschen zeigen.
-- Mit Beeren servieren.
+- Beeren 2 Min aufkochen und dazu servieren.
 
 = Brot mit Räucherlachs und Ei | 🐟 | 12 | fr brot frisch |
 Vollkornbrot 100c; Frischkäse 30f; Räucherlachs 60p; Eier 55p; Gurke 80v; Zitronen 5s?
@@ -341,7 +341,7 @@ Karotten 100v; Gurke 120v; Paprika 100v; Magerquark 150p; Naturjoghurt 40p; Schn
 - Quark mit Joghurt, Olivenöl, Kräutern, Knoblauch, Salz und Pfeffer cremig rühren.
 - Zusammen servieren.
 
-= Toast Hawaii | 🍍 | 15 | sn brot ofen knusprig guenstig comfort |
+= Toast Hawaii | 🍍 | 20 | sn brot ofen knusprig guenstig comfort |
 Toast 75c; Schinken 60p; Ananas 80v; Käse gerieben 40p; Butter 4f
 - Backofen auf 200 °C Umluft vorheizen, Toast leicht vortoasten.
 - Dünn mit Butter bestreichen, mit Schinken, Ananas und Käse belegen.

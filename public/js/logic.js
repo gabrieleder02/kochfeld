@@ -1,5 +1,5 @@
 // Reine Rechenlogik (ohne UI), mit Node testbar.
-import { canon, exact, inStock, blocks, risiko, imText, roundGrams, same, stockIndex } from './foods.js';
+import { canon, exact, ersatz, inStock, blocks, risiko, imText, roundGrams, same, stockIndex } from './foods.js';
 import BUCH from './kochbuch-data.js';
 
 const YEAR = new Date().getFullYear(), DAY = 864e5;
@@ -79,21 +79,26 @@ const HARD = new Set(['Sojasoße', 'Currypaste', 'Curry', 'Döner-Gewürz', 'Br�
 // → { bad, missing, soft, drop, subs, uses, ings }: ings = tatsächliche Zutaten (ersetzt/weggelassen)
 export function check(r, st, people, must = []) {
   const streng = people.flatMap(p => p.intolerances).filter(Boolean), mild = people.flatMap(p => p.dislikes).filter(Boolean);
-  const res = { bad: null, unklar: false, allergie: false, missing: [], soft: [], drop: [], subs: [], uses: [], ings: [] };
+  const res = { bad: null, unklar: false, allergie: false, missing: [], soft: [], drop: [], subs: [], uses: [], ings: [], tipps: [], plus: 0 };
   for (const i of r.ings) {
     const isNo = n => streng.some(t => risiko(t, n)) || mild.some(t => blocks(t, n));
-    let name = i.name, n = i.n;
+    let name = i.name, n = i.n, g = i.g;
     // Muss etwas Gleichwertiges weg (z. B. Cheddar statt Reibekäse), wird das genommen
     const f0 = canon(name), mu = f0?.eq && must.map(x => canon(x.name)).find(x => x && x !== f0 && x.eq === f0.eq);
     let s = mu && !isNo(mu.name) ? { ok: true, via: mu } : inStock(name, st);
     if (s.via && isNo(s.via.name)) s = { ok: false }; // Ersatz im Haus, den jemand nicht essen darf, zählt nicht
     if (s.via) { res.subs.push([i.name, s.via.name]); name = s.via.name; n = s.via.n; }
+    else if (streng.length && isNo(name) && ersatz(name, i.g, r.ings, x => !isNo(x))) { // geprüfter Ersatz, z. B. laktosefreie Sahne
+      const e = ersatz(name, i.g, r.ings, x => !isNo(x)); res.subs.push([i.name, e.f.name]); if (e.tipp && !res.tipps.includes(e.tipp)) res.tipps.push(e.tipp); res.plus = Math.max(res.plus, e.plus);
+      name = e.f.name; n = e.f.n; g = i.g * e.faktor; s = inStock(name, st);
+      if (!s.ok || s.via) { s = { ok: false }; if (i.opt) { res.subs.pop(); res.drop.push(i.name); continue; } if (i.role === 's' && i.g < 12) res.soft.push(name); else if (!res.missing.includes(name)) res.missing.push(name); }
+    }
     else if (isNo(name)) { if (i.opt || (i.role === 's' && i.g < 8)) { res.drop.push(i.name); continue; } res.bad = i.name; const s = streng.map(t => risiko(t, i.name)); res.allergie = s.some(Boolean); res.unklar = res.allergie && !s.includes('enthält'); return res; }
     else if (!s.ok) {
       if (i.opt) { res.drop.push(i.name); continue; }
       if (i.role === 's' && i.g < 12 && !HARD.has(name)) res.soft.push(name); else res.missing.push(name);
     }
-    res.ings.push({ ...i, name, n, miss: !s.ok });
+    res.ings.push({ ...i, name, n, g, miss: !s.ok });
     const m = must.find(x => same(x.name, name) || (canon(x.name)?.eq && canon(x.name).eq === canon(name)?.eq));
     if (m && !res.uses.includes(m.name)) res.uses.push(m.name);
   }
@@ -115,7 +120,7 @@ export function meetsGoal(r, goal) {
   const t = totals(r.ings), g = allGroups(r), k = t.kcal || 1, has = (...x) => x.some(y => g.has(y));
   switch (goal) {
     case 'vegetarisch': return !has('fleisch', 'fisch', 'meeresfruechte');
-    case 'vegan': return !has('fleisch', 'fisch', 'meeresfruechte', 'laktose', 'kaese', 'ei') && !r.ings.some(i => i.name === 'Honig');
+    case 'vegan': return !has('fleisch', 'fisch', 'meeresfruechte', 'laktose', 'milch', 'kaese', 'ei') && !r.ings.some(i => i.name === 'Honig');
     case 'kalorienarm': return k / Math.max(1, t.grams) < 1.25 || k < 520;
     case 'high_protein': return t.protein / k * 100 >= 5.8;
     case 'low_carb': return t.carbs * 4 / k < 0.26;
@@ -167,7 +172,7 @@ export function rank(c) {
     const rf = r.id ? fb.filter(f => f.recipe_id === r.id) : [];
     if (rf.some(f => f.again === 'nein' || f.rating <= 1)) continue;
     const k = check(r, st, c.people, c.must);
-    if (k.bad || k.missing.length > 2) continue;
+    if (k.bad || k.missing.length > 2 || r.min + k.plus > c.time) continue;
     const g = groupsOf(r), t = totals(r.ings);
     let s = hits * 25 - k.soft.length * 3 - k.subs.length;
     for (const m of k.missing) s -= r.ings.find(i => i.name === m)?.role === 'v' ? 18 : 30;
@@ -186,7 +191,7 @@ export function rank(c) {
     if (!moods.includes('Süß') && r.tags.includes('suess') && c.meal !== 'Frühstück' && c.meal !== 'Snack') s -= 45;
     if (r.min >= 90) s -= 8;
     s += hash(r.key + c.seed) * 14;
-    out.push({ r: { ...r, ings: k.ings, orig: r.ings }, k, s }); // orig: damit Rezept und Kochmodus sagen können, was ersetzt oder weggelassen ist
+    out.push({ r: { ...r, min: r.min + k.plus, ings: k.ings, orig: r.ings }, k, s }); // orig: damit Rezept und Kochmodus sagen können, was ersetzt oder weggelassen ist
   }
   out.sort((a, b) => b.s - a.s);
   // Abwechslung: gleiche Hauptzutat oder gleicher Typ direkt hintereinander wird nach hinten geschoben

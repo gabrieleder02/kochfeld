@@ -14,7 +14,7 @@ Putenbrust 220p; Zucchini 250v; Kirschtomaten 120v; Feta 45f; Knoblauch 4s; Oreg
 
 = Rindersteak mit Pilzen und grünen Bohnen | 🥩 | 20 | deftig pfanne | 
 Rindersteak 220p; Champignons 180v; Grüne Bohnen 200v; Zwiebeln 40v; Butter 8f; Öl 7f; Knoblauch 4s; Petersilie 4s?; Senf 5s?
-- Bohnen in Salzwasser 9 Min kochen und abgießen.
+- Bohnen in Salzwasser 10 Min kochen und abgießen.
 - Steak trocken tupfen, salzen und in sehr heißem Öl je Seite 2 bis 3 Min braten. 5 Min in Alufolie ruhen lassen.
 - Champignons in Scheiben in derselben Pfanne 5 Min braun braten, Zwiebel 2 Min mitbraten.
 - Butter, Knoblauch und Bohnen zugeben und kurz schwenken. Mit Petersilie, Steak und Senf servieren.
@@ -62,7 +62,7 @@ Thunfisch Dose 130p; Weiße Bohnen 175p; Kirschtomaten 150v; Gurke 100v; Rote Zw
 - Zitronensaft, Olivenöl, Senf, Salz und Pfeffer zu einem Dressing verrühren.
 - Alles mit Rucola und Kapern mischen und 3 Min ziehen lassen.
 
-= Seelachs auf Tomatenkraut | 🐠 | 25 | leicht ofen frisch | 
+= Seelachs auf Tomatenkraut | 🐠 | 35 | leicht ofen frisch | 
 Seelachs 250p; Weißkraut 200v; Kirschtomaten 180v; Zwiebeln 50v; Olivenöl 13f; Zitronen 15s; Italienische Kräuter 1s; Naturjoghurt 80p; Kartoffeln 120c
 - Backofen auf 200 °C Umluft vorheizen. Kartoffeln in dünne Scheiben, Kraut und Zwiebel in feine Streifen schneiden.
 - Kartoffeln, Kraut und Zwiebel mit Olivenöl, Kräutern und Salz auf dem Blech mischen und 12 Min backen.
@@ -188,7 +188,7 @@ Couscous 65c; Lachs 130p; Gurke 150v; Kirschtomaten 100v; Naturjoghurt 60p; Zitr
 - Gurke und Tomaten klein würfeln und mit Zitronensaft und Minze unter den Couscous heben.
 - Lachs darauflegen und mit gesalzenem Joghurt servieren.
 
-= Rindfleischstreifen mit Zuckerschoten | 🥢 | 15 | asiatisch pfanne reis | 
+= Rindfleischstreifen mit Zuckerschoten | 🥢 | 20 | asiatisch pfanne reis | 
 Rindersteak 150p; Zuckerschoten 150v; Paprika 80v; Reis 70c; Sojasoße 18s; Honig 5s; Ingwer 4s; Speisestärke 4s; Öl 8f
 - Reis aufsetzen. Fleisch in dünne Streifen schneiden und mit Stärke und der Hälfte der Sojasoße mischen.
 - Fleisch in sehr heißem Öl 2 Min braten und herausnehmen.

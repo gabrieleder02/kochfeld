@@ -1,3 +1,4 @@
+import { hinweise, QUELLEN } from './sicher.js';
 import { $, esc, list, chip, toast, message, fail, sheet, close, isOpen, ACT, shrink } from './ui.js';
 import { LINK, sb, S, D, q, load, loadAll, add, upd, del, live, ai, bls, P, loadSocial, agree } from './store.js';
 import { NATIVE, WEB, remind, forget, syncReminders, shareText } from './native.js';
@@ -349,6 +350,7 @@ function recipeSheet(r, keep) {
   const hints = [];
   if (k.bad && !k.allergie) hints.push(`Enthält ${esc(k.bad)}, das jemand von euch nicht isst.`);
   for (const [a, b] of k.subs) hints.push(`${esc(b)} statt ${esc(a)}`);
+  k.tipps.forEach(t => hints.push(esc(t)));
   if (k.drop.length) hints.push(`ohne ${esc(k.drop.join(', '))}`);
   { const z = iced().filter(x => k.missing.some(m => like(m, x.name))); if (z.length) hints.push(`${esc(z.map(x => x.name).join(', '))} ${z.length > 1 ? 'sind' : 'ist'} noch gefroren: am besten einplanen`); }
   if (k.soft.length) hints.push(`${esc(k.soft.join(', '))} ${k.soft.length > 1 ? 'fehlen' : 'fehlt'}, geht auch ohne`);
@@ -358,18 +360,19 @@ function recipeSheet(r, keep) {
   // Allergie: laut sagen, was drin ist, was die App nicht kennt und welche Packung man lesen muss
   const fremd = [...new Set(ps.flatMap(p => p.intolerances).filter(t => !knows(t)))], packen = allergy(ps) ? eff.ings.map(i => i.name).filter(packung) : [];
   const alarm = k.allergie ? `<div class="note err" role="alert"><b>${k.unklar ? `Nicht sicher: ${esc(k.bad)}` : `Achtung Allergie: enthält ${esc(k.bad)}`}</b><br>${k.unklar ? 'Diese Zutat kennt Tellerpaar nicht und kann sie nicht auf eure Allergien prüfen. Lies die Packung, bevor du kochst.' : 'Nicht geeignet für alle, die mitessen.'}</div>` : '';
-  sheet(`<div class="top gross-g">${kopf(r, `<b>${minTxt(r.min)}</b>${[r.keep ? `Hält gekühlt ${r.keep} Tag${r.keep > 1 ? 'e' : ''}.` : '', r.last ? `Zuletzt ${date(r.last)}` : ''].filter(Boolean).join(' ')}<span class="bd">${badges(r, k)}</span>`, web(c, true), 'h2')}</div>${alarm}${fremd.length ? `<p class="note err"><b>${esc(fremd.join(', '))}</b> kann Tellerpaar nicht prüfen. Bitte achte selbst darauf.</p>` : ''}${r.why ? `<p class="muted">${esc(r.why)}</p>` : ''}
+  sheet(`<div class="top gross-g">${kopf(r, `<b>${minTxt(r.min + k.plus)}</b>${[r.keep ? `Hält gekühlt ${r.keep} Tag${r.keep > 1 ? 'e' : ''}.` : '', r.last ? `Zuletzt ${date(r.last)}` : ''].filter(Boolean).join(' ')}<span class="bd">${badges(r, k)}</span>`, web(c, true), 'h2')}</div>${alarm}${fremd.length ? `<p class="note err"><b>${esc(fremd.join(', '))}</b> kann Tellerpaar nicht prüfen. Bitte achte selbst darauf.</p>` : ''}${r.why ? `<p class="muted">${esc(r.why)}</p>` : ''}
   <table class="naehr"><thead><tr><td></td>${c.per.map(p => `<th scope="col" style="--c:${faden(p.id)}">${esc(p.name)}</th>`).join('')}</tr></thead><tbody>${zahl('Portion', p => `ca. ${p.grams} g${p.days > 1 ? `<small>× ${p.days} Portionen</small>` : ''}`)}${zahl('kcal', p => soll(p.kcal, p.target.kcal, ''))}${zahl('Eiweiß', p => soll(p.protein, p.target.protein, ' g'))}${zahl('Kohlenhydrate', p => `${p.carbs} g`)}${zahl('Fett', p => `${p.fat} g`)}${zahl('Ballaststoffe', p => `${p.fiber} g`)}</tbody></table>${tips.map(t => `<p class="tip">${t}</p>`).join('')}
   <h2>Zutaten</h2><p class="muted small lead">${c.per.length > 1 ? `Für ${esc(c.per.map(p => p.name).join(' und '))} zusammen. ` : ''}Etwas nicht da? Zutat antippen.</p>${hints.length ? `<p class="small">${hints.join('<br>')}</p>` : ''}
   <ul class="ing" id="ings">${c.ings.map(i => `<li><button data-act="gone" data-n="${esc(i.name)}" ${i.miss ? '' : 'aria-pressed="false"'} class="${i.miss ? 'miss' : ''}">${ingRow(i)}${i.miss ? '<em>fehlt</em>' : ''}</button></li>`).join('')}<li class="muted small">dazu Salz und Pfeffer</li></ul>
   ${packen.length ? `<p class="note">Wegen der Allergie bitte die Packung lesen: <b>${esc(packen.join(', '))}</b></p>` : ''}<div id="gonebox"></div>
-  <h2>Zubereitung</h2><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>${doneHint(r.ings.map(i => i.name)) ? `<p class="note">${doneHint(r.ings.map(i => i.name))}</p>` : ''}
+  <h2>Zubereitung</h2><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>${sicherBox(eff)}
   <h2>Wie findest du es?</h2><div class="rate" role="group" aria-label="Wie findest du das Gericht?">${[['up', 'Mag ich'], ['down', 'Nicht so meins'], ['star', 'Favorit']].map(([x, t]) => `<button data-act="rate" data-v="${x}" class="${v === x ? 'on' : ''}" aria-pressed="${v === x}">${ico(x)}<small>${t}</small></button>`).join('')}</div>
   <div class="liste"><button class="li" data-act="plan">Einplanen</button><button class="li" data-act="send">Teilen</button><button class="li" data-act="tweak">Rezept anpassen lassen</button>${r.src === 'eigen' ? '<button class="li red" data-act="rmRec">Rezept löschen</button>' : ''}</div>
   <p class="muted small">Nährwerte berechnet aus Rohmengen (BLS und Standardwerte), ohne Gewähr.${allergy(ps) ? ' Der Allergiefilter hilft beim Aussortieren, ersetzt aber nie den Blick auf die Packung. Spuren kennt er nicht.' : ''}${/^https?:/.test(r.quelle || '') ? ` Quelle: ${esc(new URL(r.quelle).hostname.replace(/^www\./, ''))}` : ''}</p>
   <div class="foot"><button class="btn sec" data-act="done">Schon gekocht</button><button class="btn" data-act="cook">Jetzt kochen</button></div>`, { full: true, keep });
   drawGone();
 }
+const sicherBox = r => { const h = hinweise(r); return h.length ? `<details class="sicher"><summary>Sicher kochen</summary><ul>${h.map(x => `<li>${esc(x.t)} <a href="${QUELLEN[x.k][1]}" target="_blank" rel="noopener">Quelle</a></li>`).join('')}</ul></details>` : ''; };
 const allergy = ps => ps.some(p => p.intolerances.length);
 function drawGone() {
   const m = [...R.gone, ...R.k.missing];
@@ -381,7 +384,7 @@ Object.assign(ACT, {
   other: async () => { const g = [...R.gone]; [...g, ...R.k.missing].forEach(n => F.missing.add(n)); await noteMissing(g); close(); view = 'kochen'; render(); $('#res').scrollIntoView(); },
   tweak: () => { const r = R.r; sheet(`<h2>Was soll anders sein?</h2><div class="chips">${['Schneller', 'Schärfer', 'Milder', 'Weniger Fett', 'Mehr Gemüse', 'Vegetarisch', 'Für den Airfryer', 'Cremiger'].map(x => chip(x, undefined, 'tw', { t: x })).join('')}</div><textarea id="tw" placeholder="z. B. ohne Zwiebeln, dafür mit Lauch"></textarea><button class="btn" data-act="twGo">Anpassen</button><p class="muted small center">Dauert etwa 20 Sekunden.</p>`); ACT.tw = d => { const t = $('#tw'); t.value = [t.value.trim(), d.t].filter(Boolean).join(', '); }; ACT.twGo = async () => { const t = $('#tw').value.trim(); if (!t) return toast('Sag kurz, was anders sein soll.'); await aiModify(r, t); }; },
   rmRec: async () => { if (!confirm('Dieses Rezept wirklich löschen?')) return; await del('recipes', R.r.id); await load('recipes'); close(); render(); toast('Gelöscht'); },
-  cook: () => { if (R.k.allergie && !confirm(R.k.unklar ? `${R.k.bad} ist nicht auf eure Allergien geprüft. Hast du die Packung gelesen?` : `Achtung Allergie: Das Gericht enthält ${R.k.bad}. Trotzdem kochen?`)) return; ls.set('cook', { r: R.r, subs: R.k.subs, drop: R.k.drop, ings: R.c.ings, per: R.c.per, i: 0, timers: [], at: Date.now() }); cookMode(); },
+  cook: () => { if (R.k.allergie && !confirm(R.k.unklar ? `${R.k.bad} ist nicht auf eure Allergien geprüft. Hast du die Packung gelesen?` : `Achtung Allergie: Das Gericht enthält ${R.k.bad}. Trotzdem kochen?`)) return; ls.set('cook', { r: R.r, subs: R.k.subs, tipps: R.k.tipps, drop: R.k.drop, ings: R.c.ings, per: R.c.per, i: 0, timers: [], at: Date.now() }); cookMode(); },
   done: () => cookedIt(R.r, R.c.per),
 });
 
@@ -409,7 +412,7 @@ function cookMode() {
   const n = C.r.steps.length, save = () => ls.set('cook', C);
   const timers = () => C.timers.map((t, x) => { const s = Math.max(0, Math.round((t.end - Date.now()) / 1000)); return `<button class="note timer ${s ? '' : 'ring'}" data-act="tOff" data-x="${x}"><span>${esc(t.l)}</span><b>${s ? fmt(s) : 'fertig!'}</b><small>${s ? 'abbrechen' : 'OK'}</small></button>`; }).join('');
   const draw = () => {
-    const step = C.r.steps[C.i], used = SI[C.i], anders = [...inStep(step, drop).map(n => `<b>Ohne ${esc(n)}</b>`), ...subs.filter(([a]) => used.includes(a)).map(([a, b]) => `<b>${esc(b)}</b> statt ${esc(a)}`)], done = C.i === hot ? doneHint(C.ings.map(i => i.name)) : '';
+    const step = C.r.steps[C.i], used = SI[C.i], anders = [...inStep(step, drop).map(n => `<b>Ohne ${esc(n)}</b>`), ...subs.filter(([a]) => used.includes(a)).map(([a, b]) => `<b>${esc(b)}</b> statt ${esc(a)}`), ...(C.i ? [] : (C.tipps || []).map(esc))], done = C.i === hot ? doneHint(C.ings.map(i => i.name)) : '';
     const mins = [...new Set([...step.matchAll(/(\d+)(?:\s*(?:[–-]|bis)\s*(\d+))?\s*Min/gi)].map(m => +(m[2] || m[1])))];
     sheet(`<div class="cook"><p class="wo"><b>${C.i + 1}</b> von ${n}<span>${esc(C.r.title)}</span></p><div class="dots" aria-hidden="true">${C.r.steps.map((_, x) => `<i class="${x <= C.i ? 'on' : ''}"></i>`).join('')}</div>
     <p class="step">${esc(step)}</p>${anders.length ? `<p class="note">${anders.join('<br>')}</p>` : ''}
@@ -682,7 +685,7 @@ Object.assign(ACT, {
     syncReminders('', []); ['snap', 'ai', 'cook', 'who'].forEach(k => localStorage.removeItem('kf2.' + k)); await sb.auth.signOut({ scope: 'local' }); },
   pw: () => { sheet('<h2>Neues Passwort</h2><input id="np" type="password" autocomplete="new-password" placeholder="mindestens 8 Zeichen"><button class="btn" data-act="pwOk">Speichern</button>'); ACT.pwOk = async () => { const v = $('#np').value; if (v.length < 8) return toast('Bitte mindestens 8 Zeichen.'); const { error } = await sb.auth.updateUser({ password: v }); if (error) throw error; await sb.auth.signOut({ scope: 'others' }); close(); toast('Passwort geändert, andere Geräte sind abgemeldet'); }; },
 });
-const ALLER = ['Gluten', 'Laktose', 'Nüsse', 'Erdnüsse', 'Ei', 'Soja', 'Fisch', 'Krebstiere', 'Sellerie', 'Senf', 'Sesam', 'Sulfite'];
+const ALLER = ['Gluten', 'Laktose', 'Milch', 'Nüsse', 'Erdnüsse', 'Ei', 'Soja', 'Fisch', 'Krebstiere', 'Weichtiere', 'Sellerie', 'Senf', 'Sesam', 'Lupine', 'Sulfite'];
 // Andere Erwachsene geben Körperdaten und Allergien selbst an (Einladung). Bis dahin reichen Name und Portionsgröße.
 const GROSS = { klein: { sex: 'w', height_cm: 163, weight_kg: 58 }, normal: { sex: 'm', height_cm: 172, weight_kg: 70 }, gross: { sex: 'm', height_cm: 184, weight_kg: 86 } };
 function gastProfil(p) {
