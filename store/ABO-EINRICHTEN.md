@@ -1,5 +1,5 @@
-# Tellerpaar Plus scharf schalten
-Die Technik ist fertig und ausgeschaltet. Bis dahin ist alles für alle wie bisher gratis.
+# Plus in der iPhone-App
+Der Kauf im Browser geht unabhängig davon (`START.md`). Kaufen, wiederherstellen und kündigen sind in der App fertig gebaut und warten auf den Schlüssel.
 
 1. App Store Connect: Vertrag für kostenpflichtige Apps, Steuer und Bankdaten ausfüllen, Small Business Program beantragen (15 % statt 30 %).
 2. App `de.tellerpaar.app` anlegen, Abo-Gruppe „Tellerpaar Plus“ mit zwei Abos:
@@ -12,7 +12,7 @@ Die Technik ist fertig und ausgeschaltet. Bis dahin ist alles für alle wie bish
    - `REVENUECAT_WEBHOOK_SECRET`: selbst erfundenes Geheimwort, mindestens 20 Zeichen
 6. RevenueCat-Webhook: `https://epmdydkjmxpyollbzpjz.supabase.co/functions/v1/kochfeld-abo`, Authorization-Feld: `Bearer <Geheimwort>`.
 7. Xcode: In-App Purchase als Fähigkeit einschalten. Testkauf in TestFlight: kaufen, wiederherstellen, ablaufen lassen.
-8. Erst dann einschalten: `update app_settings set abo_on = true;`
+8. Mehr ist nicht einzuschalten: Mit dem Schlüssel aus Schritt 4 zeigt die App den Kauf von selbst.
 
 Im App-Store-Text müssen Links zu Datenschutz und Nutzungsbedingungen (`/datenschutz`, `/nutzung`) stehen.
 

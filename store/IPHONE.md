@@ -5,13 +5,11 @@
 2. **Xcode** im Mac App Store laden (groß, dauert). Nötig ist Version 26 oder neuer.
 
 ## 2. Auf den Mac holen
-Programm **Terminal** öffnen, das hier einfügen, Enter:
+Das Repo ist privat, deshalb einmal die kostenlose App **GitHub Desktop** (desktop.github.com) laden und anmelden.
+1. File → Clone Repository → `kochfeld` → Clone
+2. Repository → Show in Finder → Ordner `tools` → Rechtsklick auf `mac.command` → Öffnen
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/gabrieleder02/kochfeld/main/tools/mac.sh | bash
-```
-
-Der Befehl lädt alles nach `Kochfeld` in deinem Benutzerordner und öffnet Xcode. Für jede neue Version einfach noch einmal ausführen.
+Das richtet alles ein und öffnet Xcode. Für jede neue Version: in GitHub Desktop **Pull origin**, dann wieder `mac.command` öffnen.
 
 ## 3. In Xcode anmelden (einmal)
 1. Menü **Xcode → Settings → Accounts → +** → Apple-ID anmelden

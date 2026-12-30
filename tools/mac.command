@@ -1,5 +1,5 @@
 #!/bin/bash
-# Macht die App auf dem Mac startklar und öffnet Xcode. Beliebig oft wiederholbar, holt jedes Mal den neuesten Stand.
+# Macht die App auf dem Mac startklar und öffnet Xcode. Doppelklick genügt, beliebig oft wiederholbar.
 set -euo pipefail
 halt() { printf '\n❌ %s\n' "$1"; exit 1; }
 main() {
@@ -13,7 +13,7 @@ main() {
     sudo DEVELOPER_DIR="$DEVELOPER_DIR" xcodebuild -license accept && sudo DEVELOPER_DIR="$DEVELOPER_DIR" xcodebuild -runFirstLaunch
   fi
 
-  local z="$HOME/Kochfeld" n="$HOME/.kochfeld-node"
+  local z n; z=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd); n="$HOME/.kochfeld-node"
   if ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 22 ]; then
     if [ ! -x "$n/bin/node" ]; then
       echo '→ Lade Node (Werkzeug zum Bauen)'
@@ -27,8 +27,6 @@ main() {
     export PATH="$n/bin:$PATH"
   fi
 
-  echo '→ Hole den neuesten Stand'
-  if [ -d "$z/.git" ]; then git -C "$z" pull -q --ff-only --autostash; else git clone -q https://github.com/gabrieleder02/kochfeld.git "$z"; fi
   cd "$z"
   npm ci --no-fund --no-audit --loglevel=error
   npx cap sync ios
